@@ -65,3 +65,12 @@ web/.svelte-kit/
 
 benchmarks/data
 benchmarks/benchmarks
+
+**/.env*
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.dump
+**/*.sql.gz
+**/node_modules
+**/.svelte-kit
