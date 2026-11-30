@@ -3,7 +3,7 @@ import fitz
 import openpyxl
 import sqlite3
 
-root = Path(__file__).resolve().parent
+root = Path(__file__).resolve().parents[2]
 def read_pdf(path):
     with fitz.open(path) as document:
         return "\n".join(page.get_text() for page in document)

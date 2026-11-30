@@ -9,7 +9,7 @@ from fastapi import HTTPException
 
 from avatar_service.db import Store, password_hash, uid
 from avatar_service.hr_bridge import HrBridge
-from bindings import EmployeeBindings
+from services.gateway.bindings import EmployeeBindings
 
 store = Store(os.environ["AVATAR2_DATA_DIR"])
 bridge = HrBridge()

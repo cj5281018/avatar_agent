@@ -12,16 +12,16 @@ from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, ValidationError
 
-from actions import install_actions
-from bindings import EmployeeBindings
-from plugins import (
+from .actions import install_actions
+from .bindings import EmployeeBindings
+from .plugins import (
     ActionContext,
     ActionError,
     DepartmentPlugin,
     PluginAction,
     build_catalog,
 )
-from plugins_sample import SAMPLE_PLUGIN
+from .plugins_sample import SAMPLE_PLUGIN
 from avatar_service.db import Store, digest, now, uid
 from avatar_service.hr_bridge import HrBridge
 from avatar_service.leave_confirmation import LEAVE_TYPES, validate_leave
@@ -477,7 +477,7 @@ def create_app(directory=None):
             return {**envelope, "error": {"code": -32601, "message": "Method not found"}}
         return {**envelope, "result": result}
 
-    from cards import install_cards
+    from .cards import install_cards
     install_cards(app, bridge, authenticate)
     install_actions(app, bridge, CATALOG, execute_action, CATALOG.protocol_tools(), recorder)
 

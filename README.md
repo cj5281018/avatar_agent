@@ -58,21 +58,33 @@ python scripts/demo.py
 
 ```mermaid
 flowchart LR
-    W["SvelteKit 工作台"] --> A["Python Agent"]
-    W --> G["FastAPI 部门动作网关"]
-    A --> G
-    W --> H["HR 服务与审批网页"]
-    G --> H
-    G --> GWDB[("网关 SQLite")]
-    H --> HRDB[("HR SQLite")]
-    A --> S["Rust Searcher"]
-    F["文件系统知识源"] --> I["Rust Indexer"]
-    I --> PG[("PostgreSQL · ParadeDB · pgvector")]
-    S --> PG
-    A --> T["Trace 采集"]
-    T --> PG
-    W -->|"查看 Trace"| PG
+    W["Web 工作台"] --> A["Agent"]
+    A --> S["Searcher · 混合检索"]
+    A --> G["部门插件网关"]
+    G --> H["HR 插件 · 请假与审批"]
+    S --> D[("PostgreSQL · 检索索引与 Trace")]
+    A -.->|记录 Trace| D
+    H --> Q[("SQLite · HR 业务数据")]
 ```
 
+### 代码结构
+
+```text
+avatar_agent/
+├── web/                  # Web 工作台、对话与确认卡
+├── services/
+│   ├── ai/               # Agent 运行与 Trace 采集
+│   ├── searcher/         # 混合检索
+│   ├── indexer/          # 文档索引
+│   └── gateway/          # 部门插件注册、身份绑定与动作路由
+├── avatar/hr_service/    # 请假、审批与独立 HR 网页
+├── source-documents/     # 年休假法规演示语料
+├── scripts/
+│   ├── demo.py           # 一键启动与演示初始化
+│   ├── knowledge/        # 语料准备与检索检查
+│   └── trace/            # Trace 与 HR 流程验收
+├── docs/                 # 插件接入说明与截图
+└── docker/               # Docker Compose 与镜像配置
+```
 
 仓库保留上游 [Apache License 2.0](LICENSE) 与源文件中的归属声明。外部评测数据、模型和其他依赖遵循各自的适用许可。
