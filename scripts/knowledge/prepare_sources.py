@@ -2,7 +2,7 @@ from pathlib import Path
 import re
 import fitz
 
-ROOT = Path(__file__).resolve().parent
+ROOT = Path(__file__).resolve().parents[2]
 SOURCES = {
     "职工带薪年休假条例": "https://xzfg.moj.gov.cn/front/law/detail?LawID=208",
     "企业职工带薪年休假实施办法": "https://rsj.sjz.gov.cn/atm/7/20220324094537932.pdf",

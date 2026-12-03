@@ -23,7 +23,6 @@ RUN mkdir /migrations
 COPY services/migrations/*.sql ./migrations/
 COPY services/migrations/run-migrations.sh /usr/local/bin/run-migrations
 
-RUN sed -i 's/\r$//' /usr/local/bin/run-migrations && chmod +x /usr/local/bin/run-migrations
+RUN sed -i 's/\r$//' /migrations/*.sql /usr/local/bin/run-migrations && chmod +x /usr/local/bin/run-migrations
 
 CMD ["run-migrations"]
-

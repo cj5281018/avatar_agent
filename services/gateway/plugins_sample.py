@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import secrets
 
-from plugins import ActionError, ActionContext, DepartmentPlugin, PluginAction
+from .plugins import ActionError, ActionContext, DepartmentPlugin, PluginAction
 
 
 async def ping(ctx: ActionContext, arguments: dict) -> dict:

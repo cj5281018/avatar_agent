@@ -1,0 +1,9 @@
+
+**/.env*
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.dump
+**/*.sql.gz
+**/node_modules
+**/.svelte-kit

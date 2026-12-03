@@ -5,7 +5,7 @@ services:
     container_name: !reset null
   web:
     container_name: !reset null
-    image: avatar2-web:local
+    image: ${AVATAR2_IMAGE_PREFIX:-avatar2}-web:local
     build: ../web
     environment:
       AVATAR2_GATEWAY_URL: http://gateway:8790
@@ -17,7 +17,7 @@ services:
       - "127.0.0.1:${AVATAR2_WEB_PORT:-8300}:3000"
   ai:
     container_name: !reset null
-    image: avatar2-ai:local
+    image: ${AVATAR2_IMAGE_PREFIX:-avatar2}-ai:local
     build: ../services/ai
     environment:
       AVATAR2_GATEWAY_URL: http://gateway:8790
@@ -28,23 +28,23 @@ services:
       AVATAR2_TRACE_FAULT_EVENT: ${AVATAR2_TRACE_FAULT_EVENT:-}
   searcher:
     container_name: !reset null
-    image: avatar2-searcher:local
+    image: ${AVATAR2_IMAGE_PREFIX:-avatar2}-searcher:local
     build: {context: .., dockerfile: services/searcher/Dockerfile}
   indexer:
     container_name: !reset null
-    image: avatar2-indexer:local
+    image: ${AVATAR2_IMAGE_PREFIX:-avatar2}-indexer:local
     build: {context: .., dockerfile: services/indexer/Dockerfile}
   migrator:
     container_name: !reset null
-    image: avatar2-migrator:local
+    image: ${AVATAR2_IMAGE_PREFIX:-avatar2}-migrator:local
     build: {context: .., dockerfile: services/migrations/Dockerfile}
   connector-manager:
     container_name: !reset null
-    image: avatar2-connector-manager:local
+    image: ${AVATAR2_IMAGE_PREFIX:-avatar2}-connector-manager:local
     build: {context: .., dockerfile: services/connector-manager/Dockerfile}
   filesystem-connector:
     container_name: !reset null
-    image: avatar2-filesystem:local
+    image: ${AVATAR2_IMAGE_PREFIX:-avatar2}-filesystem:local
     build: {context: .., dockerfile: connectors/filesystem/Dockerfile}
     volumes:
       - ../source-documents:/knowledge:ro
@@ -68,7 +68,7 @@ services:
       HR_PUBLIC_URL: http://hr:8891
       AVATAR2_INTERNAL_TOKEN: ${AVATAR2_INTERNAL_TOKEN:-}
     ports:
-      - "127.0.0.1:8892:8891"
+      - "127.0.0.1:${AVATAR2_HR_PORT:-8892}:8891"
     volumes:
       - hr_data:/var/lib/hr
     networks: [omni-network]
@@ -81,9 +81,3 @@ volumes:
     name: !reset null
   gateway_data:
   hr_data:
-
-
-
-
-
-

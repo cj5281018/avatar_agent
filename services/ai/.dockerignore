@@ -32,3 +32,12 @@ Thumbs.db
 *.tmp
 *.temp
 *.log
+
+**/.env*
+**/*.db
+**/*.db-*
+**/*.sqlite*
+**/*.dump
+**/*.sql.gz
+**/node_modules
+**/.svelte-kit

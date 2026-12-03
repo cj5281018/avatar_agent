@@ -8,7 +8,7 @@ from pydantic import BaseModel, ConfigDict, StringConstraints
 import httpx
 from avatar_service.db import digest, now, uid
 from avatar_service.stream import Turn
-from plugins import ActionContext, ActionError
+from .plugins import ActionContext, ActionError
 
 WorkbenchUser = Annotated[str, StringConstraints(pattern=r"^[0-9A-HJKMNP-TV-Z]{26}$")]
 EmployeeToken = Annotated[str, StringConstraints(min_length=1, max_length=200)]

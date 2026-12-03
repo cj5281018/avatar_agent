@@ -24,3 +24,9 @@ target/
 
 # External evaluation corpus (re-cloneable, ~49MB; see README)
 benchmark-data/
+.env.demo
+*.sqlite
+*.sqlite3-*
+*.db-*
+*.sql.gz
+*.dump

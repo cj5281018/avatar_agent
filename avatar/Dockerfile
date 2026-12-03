@@ -4,7 +4,7 @@ RUN groupadd -g 10000 avatar && useradd -u 10000 -g avatar avatar \
     && install -d -o avatar -g avatar /var/lib/hr \
     && touch /var/lib/hr/.volume
 COPY requirements.txt .
-RUN python -m venv /opt/avatar-venv && /opt/avatar-venv/bin/pip install --no-cache-dir -r requirements.txt
+RUN python -m venv /opt/avatar-venv && /opt/avatar-venv/bin/pip install --timeout 120 --retries 5 --no-cache-dir -r requirements.txt
 COPY hr_service ./hr_service
 COPY avatar_contract ./avatar_contract
 ENV HR_DATA_DIR=/var/lib/hr PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
@@ -17,7 +17,7 @@ WORKDIR /app
 RUN install -d -o hermes -g hermes /var/lib/avatar \
     && touch /var/lib/avatar/.volume
 COPY requirements.txt .
-RUN python3 -m venv /opt/avatar-venv && /opt/avatar-venv/bin/pip install --no-cache-dir -r requirements.txt
+RUN python3 -m venv /opt/avatar-venv && /opt/avatar-venv/bin/pip install --timeout 120 --retries 5 --no-cache-dir -r requirements.txt
 COPY avatar_service ./avatar_service
 COPY avatar_contract ./avatar_contract
 COPY deploy/hr-contract.json ./deploy/hr-contract.json
