@@ -108,7 +108,7 @@
     let hasActiveFilters = $derived(activeFilterFacets.length > 0)
 
     const facetDisplayNames: Record<string, string> = {
-        source_type: 'Source Type',
+        source_type: '来源类型',
     }
 
     const sourceDisplayNames: Record<string, string> = {
@@ -119,8 +119,8 @@
         jira: 'JIRA',
         slack: 'Slack',
         github: 'GitHub',
-        local_files: 'Files',
-        web: 'Web',
+        local_files: '文件',
+        web: '网页',
         notion: 'Notion',
         hubspot: 'HubSpot',
         one_drive: 'OneDrive',
@@ -129,7 +129,7 @@
         outlook_calendar: 'Outlook Calendar',
         ms_teams: 'Microsoft Teams',
         fireflies: 'Fireflies',
-        imap: 'Email',
+        imap: '邮件',
         clickup: 'ClickUp',
         linear: 'Linear',
     }
@@ -213,7 +213,7 @@
 </script>
 
 <svelte:head>
-    <title>Search Results - Avatar</title>
+    <title>搜索结果 - Avatar</title>
 </svelte:head>
 
 <div class="mt-4 px-4 pb-24 sm:px-8">
@@ -226,10 +226,10 @@
                 <Input
                     type="text"
                     bind:value={inputQuery}
-                    placeholder="Search across your organization..."
+                    placeholder="搜索企业知识库…"
                     class="bg-card flex-1 border-none shadow-none focus:ring-0 focus-visible:ring-0"
                     onkeypress={handleKeyPress} />
-                <Button size="icon" variant="link" onclick={handleSearch}>
+                <Button size="icon" variant="link" aria-label="搜索" onclick={handleSearch}>
                     <Search class="h-6 w-6" />
                 </Button>
             </div>
@@ -242,188 +242,26 @@
         {#if vectorError}<p role="alert" class="mt-2 text-sm">{vectorError}</p>{/if}
         {#if searchResults}
             <div class="px-2 text-sm text-gray-600 sm:px-6">
-                Found {searchResults.total_count >= MAX_COUNTED_RESULTS
-                    ? `${MAX_COUNTED_RESULTS.toLocaleString()}+`
-                    : searchResults.total_count.toLocaleString()} results in
-                {searchResults.query_time_ms}ms for "{searchResults.query}"
-                {#if getTotalSelectedFilters() > 0}
-                    <span
-                        >• {getTotalSelectedFilters()} filter{getTotalSelectedFilters() > 1
-                            ? 's'
-                            : ''} applied</span>
-                {/if}
-            </div>
-        {/if}
-    </div>
-
-    <!-- Other Facets (above search results) -->
-    {#if searchResults && otherFacets.length > 0}
-        <div class="mb-6">
-            <div class="flex flex-wrap gap-4">
-                {#each otherFacets as facet}
-                    <div class="border-border bg-background min-w-48 rounded-lg border p-4">
-                        <div class="mb-3 flex items-center justify-between">
-                            <h3 class="text-foreground text-sm font-medium">
-                                {facetDisplayNames[facet.name] || facet.name}
-                            </h3>
-                            {#if facet.name === 'source_type' && selectedSourceTypes.size > 0}
-                                <Button
-                                    variant="ghost"
-                                    size="sm"
-                                    onclick={() => clearFacetFilters(facet.name)}
-                                    class="h-6 cursor-pointer px-2 text-xs">
-                                    Clear
-                                </Button>
-                            {/if}
-                        </div>
-                        <div class="max-h-32 space-y-2 overflow-y-auto">
-                            {#each facet.values.slice(0, 5) as facetValue}
-                                <label
-                                    class="hover:bg-muted flex cursor-pointer items-center justify-between rounded p-1 text-xs">
-                                    <div class="flex items-center gap-2">
-                                        <input
-                                            type="checkbox"
-                                            checked={facet.name === 'source_type' &&
-                                                selectedSourceTypes.has(facetValue.value)}
-                                            onchange={() =>
-                                                toggleFilter(facet.name, facetValue.value)}
-                                            class="h-3 w-3 rounded border-gray-300 text-blue-600" />
-                                        <span class="truncate text-gray-700">
-                                            {getDisplayValue(facet.name, facetValue.value)}
-                                        </span>
-                                    </div>
-                                    <span
-                                        class="bg-muted text-muted-foreground ml-2 rounded px-1 py-0.5 text-xs">
-                                        {facetValue.count}
-                                    </span>
-                                </label>
-                            {/each}
-                            {#if facet.values.length > 5}
-                                <div class="pt-1 text-center text-xs text-gray-500">
-                                    +{facet.values.length - 5} more
-                                </div>
-                            {/if}
-                        </div>
-                    </div>
-                {/each}
-            </div>
-        </div>
-    {/if}
-
-    <!-- AI Answer Section -->
-    {#if searchResults && searchQuery.trim() && data.aiAnswerEnabled && !semantic}
-        <AIAnswer
-            searchRequest={{
-                query: searchQuery,
-                limit: 20,
-                offset: 0,
-                mode: 'hybrid',
-            }} />
-    {/if}
-
-    <div class="flex flex-col gap-4 md:flex-row md:gap-6 md:px-6">
-        <!-- Search Results -->
-        <div class="min-w-0 flex-1">
-            {#if searchResults}
-                {#if searchResults.results.length > 0}
-                    <div class="space-y-8">
-                        {#each searchResults.results as result}
-                            <SearchResultItem {result} {sourcesLookup} />
-                        {/each}
-                    </div>
-
-                    <!-- Pagination -->
-                    {#if totalPages > 1}
-                        <div class="mt-8">
-                            <Pagination.Root
-                                count={searchResults.total_count}
-                                perPage={data.pageSize}
-                                page={data.currentPage}
-                                onPageChange={(newPage) => navigateToPage(newPage)}
-                                siblingCount={1}>
-                                {#snippet children({ pages, currentPage })}
-                                    <Pagination.Content>
-                                        <Pagination.Item>
-                                            <Pagination.Previous />
-                                        </Pagination.Item>
-                                        {#each pages as p (p.key)}
-                                            {#if p.type === 'ellipsis'}
-                                                <Pagination.Item>
-                                                    <Pagination.Ellipsis />
-                                                </Pagination.Item>
-                                            {:else}
-                                                <Pagination.Item>
-                                                    <Pagination.Link
-                                                        page={p}
-                                                        isActive={currentPage === p.value}
-                                                        class="cursor-pointer" />
-                                                </Pagination.Item>
-                                            {/if}
-                                        {/each}
-                                        <Pagination.Item>
-                                            <Pagination.Next />
-                                        </Pagination.Item>
-                                    </Pagination.Content>
-                                {/snippet}
-                            </Pagination.Root>
-                        </div>
+                    为「{searchResults.query}」找到 {searchResults.total_count >= MAX_COUNTED_RESULTS
+                        ? MAX_COUNTED_RESULTS.toLocaleString() + '+'
+                        : searchResults.total_count.toLocaleString()} 条结果，耗时 {searchResults.query_time_ms} 毫秒
+                    {#if getTotalSelectedFilters() > 0}
+                        <span>· 已应用 {getTotalSelectedFilters()} 项筛选</span>
                     {/if}
-                {:else}
-                    <div class="py-12 text-center">
-                        <Search class="mx-auto mb-4 h-12 w-12 text-gray-400" />
-                        <h3 class="text-foreground mb-2 text-lg font-medium">No results found</h3>
-                        <p class="mb-4 text-gray-600">
-                            {#if selectedSourceTypes.size > 0}
-                                No results found with the current filters. Try clearing filters or
-                                adjusting your search.
-                            {:else}
-                                Try adjusting your search terms or check if your data sources are
-                                connected and indexed.
-                            {/if}
-                        </p>
-                        {#if selectedSourceTypes.size > 0}
-                            <Button
-                                variant="outline"
-                                onclick={clearFilters}
-                                class="mr-2 cursor-pointer">
-                                Clear Filters
-                            </Button>
-                        {/if}
-                        <Button variant="outline" onclick={() => (window.location.href = '/')}>
-                            Back to Home
-                        </Button>
-                    </div>
-                {/if}
-            {:else if data.error}
-                <div class="py-12 text-center">
-                    <AlertCircle class="text-destructive mx-auto mb-4 h-12 w-12" />
-                    <h3 class="text-foreground mb-2 text-lg font-medium">
-                        Search is temporarily unavailable
-                    </h3>
-                    <p class="mb-2 text-gray-600">
-                        We couldn't complete your search. Please try again in a moment.
-                    </p>
-                    <p class="text-muted-foreground mb-4 text-sm">{data.error}</p>
-                    <Button
-                        variant="outline"
-                        onclick={() => window.location.reload()}
-                        class="cursor-pointer">
-                        Retry
-                    </Button>
                 </div>
             {:else if $page.url.searchParams.get('q')}
                 <div class="py-12 text-center">
                     <div
                         class="mx-auto mb-4 h-8 w-8 animate-spin rounded-full border-4 border-gray-300 border-t-blue-600">
                     </div>
-                    <p class="text-gray-600">Searching...</p>
+                    <p class="text-gray-600">正在搜索…</p>
                 </div>
             {:else}
                 <div class="py-12 text-center">
                     <Search class="mx-auto mb-4 h-12 w-12 text-gray-400" />
-                    <h3 class="text-foreground mb-2 text-lg font-medium">Enter a search query</h3>
+                    <h3 class="text-foreground mb-2 text-lg font-medium">输入搜索内容</h3>
                     <p class="text-gray-600">
-                        Search across your organization's documents, emails, and more.
+                        搜索企业文档、邮件及其他已接入资料。
                     </p>
                 </div>
             {/if}
@@ -435,7 +273,7 @@
                 <div class="">
                     <div class="mb-4 flex items-center justify-between">
                         <h3 class="flex flex-1 items-center gap-2 px-4 text-base font-semibold">
-                            <div class="flex-1">Filter by Source</div>
+                            <div class="flex-1">按来源筛选</div>
                             <Funnel class="h-4 w-4" />
                         </h3>
                         {#if selectedSourceTypes.size > 0}
@@ -444,7 +282,7 @@
                                 size="sm"
                                 onclick={() => clearFacetFilters('source_type')}
                                 class="cursor-pointer text-xs">
-                                Clear
+                                清除
                             </Button>
                         {/if}
                     </div>
@@ -467,7 +305,7 @@
                                     {#if sourceIcon}
                                         <img
                                             src={sourceIcon}
-                                            alt="{facetValue.value} icon"
+                                            alt="{facetValue.value} 来源图标"
                                             class="h-4 w-4 {isDisabled ? 'grayscale' : ''}" />
                                     {:else}
                                         <FileText
@@ -502,7 +340,7 @@
                             size="sm"
                             onclick={clearFilters}
                             class="cursor-pointer text-xs">
-                            Clear all filters
+                            清除全部筛选
                         </Button>
                     </div>
                 {/if}

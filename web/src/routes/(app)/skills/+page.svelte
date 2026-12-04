@@ -85,7 +85,7 @@
 
     async function handleCreate() {
         if (!newName.trim() || !newDescription.trim() || !newInstructions.trim()) {
-            toast.error('Name, description, and instructions are required')
+            toast.error('请填写技能名称、说明和指令')
             return
         }
         saving = true
@@ -102,14 +102,14 @@
             })
             if (res.ok) {
                 showNewForm = false
-                toast.success('Skill created')
+                toast.success('技能已创建')
                 invalidateAll()
             } else {
                 const body = await res.json()
-                toast.error(body.error || 'Failed to create skill')
+                toast.error(body.error || '创建技能失败')
             }
         } catch {
-            toast.error('Failed to create skill')
+            toast.error('创建技能失败')
         } finally {
             saving = false
         }
@@ -118,7 +118,7 @@
     async function handleUpdate() {
         if (!editingSkill) return
         if (!editName.trim() || !editDescription.trim() || !editInstructions.trim()) {
-            toast.error('Name, description, and instructions are required')
+            toast.error('请填写技能名称、说明和指令')
             return
         }
         saving = true
@@ -136,14 +136,14 @@
             if (res.ok) {
                 showEditForm = false
                 editingSkill = null
-                toast.success('Skill updated')
+                toast.success('技能已更新')
                 invalidateAll()
             } else {
                 const body = await res.json()
-                toast.error(body.error || 'Failed to update skill')
+                toast.error(body.error || '更新技能失败')
             }
         } catch {
-            toast.error('Failed to update skill')
+            toast.error('更新技能失败')
         } finally {
             saving = false
         }
@@ -159,13 +159,13 @@
             const res = await fetch(`/api/skills/${skillId}`, { method: 'DELETE' })
             if (!res.ok) {
                 const body = await res.json()
-                toast.error(body.error || 'Failed to delete skill')
+                toast.error(body.error || '删除技能失败')
                 return
             }
-            toast.success('Skill deleted')
+            toast.success('技能已删除')
             invalidateAll()
         } catch {
-            toast.error('Failed to delete skill')
+            toast.error('删除技能失败')
         }
     }
 
@@ -174,15 +174,15 @@
         try {
             const res = await fetch(`/api/skills/${skillId}/clone`, { method: 'POST' })
             if (res.ok) {
-                toast.success('Skill cloned as a private copy')
+                toast.success('已复制为私有技能')
                 await invalidateAll()
                 tab = 'mine'
                 return
             }
             const body = await res.json()
-            toast.error(body.error || 'Failed to clone skill')
+            toast.error(body.error || '复制技能失败')
         } catch {
-            toast.error('Failed to clone skill')
+            toast.error('复制技能失败')
         } finally {
             cloningIds = cloningIds.filter((id) => id !== skillId)
         }
@@ -192,9 +192,9 @@
 <div class="mx-auto max-w-4xl p-6">
     <div class="mb-6 flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold">Skill Library</h1>
+            <h1 class="text-2xl font-bold">技能库</h1>
             <p class="text-muted-foreground text-sm">
-                Create and manage workplace skills. Public skills are visible to everyone.
+                创建和管理工作技能。公开技能对所有员工可见。
             </p>
         </div>
         <Button
@@ -204,7 +204,7 @@
                 showNewForm = true
             }}>
             <Plus class="mr-2 h-4 w-4" />
-            New Skill
+            新建技能
         </Button>
     </div>
 
@@ -213,9 +213,9 @@
         <Dialog.Content
             class="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col sm:max-w-3xl lg:max-w-4xl">
             <Dialog.Header>
-                <Dialog.Title>Create Skill</Dialog.Title>
+                <Dialog.Title>新建技能</Dialog.Title>
                 <Dialog.Description>
-                    Write instructions that the AI will use when this skill is loaded.
+                    编写加载技能后助手应遵循的指令。
                 </Dialog.Description>
             </Dialog.Header>
             <form
@@ -225,22 +225,22 @@
                 }}
                 class="flex min-h-0 flex-1 flex-col gap-4">
                 <div class="space-y-2">
-                    <Label for="new-name">Name</Label>
+                    <Label for="new-name">名称</Label>
                     <Input
                         id="new-name"
                         bind:value={newName}
-                        placeholder="e.g., PR Review Checklist" />
+                        placeholder="例如：代码审查清单" />
                 </div>
                 <div class="space-y-2">
-                    <Label for="new-description">Description</Label>
+                    <Label for="new-description">说明</Label>
                     <Input
                         id="new-description"
                         bind:value={newDescription}
                         maxlength={500}
-                        placeholder="Briefly explain what this skill does and when it should be used..." />
+                        placeholder="简述技能用途和适用场景…" />
                 </div>
                 <div class="flex min-h-0 flex-1 flex-col space-y-2">
-                    <Label for="new-instructions">Instructions</Label>
+                    <Label for="new-instructions">指令</Label>
                     <div
                         id="new-instructions"
                         bind:innerText={newInstructions}
@@ -250,7 +250,7 @@
                         contenteditable="plaintext-only"
                         role="textbox"
                         aria-multiline="true"
-                        data-placeholder="Describe the task, what tools to use, and how to format the response...">
+                        data-placeholder="说明任务步骤、应使用的工具及输出格式…">
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -259,7 +259,7 @@
                         checked={newIsPublic}
                         onCheckedChange={(v) => (newIsPublic = v)}
                         class="cursor-pointer" />
-                    <Label for="new-is-public" class="cursor-pointer">Public</Label>
+                    <Label for="new-is-public" class="cursor-pointer">公开给所有员工</Label>
                 </div>
                 <Dialog.Footer>
                     <Button
@@ -268,9 +268,9 @@
                         onclick={() => {
                             showNewForm = false
                         }}
-                        type="button">Cancel</Button>
+                        type="button">取消</Button>
                     <Button type="submit" disabled={saving} class="cursor-pointer"
-                        >{saving ? 'Creating...' : 'Create'}</Button>
+                        >{saving ? '正在创建…' : '创建'}</Button>
                 </Dialog.Footer>
             </form>
         </Dialog.Content>
@@ -281,9 +281,9 @@
         <Dialog.Content
             class="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col sm:max-w-3xl lg:max-w-4xl">
             <Dialog.Header>
-                <Dialog.Title>Edit Skill</Dialog.Title>
+                <Dialog.Title>编辑技能</Dialog.Title>
                 <Dialog.Description
-                    >Update the skill name, instructions, or visibility.</Dialog.Description>
+                    >修改技能名称、指令或可见范围。</Dialog.Description>
             </Dialog.Header>
             <form
                 onsubmit={(e) => {
@@ -292,19 +292,19 @@
                 }}
                 class="flex min-h-0 flex-1 flex-col gap-4">
                 <div class="space-y-2">
-                    <Label for="edit-name">Name</Label>
+                    <Label for="edit-name">名称</Label>
                     <Input id="edit-name" bind:value={editName} />
                 </div>
                 <div class="space-y-2">
-                    <Label for="edit-description">Description</Label>
+                    <Label for="edit-description">说明</Label>
                     <Input
                         id="edit-description"
                         bind:value={editDescription}
                         maxlength={500}
-                        placeholder="Briefly explain what this skill does and when it should be used..." />
+                        placeholder="简述技能用途和适用场景…" />
                 </div>
                 <div class="flex min-h-0 flex-1 flex-col space-y-2">
-                    <Label for="edit-instructions">Instructions</Label>
+                    <Label for="edit-instructions">指令</Label>
                     <div
                         id="edit-instructions"
                         bind:innerText={editInstructions}
@@ -314,7 +314,7 @@
                         contenteditable="plaintext-only"
                         role="textbox"
                         aria-multiline="true"
-                        data-placeholder="Describe the task, what tools to use, and how to format the response...">
+                        data-placeholder="说明任务步骤、应使用的工具及输出格式…">
                     </div>
                 </div>
                 <div class="flex items-center gap-2">
@@ -323,7 +323,7 @@
                         checked={editIsPublic}
                         onCheckedChange={(v) => (editIsPublic = v)}
                         class="cursor-pointer" />
-                    <Label for="edit-is-public" class="cursor-pointer">Public</Label>
+                    <Label for="edit-is-public" class="cursor-pointer">公开给所有员工</Label>
                 </div>
                 <Dialog.Footer>
                     <Button
@@ -332,23 +332,23 @@
                         onclick={() => {
                             showEditForm = false
                         }}
-                        type="button">Cancel</Button>
+                        type="button">取消</Button>
                     <Button type="submit" disabled={saving} class="cursor-pointer"
-                        >{saving ? 'Saving...' : 'Save Changes'}</Button>
+                        >{saving ? '正在保存…' : '保存更改'}</Button>
                 </Dialog.Footer>
             </form>
         </Dialog.Content>
     </Dialog.Root>
 
     <div class="mb-4">
-        <Label for="skill-filter">Filter skills</Label>
+        <Label for="skill-filter">筛选技能</Label>
         <div class="relative mt-2">
             <Search
                 class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
             <Input
                 id="skill-filter"
                 bind:value={filterQuery}
-                placeholder="Search by name, description, instructions, or library:<id>"
+                placeholder="按名称、说明、指令或 library:<id> 搜索"
                 class="pl-9" />
         </div>
     </div>
@@ -356,29 +356,29 @@
     <!-- Tabs -->
     <Tabs.Root value={tab} onValueChange={(v) => (tab = v)} class="w-full">
         <div class="mb-4 border-b pb-2">
-            <Tabs.List variant="line" class="gap-6 p-0" aria-label="Skills">
+            <Tabs.List variant="line" class="gap-6 p-0" aria-label="技能库">
                 <Tabs.Trigger
                     value="mine"
                     class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                    My Skills ({mySkills.length})
+                    我的技能 ({mySkills.length})
                 </Tabs.Trigger>
                 <Tabs.Trigger
                     value="public"
                     class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                    Public Library ({publicSkills.length})
+                    公共技能库 ({publicSkills.length})
                 </Tabs.Trigger>
             </Tabs.List>
         </div>
 
-        <!-- My Skills tab -->
+        <!-- 我的技能 tab -->
         <Tabs.Content value="mine">
             {#if mySkills.length === 0}
                 <div
                     class="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
                     <BookOpen class="text-muted-foreground mb-4 h-12 w-12" />
-                    <h3 class="mb-2 text-lg font-medium">No skills yet</h3>
+                    <h3 class="mb-2 text-lg font-medium">暂无技能</h3>
                     <p class="text-muted-foreground mb-4 text-sm">
-                        Create a skill with reusable instructions for common tasks.
+                        将常见任务整理为可复用的技能指令。
                     </p>
                     <Button
                         class="cursor-pointer"
@@ -387,7 +387,7 @@
                             showNewForm = true
                         }}>
                         <Plus class="mr-2 h-4 w-4" />
-                        Create your first skill
+                        创建第一个技能
                     </Button>
                 </div>
             {:else}
@@ -401,12 +401,12 @@
                                         {#if skill.visibility === 'public'}
                                             <Badge variant="outline">
                                                 <Globe class="mr-1 h-3 w-3" />
-                                                Public
+                                                公开
                                             </Badge>
                                         {:else}
                                             <Badge variant="secondary">
                                                 <Lock class="mr-1 h-3 w-3" />
-                                                Private
+                                                私有
                                             </Badge>
                                         {/if}
                                     </div>
@@ -414,7 +414,7 @@
                                         {skill.description}
                                     </p>
                                     <p class="text-muted-foreground mt-1 text-xs">
-                                        Updated {formatDateTime(
+                                        更新于 {formatDateTime(
                                             skill.updatedAt,
                                             data.user.configuration,
                                         )}
@@ -432,7 +432,7 @@
                                                 <Pencil class="h-4 w-4" />
                                             </Button>
                                         </TooltipTrigger>
-                                        <TooltipContent>Edit</TooltipContent>
+                                        <TooltipContent>编辑</TooltipContent>
                                     </Tooltip>
                                     <Tooltip>
                                         <TooltipTrigger>
@@ -444,7 +444,7 @@
                                                 <Trash2 class="h-4 w-4" />
                                             </Button>
                                         </TooltipTrigger>
-                                        <TooltipContent>Delete</TooltipContent>
+                                        <TooltipContent>删除</TooltipContent>
                                     </Tooltip>
                                 </div>
                             </Card.Content>
@@ -454,16 +454,15 @@
             {/if}
         </Tabs.Content>
 
-        <!-- Public Library tab -->
+        <!-- 公共技能库 tab -->
         <Tabs.Content value="public">
             {#if publicSkills.length === 0}
                 <div
                     class="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
                     <BookOpen class="text-muted-foreground mb-4 h-12 w-12" />
-                    <h3 class="mb-2 text-lg font-medium">No public skills yet</h3>
+                    <h3 class="mb-2 text-lg font-medium">暂无公开技能</h3>
                     <p class="text-muted-foreground text-sm">
-                        Public skills created by other users will appear here. You can clone any
-                        public skill to make it your own.
+                        这里会显示其他员工公开的技能，你可以将其复制为私有技能。
                     </p>
                 </div>
             {:else}
@@ -476,9 +475,9 @@
                                         <h3 class="font-medium">{skill.name}</h3>
                                         <Badge variant="outline">
                                             <Globe class="mr-1 h-3 w-3" />
-                                            Public
+                                            公开
                                         </Badge>
-                                        <Badge variant="secondary">Shared</Badge>
+                                        <Badge variant="secondary">共享</Badge>
                                     </div>
                                     <p class="text-muted-foreground mt-1 line-clamp-2 text-sm">
                                         {skill.description}
@@ -495,7 +494,7 @@
                                         disabled={cloningIds.includes(skill.id)}
                                         onclick={() => handleClone(skill.id)}>
                                         <Copy class="mr-1 h-3 w-3" />
-                                        {cloningIds.includes(skill.id) ? 'Cloning...' : 'Clone'}
+                                        {cloningIds.includes(skill.id) ? '正在复制…' : '复制'}
                                     </Button>
                                 </div>
                             </Card.Content>
@@ -518,14 +517,14 @@
     }}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>Delete skill</AlertDialog.Title>
+            <AlertDialog.Title>删除技能</AlertDialog.Title>
             <AlertDialog.Description>
-                This will permanently delete "{deletingSkill?.name}". This action cannot be undone.
+                将永久删除「{deletingSkill?.name}」，此操作无法撤销。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
-            <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-            <AlertDialog.Action onclick={confirmDelete}>Delete</AlertDialog.Action>
+            <AlertDialog.Cancel>取消</AlertDialog.Cancel>
+            <AlertDialog.Action onclick={confirmDelete}>删除</AlertDialog.Action>
         </AlertDialog.Footer>
     </AlertDialog.Content>
 </AlertDialog.Root>

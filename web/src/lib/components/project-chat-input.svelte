@@ -47,14 +47,14 @@
                 const body = new FormData()
                 body.append('file', file)
                 const response = await fetch('/api/uploads', { method: 'POST', body })
-                if (!response.ok) throw new Error('Upload failed')
+                if (!response.ok) throw new Error('上传失败')
                 const uploaded = uploadResponse.parse(await response.json())
                 uploads = uploads.map((u) =>
                     u.id === placeholderId ? { ...uploaded, uploading: false } : u,
                 )
             } catch {
                 uploads = uploads.filter((u) => u.id !== placeholderId)
-                toast.error(`Failed to upload ${file.name}`)
+                toast.error(`上传失败： ${file.name}`)
             }
         }
         if (uploadInput) uploadInput.value = ''
@@ -71,7 +71,7 @@
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ projectId, modelId: selectedModelId }),
                 })
-                if (!response.ok) throw new Error('Failed to create chat. Please try again.')
+                if (!response.ok) throw new Error('创建会话失败，请重试。')
                 createdChatId = chatResponse.parse(await response.json()).chatId
             }
             if (!messageSent) {
@@ -86,7 +86,7 @@
                 })
                 if (!response.ok)
                     throw new Error(
-                        'Failed to send message. Your draft is saved here; please try again.',
+                        '发送失败，草稿已保留，请重试。',
                     )
                 messageResponse.parse(await response.json())
                 messageSent = true
@@ -96,7 +96,7 @@
                 state: { stream: true },
             })
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Failed to start chat')
+            toast.error(error instanceof Error ? error.message : '启动会话失败')
         } finally {
             submitting = false
         }
@@ -108,7 +108,7 @@
     type="file"
     multiple
     class="hidden"
-    aria-label="Attach files"
+    aria-label="添加附件"
     onchange={(event) => attachFiles(event.currentTarget.files)} />
 
 {#snippet attachments()}
@@ -143,7 +143,7 @@
         {canSubmit}
         disabled={disabled || submitting || messageSent}
         isLoading={submitting}
-        placeholders={{ chat: 'Ask anything about this project...', search: 'Search...' }}
+        placeholders={{ chat: '输入与项目相关的问题…', search: '搜索…' }}
         maxWidth="max-w-none"
         onModelChange={(id) => {
             selectedModelId = id
@@ -152,5 +152,5 @@
 </div>
 {#if messageSent && !submitting && createdChatId}
     <a href={resolve(`/chat/${createdChatId}`)} class="mt-2 inline-block text-sm underline"
-        >Open your chat</a>
+        >打开会话</a>
 {/if}

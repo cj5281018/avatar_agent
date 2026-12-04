@@ -37,7 +37,7 @@
     </div>
     {#if onRemove}
         <button
-            aria-label="Remove"
+            aria-label="移除附件"
             class="text-muted-foreground hover:text-foreground cursor-pointer"
             onclick={onRemove}>×</button>
     {/if}

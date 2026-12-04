@@ -4,6 +4,8 @@
     $: email = $page.url.searchParams.get('email') || ''
 </script>
 
+<svelte:head><title>查收登录邮件 - Avatar</title></svelte:head>
+
 <div class="flex min-h-screen items-center justify-center bg-gray-50">
     <div class="w-full max-w-md space-y-8">
         <div class="text-center">
@@ -21,38 +23,38 @@
                         d="M5 13l4 4L19 7" />
                 </svg>
             </div>
-            <h2 class="mt-6 text-3xl font-bold text-gray-900">Check your email</h2>
+            <h2 class="mt-6 text-3xl font-bold text-gray-900">请查收邮件</h2>
             <p class="mt-2 text-sm text-gray-600">
-                We've sent a secure login link to
+                安全登录链接已发送至
                 {#if email}
                     <span class="font-medium">{email}</span>
                 {:else}
-                    your email address
+                    你的工作邮箱
                 {/if}
             </p>
         </div>
 
         <div class="rounded-md bg-blue-50 p-4">
             <div class="text-sm text-blue-700">
-                <p class="font-medium">What's next?</p>
+                <p class="font-medium">如何登录</p>
                 <ul class="mt-2 list-inside list-disc space-y-1">
-                    <li>Check your email inbox (and spam folder)</li>
-                    <li>Click the "Sign In" button in the email</li>
-                    <li>You'll be automatically logged in</li>
+                    <li>请查收邮件 inbox (and spam folder)</li>
+                    <li>点击邮件里的「登录」按钮</li>
+                    <li>验证成功后将自动登录</li>
                 </ul>
             </div>
         </div>
 
         <div class="space-y-2 text-center">
-            <p class="text-sm text-gray-500">The link will expire in 15 minutes for security.</p>
+            <p class="text-sm text-gray-500">登录链接将在 15 分钟后失效。</p>
             <div class="flex justify-center space-x-4">
                 <a
                     href="/auth/request-magic-link"
                     class="text-sm text-blue-600 hover:text-blue-500">
-                    Send another link
+                    重新发送链接
                 </a>
                 <a href="/login" class="text-sm text-blue-600 hover:text-blue-500">
-                    Back to login
+                    返回登录
                 </a>
             </div>
         </div>

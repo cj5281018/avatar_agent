@@ -77,7 +77,7 @@
 
     async function handleCreate() {
         if (!newName.trim()) {
-            toast.error('Name is required')
+            toast.error('请填写项目名称')
             return
         }
         saving = true
@@ -94,14 +94,14 @@
             if (res.ok) {
                 showNewForm = false
                 resetNewForm()
-                toast.success('Project created')
+                toast.success('项目已创建')
                 invalidateAll()
             } else {
                 const body = await res.json()
-                toast.error(body.error || 'Failed to create project')
+                toast.error(body.error || '创建项目失败')
             }
         } catch {
-            toast.error('Failed to create project')
+            toast.error('创建项目失败')
         } finally {
             saving = false
         }
@@ -110,7 +110,7 @@
     async function handleUpdate() {
         if (!editingProject) return
         if (!editName.trim()) {
-            toast.error('Name is required')
+            toast.error('请填写项目名称')
             return
         }
         saving = true
@@ -127,14 +127,14 @@
             if (res.ok) {
                 showEditForm = false
                 editingProject = null
-                toast.success('Project updated')
+                toast.success('项目已更新')
                 invalidateAll()
             } else {
                 const body = await res.json()
-                toast.error(body.error || 'Failed to update project')
+                toast.error(body.error || '更新项目失败')
             }
         } catch {
-            toast.error('Failed to update project')
+            toast.error('更新项目失败')
         } finally {
             saving = false
         }
@@ -147,11 +147,11 @@
             body: JSON.stringify({ isArchived: !project.isArchived }),
         })
         if (res.ok) {
-            toast.success(project.isArchived ? 'Project unarchived' : 'Project archived')
+            toast.success(project.isArchived ? '项目已取消归档' : '项目已归档')
             invalidateAll()
         } else {
             const body = await res.json()
-            toast.error(body.error || 'Failed to update project')
+            toast.error(body.error || '更新项目失败')
         }
     }
 
@@ -162,14 +162,14 @@
                 method: 'DELETE',
             })
             if (res.ok) {
-                toast.success('Project deleted. Its chats were kept and moved to unorganized.')
+                toast.success('项目已删除，原有会话已保留并移出项目。')
                 invalidateAll()
             } else {
                 const body = await res.json()
-                toast.error(body.error || 'Failed to delete project')
+                toast.error(body.error || '删除项目失败')
             }
         } catch {
-            toast.error('Failed to delete project')
+            toast.error('删除项目失败')
         } finally {
             showDeleteConfirm = false
             deletingProject = null
@@ -177,22 +177,22 @@
     }
 </script>
 
-<svelte:head><title>Projects · Avatar</title></svelte:head>
+<svelte:head><title>项目空间 · Avatar</title></svelte:head>
 
 <div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
     <div class="mb-8 flex flex-wrap items-center justify-between gap-4">
         <div class="min-w-0 flex-1">
-            <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Projects</h1>
+            <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">项目空间</h1>
             <p class="text-muted-foreground mt-2 text-sm">
-                Pick up where you left off, with everything in one place.
+                集中管理相关会话、常设指令和参考文档。
             </p>
         </div>
         <Button
             onclick={() => (showNewForm = true)}
-            aria-label="New project"
+            aria-label="新建项目"
             class="h-9 w-9 shrink-0 cursor-pointer p-0 sm:h-10 sm:w-auto sm:px-4">
             <Plus class="h-4 w-4 sm:mr-2" />
-            <span class="hidden sm:inline">New project</span>
+            <span class="hidden sm:inline">新建项目</span>
         </Button>
     </div>
 
@@ -205,17 +205,17 @@
             <Tabs.List
                 variant="line"
                 class="order-2 gap-6 p-0 sm:order-1"
-                aria-label="Project status">
+                aria-label="项目状态">
                 <Tabs.Trigger
                     value="active"
                     class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                    Active <span class="text-muted-foreground text-xs font-normal"
+                    进行中 <span class="text-muted-foreground text-xs font-normal"
                         >{activeCount}</span>
                 </Tabs.Trigger>
                 <Tabs.Trigger
                     value="archived"
                     class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                    Archived <span class="text-muted-foreground text-xs font-normal"
+                    已归档 <span class="text-muted-foreground text-xs font-normal"
                         >{archivedCount}</span>
                 </Tabs.Trigger>
             </Tabs.List>
@@ -224,8 +224,8 @@
                 <Search class="text-muted-foreground h-4 w-4 shrink-0" />
                 <Input
                     bind:value={query}
-                    aria-label="Search projects"
-                    placeholder="Search projects..."
+                    aria-label="搜索项目"
+                    placeholder="搜索项目…"
                     class="h-9 min-w-0 flex-1 border-0 bg-transparent px-0 shadow-none focus-visible:ring-0" />
             </div>
         </div>
@@ -237,26 +237,26 @@
                     <Folder class="text-muted-foreground mb-4 h-12 w-12" />
                     <h2 class="mb-2 text-lg font-medium">
                         {query.trim()
-                            ? 'No matching projects'
+                            ? '未找到匹配的项目'
                             : showArchived
-                              ? 'No archived projects'
-                              : 'Give your work a home'}
+                              ? '暂无已归档项目'
+                              : '为你的工作建立专属空间'}
                     </h2>
                     <p class="text-muted-foreground mb-4 max-w-sm text-sm">
                         {query.trim()
-                            ? 'Try a different name or description.'
+                            ? '试试其他名称或描述。'
                             : showArchived
-                              ? 'Projects you archive will appear here.'
-                              : 'Bring related chats, instructions, and key documents together in your first project.'}
+                              ? '归档的项目会显示在这里。'
+                              : '创建项目，把相关会话、指令和关键文档集中在一起。'}
                     </p>
                     {#if query.trim()}
                         <Button
                             variant="outline"
                             onclick={() => (query = '')}
-                            class="cursor-pointer">Clear search</Button>
+                            class="cursor-pointer">清除搜索</Button>
                     {:else if !showArchived}
                         <Button onclick={() => (showNewForm = true)} class="cursor-pointer">
-                            <Plus class="mr-2 h-4 w-4" /> Create project
+                            <Plus class="mr-2 h-4 w-4" /> 新建项目
                         </Button>
                     {/if}
                 </div>
@@ -279,7 +279,7 @@
                                                     class="relative z-10 cursor-pointer"
                                                     {...props}>
                                                     <MoreVertical class="h-4 w-4" />
-                                                    <span class="sr-only">Project actions</span>
+                                                    <span class="sr-only">项目操作</span>
                                                 </Button>
                                             {/snippet}
                                         </DropdownMenu.Trigger>
@@ -288,17 +288,17 @@
                                                 class="cursor-pointer"
                                                 onclick={() => openEdit(project)}>
                                                 <Pencil class="mr-2 h-4 w-4" />
-                                                Edit
+                                                编辑
                                             </DropdownMenu.Item>
                                             <DropdownMenu.Item
                                                 class="cursor-pointer"
                                                 onclick={() => toggleArchive(project)}>
                                                 {#if project.isArchived}
                                                     <ArchiveRestore class="mr-2 h-4 w-4" />
-                                                    Unarchive
+                                                    取消归档
                                                 {:else}
                                                     <Archive class="mr-2 h-4 w-4" />
-                                                    Archive
+                                                    归档
                                                 {/if}
                                             </DropdownMenu.Item>
                                             <DropdownMenu.Item
@@ -308,7 +308,7 @@
                                                     showDeleteConfirm = true
                                                 }}>
                                                 <Trash2 class="mr-2 h-4 w-4" />
-                                                Delete
+                                                删除
                                             </DropdownMenu.Item>
                                         </DropdownMenu.Content>
                                     </DropdownMenu.Root>
@@ -322,7 +322,7 @@
                                 </Card.Title>
                                 <Card.Description class="mt-2 line-clamp-2 min-h-10 leading-5">
                                     {project.description ??
-                                        'Add instructions and documents to give your chats shared context.'}
+                                        '添加指令和文档，供项目会话共同参考。'}
                                 </Card.Description>
                             </Card.Header>
                             <Card.Footer
@@ -330,13 +330,13 @@
                                 <span class="inline-flex items-center gap-1.5">
                                     <MessageSquare class="h-3.5 w-3.5" />
                                     {project.chatCount}
-                                    {project.chatCount === 1 ? 'chat' : 'chats'}
+                                    个会话
                                 </span>
                                 {#if project.isArchived}
-                                    <Badge variant="outline">Archived</Badge>
+                                    <Badge variant="outline">已归档</Badge>
                                 {/if}
                                 <span class="text-muted-foreground">
-                                    Updated {formatDateTime(
+                                    更新于 {formatDateTime(
                                         project.updatedAt,
                                         data.user.configuration?.timezone,
                                     )}
@@ -353,38 +353,38 @@
 <Dialog.Root bind:open={showNewForm}>
     <Dialog.Content class="sm:max-w-lg">
         <Dialog.Header>
-            <Dialog.Title>New project</Dialog.Title>
+            <Dialog.Title>新建项目</Dialog.Title>
             <Dialog.Description>
-                Group chats, standing instructions, and context documents.
+                将相关会话、常设指令和参考文档集中管理。
             </Dialog.Description>
         </Dialog.Header>
         <div class="grid gap-4 py-4">
             <div class="grid gap-2">
-                <Label for="project-name">Name</Label>
-                <Input id="project-name" bind:value={newName} placeholder="Q3 Launch" />
+                <Label for="project-name">名称</Label>
+                <Input id="project-name" bind:value={newName} placeholder="例如：第三季度上线计划" />
             </div>
             <div class="grid gap-2">
-                <Label for="project-description">Description (optional)</Label>
+                <Label for="project-description">项目说明（选填）</Label>
                 <Input
                     id="project-description"
                     bind:value={newDescription}
-                    placeholder="What is this project about?" />
+                    placeholder="简要说明项目内容" />
             </div>
             <div class="grid gap-2">
-                <Label for="project-instructions">Instructions (optional)</Label>
+                <Label for="project-instructions">项目指令（选填）</Label>
                 <Textarea
                     id="project-instructions"
                     bind:value={newInstructions}
-                    placeholder="Standing instructions applied to every chat in this project"
+                    placeholder="适用于本项目每次会话的常设指令"
                     rows={4} />
             </div>
         </div>
         <Dialog.Footer>
             <Button variant="outline" onclick={() => (showNewForm = false)} class="cursor-pointer">
-                Cancel
+                取消
             </Button>
             <Button onclick={handleCreate} disabled={saving} class="cursor-pointer">
-                {saving ? 'Creating...' : 'Create project'}
+                {saving ? '正在创建…' : '新建项目'}
             </Button>
         </Dialog.Footer>
     </Dialog.Content>
@@ -393,32 +393,32 @@
 <Dialog.Root bind:open={showEditForm}>
     <Dialog.Content class="sm:max-w-lg">
         <Dialog.Header>
-            <Dialog.Title>Edit project</Dialog.Title>
+            <Dialog.Title>编辑项目</Dialog.Title>
         </Dialog.Header>
         <div class="grid gap-4 py-4">
             <div class="grid gap-2">
-                <Label for="edit-project-name">Name</Label>
+                <Label for="edit-project-name">名称</Label>
                 <Input id="edit-project-name" bind:value={editName} />
             </div>
             <div class="grid gap-2">
-                <Label for="edit-project-description">Description</Label>
+                <Label for="edit-project-description">说明</Label>
                 <Input id="edit-project-description" bind:value={editDescription} />
             </div>
             <div class="grid gap-2">
-                <Label for="edit-project-instructions">Instructions</Label>
+                <Label for="edit-project-instructions">指令</Label>
                 <Textarea
                     id="edit-project-instructions"
                     bind:value={editInstructions}
-                    placeholder="Standing instructions applied to every chat in this project"
+                    placeholder="适用于本项目每次会话的常设指令"
                     rows={4} />
             </div>
         </div>
         <Dialog.Footer>
             <Button variant="outline" onclick={() => (showEditForm = false)} class="cursor-pointer">
-                Cancel
+                取消
             </Button>
             <Button onclick={handleUpdate} disabled={saving} class="cursor-pointer">
-                {saving ? 'Saving...' : 'Save changes'}
+                {saving ? '正在保存…' : '保存更改'}
             </Button>
         </Dialog.Footer>
     </Dialog.Content>
@@ -427,18 +427,17 @@
 <AlertDialog.Root bind:open={showDeleteConfirm}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>Delete "{deletingProject?.name}"?</AlertDialog.Title>
+            <AlertDialog.Title>删除「{deletingProject?.name}」？</AlertDialog.Title>
             <AlertDialog.Description>
-                This permanently removes the project, its instructions, and its attachments. Chats
-                in this project are kept and moved back to unorganized.
+                项目、项目指令及附件将被永久删除。原有会话会保留并移出项目。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
-            <AlertDialog.Cancel class="cursor-pointer">Cancel</AlertDialog.Cancel>
+            <AlertDialog.Cancel class="cursor-pointer">取消</AlertDialog.Cancel>
             <AlertDialog.Action
                 class="bg-destructive hover:bg-destructive/90 cursor-pointer text-white"
                 onclick={handleDelete}>
-                Delete project
+                删除项目
             </AlertDialog.Action>
         </AlertDialog.Footer>
     </AlertDialog.Content>

@@ -49,7 +49,7 @@
     let isSubmitting = $state(false)
     const timezones = $derived(timezoneOptions())
     const defaultModel = $derived(data.models.find((model) => model.isDefault))
-    const selectedTimezoneLabel = $derived(timezone || 'Select a timezone...')
+    const selectedTimezoneLabel = $derived(timezone || '选择时区…')
     const groupedModels = $derived(
         Object.entries(
             data.models.reduce<Record<string, typeof data.models>>((groups, model) => {
@@ -64,23 +64,23 @@
         preferredModelId ? data.models.find((model) => model.id === preferredModelId) : null,
     )
     const selectedModelLabel = $derived(
-        preferredModel?.displayName ?? defaultModel?.displayName ?? 'System default',
+        preferredModel?.displayName ?? defaultModel?.displayName ?? '系统默认',
     )
     const themeOptions: Array<{
         value: ThemePreference
         label: string
         icon: typeof Sun
     }> = [
-        { value: 'light', label: 'Light', icon: Sun },
-        { value: 'dark', label: 'Dark', icon: Moon },
-        { value: 'system', label: 'System', icon: Monitor },
+        { value: 'light', label: '浅色', icon: Sun },
+        { value: 'dark', label: '深色', icon: Moon },
+        { value: 'system', label: '跟随系统', icon: Monitor },
     ]
     const currentThemeLabel = $derived(
         themeStore.preference === 'system'
-            ? `System (${themeStore.current.colorScheme === 'dark' ? 'Dark' : 'Light'})`
+            ? `跟随系统（${themeStore.current.colorScheme === 'dark' ? '深色' : '浅色'}）`
             : themeStore.current.colorScheme === 'dark'
-              ? 'Dark'
-              : 'Light',
+              ? '深色'
+              : '浅色',
     )
 
     function closeTimezoneAndFocusTrigger() {
@@ -100,36 +100,36 @@
 </script>
 
 <svelte:head>
-    <title>Profile - Settings</title>
+    <title>个人资料 - Avatar</title>
 </svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-md space-y-8">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Profile</h1>
-            <p class="text-muted-foreground mt-2">Manage your account and personal preferences.</p>
+            <h1 class="text-3xl font-bold tracking-tight">个人资料</h1>
+            <p class="text-muted-foreground mt-2">管理账号信息和个人偏好。</p>
         </div>
 
         <Card.Root>
             <Card.Header>
-                <Card.Title>Account</Card.Title>
-                <Card.Description>Your Avatar account details.</Card.Description>
+                <Card.Title>账号</Card.Title>
+                <Card.Description>查看你的 Avatar 账号信息。</Card.Description>
             </Card.Header>
             <Card.Content class="space-y-4">
                 <div class="grid gap-4 sm:grid-cols-2">
                     <div class="space-y-1">
-                        <p class="text-muted-foreground text-sm">Email</p>
+                        <p class="text-muted-foreground text-sm">工作邮箱</p>
                         <p class="font-medium">{data.user.email}</p>
                     </div>
                     <div class="space-y-1">
-                        <p class="text-muted-foreground text-sm">Role</p>
-                        <Badge variant="secondary" class="capitalize">{data.user.role}</Badge>
+                        <p class="text-muted-foreground text-sm">角色</p>
+                        <Badge variant="secondary" class="capitalize">{data.user.role === 'admin' ? '管理员' : '员工'}</Badge>
                     </div>
                 </div>
 
                 {#if data.canChangePassword}
                     <Button href="/change-password" variant="outline" class="cursor-pointer">
-                        Change password
+                        修改密码
                     </Button>
                 {/if}
             </Card.Content>
@@ -137,9 +137,9 @@
 
         <Card.Root>
             <Card.Header>
-                <Card.Title>Preferences</Card.Title>
+                <Card.Title>偏好设置</Card.Title>
                 <Card.Description>
-                    These settings control how Avatar looks and behaves for you.
+                    设置 Avatar 的外观和默认使用方式。
                 </Card.Description>
             </Card.Header>
             <Card.Content class="space-y-6">
@@ -153,18 +153,18 @@
                             isSubmitting = false
                             await update()
                             if (result.type === 'success') {
-                                toast.success('Timezone saved')
+                                toast.success('时区已保存')
                                 await invalidateAll()
                             } else if (result.type === 'failure') {
                                 const error = result.data?.error
                                 toast.error(
-                                    typeof error === 'string' ? error : 'Failed to save timezone',
+                                    typeof error === 'string' ? error : '保存时区失败',
                                 )
                             }
                         }
                     }}>
                     <div class="space-y-2">
-                        <Label for="timezone">Timezone</Label>
+                        <Label for="timezone">时区</Label>
                         <input type="hidden" name="timezone" value={timezone} />
                         <Popover.Root bind:open={timezoneOpen}>
                             <Popover.Trigger bind:ref={timezoneTriggerRef}>
@@ -183,9 +183,9 @@
                             </Popover.Trigger>
                             <Popover.Content class="w-[320px] p-0" align="start">
                                 <Command.Root bind:value={timezone}>
-                                    <Command.Input placeholder="Search timezones..." />
+                                    <Command.Input placeholder="搜索时区…" />
                                     <Command.List>
-                                        <Command.Empty>No timezone found.</Command.Empty>
+                                        <Command.Empty>未找到时区。</Command.Empty>
                                         <Command.Group value="timezones">
                                             {#each timezones as option (option)}
                                                 <Command.Item
@@ -206,8 +206,7 @@
 
                     {#if !data.timezoneSaved}
                         <p class="text-muted-foreground text-sm">
-                            Your browser timezone was not saved yet. Avatar is currently using UTC as
-                            a fallback until a timezone is saved.
+                            尚未保存浏览器时区，Avatar 暂时使用 UTC。
                         </p>
                     {/if}
 
@@ -216,16 +215,16 @@
                     {/if}
 
                     <Button type="submit" disabled={isSubmitting} class="cursor-pointer">
-                        {isSubmitting ? 'Saving...' : 'Save timezone'}
+                        {isSubmitting ? '正在保存…' : '保存时区'}
                     </Button>
                 </form>
 
                 <div class="border-border border-t pt-6">
                     <div class="flex items-center justify-between gap-4">
                         <div>
-                            <Label for="input-mode">Default input mode</Label>
+                            <Label for="input-mode">默认输入模式</Label>
                             <p class="text-muted-foreground mt-1 text-sm">
-                                Choose whether the home input starts in chat or search mode.
+                                选择首页输入框默认使用对话或搜索模式。
                             </p>
                         </div>
                         <Select.Root
@@ -233,12 +232,12 @@
                             value={inputMode}
                             onValueChange={(value) => saveInputMode(value)}>
                             <Select.Trigger id="input-mode" class="w-36 cursor-pointer">
-                                {inputMode === 'chat' ? 'Chat' : 'Search'}
+                                {inputMode === 'chat' ? '对话' : '搜索'}
                             </Select.Trigger>
                             <Select.Content>
-                                <Select.Item value="chat" class="cursor-pointer">Chat</Select.Item>
+                                <Select.Item value="chat" class="cursor-pointer">对话</Select.Item>
                                 <Select.Item value="search" class="cursor-pointer"
-                                    >Search</Select.Item>
+                                    >搜索</Select.Item>
                             </Select.Content>
                         </Select.Root>
                     </div>
@@ -249,7 +248,7 @@
                         <div
                             class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                             <div>
-                                <Label for="preferred-model">Preferred chat model</Label>
+                                <Label for="preferred-model">首选对话模型</Label>
                             </div>
                             <Select.Root
                                 type="single"
@@ -263,7 +262,7 @@
                                 </Select.Trigger>
                                 <Select.Content>
                                     <Select.Item value="system-default" class="cursor-pointer">
-                                        System default
+                                        系统默认
                                     </Select.Item>
                                     {#each groupedModels as [provider, providerModels] (provider)}
                                         <Select.Group>
@@ -288,9 +287,9 @@
                 <div class="border-border border-t pt-6">
                     <div class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
                         <div>
-                            <p class="text-sm font-medium">Appearance</p>
+                            <p class="text-sm font-medium">外观</p>
                             <p class="text-muted-foreground mt-1 text-sm">
-                                Current theme: {currentThemeLabel}
+                                当前主题： {currentThemeLabel}
                             </p>
                         </div>
                         <ToggleGroup.Root
@@ -319,21 +318,21 @@
 
         <Card.Root>
             <Card.Header>
-                <Card.Title>Quick links</Card.Title>
-                <Card.Description>Jump to other personal settings.</Card.Description>
+                <Card.Title>快捷入口</Card.Title>
+                <Card.Description>访问其他个人设置。</Card.Description>
             </Card.Header>
             <Card.Content class="flex flex-wrap gap-3">
                 <Button href="/settings/integrations" variant="outline" class="cursor-pointer">
-                    My integrations
+                    我的集成
                 </Button>
                 {#if data.memoryEnabled}
                     <Button href="/settings/memory" variant="outline" class="cursor-pointer">
-                        Memory
+                        记忆管理
                     </Button>
                 {/if}
                 {#if data.user.role === 'admin'}
                     <Button href="/admin/settings" variant="outline" class="cursor-pointer">
-                        Admin settings
+                        系统设置
                     </Button>
                 {/if}
             </Card.Content>

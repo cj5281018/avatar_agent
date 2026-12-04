@@ -11,17 +11,17 @@
 <span data-testid="thinking-indicator" class="thinking-container flex items-center gap-1.5">
     <img
         src={themeStore.current.omniLogoLight}
-        alt="Thinking"
+        alt="正在思考"
         class="omni-logo-light thinking-logo !m-0 rounded opacity-60"
         width="20"
         height="20" />
     <img
         src={themeStore.current.omniLogoDark}
-        alt="Thinking"
+        alt="正在思考"
         class="omni-logo-dark thinking-logo !m-0 rounded opacity-60"
         width="20"
         height="20" />
-    <span class="text-muted-foreground text-sm">{text}...</span>
+    <span class="text-muted-foreground text-sm">{text}…</span>
 </span>
 
 <style>

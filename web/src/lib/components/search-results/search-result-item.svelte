@@ -119,7 +119,7 @@
         {#if icon.useFileText}
             <FileText class="h-5 w-5 text-gray-400" />
         {:else}
-            <img src={icon.iconPath} alt="Source icon" class="h-7 w-7" />
+            <img src={icon.iconPath} alt="来源图标" class="h-7 w-7" />
         {/if}
     </div>
 
@@ -136,7 +136,8 @@
             </h3>
             {#if result.document.url}
                 <div class="text-muted-foreground mb-1 text-sm">
-                    {formatUrlAsBreadcrumbs(result.document.url || 'No URL available')}
+                    {result.document.url && result.document.url !== 'No URL available'
+                ? formatUrlAsBreadcrumbs(result.document.url) : '无可用链接'}
                 </div>
             {/if}
         </a>

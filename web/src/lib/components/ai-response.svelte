@@ -71,12 +71,12 @@
                 if (chunk.includes('Searching for:')) {
                     const searchMatch = chunk.match(/Searching for: ([^\n]+)/)
                     if (searchMatch) {
-                        searchProgress = `🔍 ${searchMatch[1]}`
+                        searchProgress = `正在搜索：${searchMatch[1]}`
                     }
                 } else if (chunk.includes('Found ') && chunk.includes(' documents')) {
                     const foundMatch = chunk.match(/Found (\d+) documents/)
                     if (foundMatch) {
-                        searchProgress = `📄 Found ${foundMatch[1]} documents`
+                        searchProgress = `已找到 ${foundMatch[1]} 份文档`
                     }
                 }
 
@@ -88,7 +88,7 @@
             searchProgress = ''
         } catch (err) {
             console.error('Error streaming AI-first answer:', err)
-            error = 'Failed to generate AI answer. Please try again.'
+            error = '未能生成回答，请重试。'
             isLoading = false
             searchProgress = ''
         }
@@ -138,7 +138,7 @@
         {#if isLoading}
             <div class="flex items-center gap-2 text-gray-600">
                 <Loader2 class="h-4 w-4 animate-spin" />
-                Thinking about your question...
+                正在思考…
             </div>
         {:else if error}
             <div class="text-red-600">
@@ -168,16 +168,16 @@
                         class="mt-4 flex items-center gap-1 text-sm text-indigo-600 transition-colors hover:text-indigo-700">
                         {#if isExpanded}
                             <ChevronUp class="h-4 w-4" />
-                            Show less
+                            收起
                         {:else}
                             <ChevronDown class="h-4 w-4" />
-                            Show more
+                            展开
                         {/if}
                     </button>
                 {/if}
             </div>
         {:else}
-            <div class="text-gray-500">No answer generated.</div>
+            <div class="text-gray-500">暂无回答。</div>
         {/if}
 
         <!-- Search Progress Indicator -->

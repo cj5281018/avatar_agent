@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-    <title>Account Pending - Avatar</title>
+    <title>账号待审核 - Avatar</title>
 </svelte:head>
 
 <div class="from-background to-muted min-h-screen bg-gradient-to-br">
@@ -30,23 +30,22 @@
 
             <Card class="w-full">
                 <CardHeader class="text-center">
-                    <CardTitle class="text-2xl">Account Pending</CardTitle>
-                    <CardDescription>Your account is awaiting approval</CardDescription>
+                    <CardTitle class="text-2xl">账号待审核</CardTitle>
+                    <CardDescription>账号正在等待管理员审核</CardDescription>
                 </CardHeader>
                 <CardContent class="space-y-4 text-center">
                     <div class="rounded-md bg-yellow-50 p-4 dark:bg-yellow-900/50">
                         <div class="text-sm text-yellow-800 dark:text-yellow-200">
-                            Your account has been created successfully, but it needs to be approved
-                            by an administrator before you can access Avatar.
+                            账号已创建，通过管理员审核后即可使用 Avatar。
                         </div>
                     </div>
 
                     <p class="text-muted-foreground text-sm">
-                        You will receive an email notification once your account has been approved.
-                        Please contact your administrator if you have any questions.
+                        审核通过后，你将收到邮件通知。
+                        如有疑问，请联系管理员。
                     </p>
 
-                    <Button onclick={logout} class="w-full">Sign out</Button>
+                    <Button onclick={logout} class="w-full">退出登录</Button>
                 </CardContent>
             </Card>
         </div>

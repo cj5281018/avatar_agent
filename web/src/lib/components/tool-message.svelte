@@ -52,26 +52,26 @@
     type ArtifactData = import('$lib/utils/artifacts').ArtifactData
 
     const ToolIndicators: Record<string, { loading: string; loaded: string }> = {
-        search: { loading: 'Searching', loaded: 'Searched' },
-        search_documents: { loading: 'Searching', loaded: 'Searched' },
-        web_search: { loading: 'Searching web', loaded: 'Searched web' },
-        fetch_web_page: { loading: 'Fetching web page', loaded: 'Fetched web page' },
-        read_document: { loading: 'Reading', loaded: 'Read' },
-        write_file: { loading: 'Writing', loaded: 'Wrote' },
-        edit_file: { loading: 'Editing', loaded: 'Edited' },
-        read_file: { loading: 'Reading', loaded: 'Read' },
-        run_bash: { loading: 'Running', loaded: 'Ran' },
-        run_python: { loading: 'Running', loaded: 'Ran' },
-        present_artifact: { loading: 'Presenting', loaded: 'Presented' },
-        search_people: { loading: 'Searching people', loaded: 'Searched people' },
-        search_chats: { loading: 'Searching chats', loaded: 'Searched chats' },
-        read_chat: { loading: 'Reading chat', loaded: 'Read chat' },
-        tool_search: { loading: 'Searching tools', loaded: 'Searched tools' },
-        load_tool: { loading: 'Loading tool', loaded: 'Loaded tool' },
-        load_tool_set: { loading: 'Loading tool set', loaded: 'Loaded tool set' },
-        skill_search: { loading: 'Searching skills', loaded: 'Searched skills' },
-        load_skill: { loading: 'Loading skill', loaded: 'Loaded skill' },
-        send_email: { loading: 'Sending email', loaded: 'Sent email' },
+        search: { loading: '正在搜索', loaded: '已搜索' },
+        search_documents: { loading: '正在搜索', loaded: '已搜索' },
+        web_search: { loading: '正在搜索网页', loaded: '已搜索网页' },
+        fetch_web_page: { loading: '正在获取网页', loaded: '已获取网页' },
+        read_document: { loading: '正在读取', loaded: '已读取' },
+        write_file: { loading: '正在写入', loaded: '已写入' },
+        edit_file: { loading: '正在编辑', loaded: '已编辑' },
+        read_file: { loading: '正在读取', loaded: '已读取' },
+        run_bash: { loading: '正在执行', loaded: '已执行' },
+        run_python: { loading: '正在执行', loaded: '已执行' },
+        present_artifact: { loading: '正在展示', loaded: '已展示' },
+        search_people: { loading: '正在搜索人员', loaded: '已搜索人员' },
+        search_chats: { loading: '正在搜索会话', loaded: '已搜索会话' },
+        read_chat: { loading: '正在读取会话', loaded: '已读取会话' },
+        tool_search: { loading: '正在搜索工具', loaded: '已搜索工具' },
+        load_tool: { loading: '正在加载工具', loaded: '已加载工具' },
+        load_tool_set: { loading: '正在加载工具集', loaded: '已加载工具集' },
+        skill_search: { loading: '正在搜索技能', loaded: '已搜索技能' },
+        load_skill: { loading: '正在加载技能', loaded: '已加载技能' },
+        send_email: { loading: '正在发送邮件', loaded: '已发送邮件' },
     }
 
     const ToolInputKey: Record<string, string> = {
@@ -195,41 +195,41 @@
     const MAX_VISIBLE_SEARCH_RESULTS = 5
     let statusIndicator = $derived(
         needsAuth
-            ? 'Needs auth'
+            ? '需要授权'
             : hasError
-              ? 'Failed'
+              ? '失败'
               : isComplete
-                ? ToolIndicators[toolName]?.loaded || 'Completed'
-                : ToolIndicators[toolName]?.loading || 'Running',
+                ? ToolIndicators[toolName]?.loaded || '已完成'
+                : ToolIndicators[toolName]?.loading || '正在执行',
     )
 
     let summary = $derived.by(() => {
         if (toolName === 'run_python') {
-            if (hasError) return 'Failed to run script'
-            return isComplete ? 'Wrote script' : 'Writing script'
+            if (hasError) return '运行脚本失败'
+            return isComplete ? '已编写脚本' : '正在编写脚本'
         }
         if (toolName === 'run_bash') {
-            if (hasError) return 'Failed to run command'
-            return isComplete ? 'Ran command' : 'Running command'
+            if (hasError) return '运行命令失败'
+            return isComplete ? '已运行命令' : '正在运行命令'
         }
 
         if (isSearch) {
             const verb = hasError
-                ? 'Failed'
+                ? '失败'
                 : isComplete
                   ? toolName === 'web_search'
-                      ? 'Searched web'
-                      : 'Searched'
+                      ? '已搜索网页'
+                      : '已搜索'
                   : toolName === 'web_search'
-                    ? 'Searching web'
-                    : 'Searching'
+                    ? '正在搜索网页'
+                    : '正在搜索'
             if (messages.length > 1) {
-                if (hasError) return `Failed after ${messages.length} searches`
-                if (isComplete && resultCount > 0) return `Ran ${messages.length} searches ·`
-                if (isComplete) return `Ran ${messages.length} searches`
-                return `Running ${messages.length} searches`
+                if (hasError) return `${messages.length} 次搜索后失败`
+                if (isComplete && resultCount > 0) return `已搜索 ${messages.length} 次 ·`
+                if (isComplete) return `已搜索 ${messages.length} 次`
+                return `正在执行 ${messages.length} 次搜索`
             }
-            return `${verb}: ${stringInput(primaryMessage, 'query') ?? 'missing query'}`
+            return `${verb}: ${stringInput(primaryMessage, 'query') ?? '缺少搜索词'}`
         }
 
         const detail = isConnectorAction ? connectorDisplayName : inputSummary(primaryMessage)
@@ -377,14 +377,14 @@
                                 {#if messages.length > 1}
                                     <div class="text-muted-foreground text-xs">
                                         {toolName === 'run_python'
-                                            ? 'Python script'
-                                            : 'Bash command'}
+                                            ? 'Python 脚本'
+                                            : 'Bash 命令'}
                                     </div>
                                 {/if}
                                 <pre
                                     class="bg-muted/50 max-h-64 overflow-auto rounded-md p-3 text-xs leading-relaxed"><code
                                         >{scriptText(message) ??
-                                            'Missing script input.'}</code></pre>
+                                            '缺少脚本内容。'}</code></pre>
                                 {#if message.actionResult}
                                     <pre
                                         class={cn(
@@ -403,7 +403,7 @@
                             <div class="space-y-2">
                                 {#if messages.length > 1}
                                     <div class="text-muted-foreground text-xs">
-                                        {stringInput(message, 'query') ?? 'Missing query.'}
+                                        {stringInput(message, 'query') ?? '缺少搜索词。'}
                                     </div>
                                 {/if}
                                 {#if message.toolResult && message.toolResult.content.length > 0}
@@ -454,15 +454,15 @@
                                     </div>
                                 {:else if isToolCallFailed(message)}
                                     <div class="text-destructive text-xs">
-                                        {message.actionResult?.text ?? 'Search failed.'}
+                                        {message.actionResult?.text ?? '搜索失败。'}
                                     </div>
                                 {:else if isToolCallComplete(message)}
                                     <div class="text-muted-foreground text-xs">
-                                        No results found
+                                        未找到结果
                                     </div>
                                 {:else}
                                     <div class="text-muted-foreground text-xs">
-                                        Waiting for results...
+                                        正在等待结果…
                                     </div>
                                 {/if}
                             </div>
@@ -482,15 +482,15 @@
                                         )}>{message.actionResult.text}</pre>
                                 {:else if isToolCallFailed(message)}
                                     <div class="text-destructive text-xs">
-                                        People search failed.
+                                        人员搜索失败。
                                     </div>
                                 {:else if isToolCallComplete(message)}
                                     <div class="text-muted-foreground text-xs">
-                                        No people found matching the query.
+                                        未找到匹配的人员。
                                     </div>
                                 {:else}
                                     <div class="text-muted-foreground text-xs">
-                                        Waiting for results...
+                                        正在等待结果…
                                     </div>
                                 {/if}
                             </div>

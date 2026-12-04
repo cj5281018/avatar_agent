@@ -6,12 +6,14 @@
     let email = ''
 </script>
 
+<svelte:head><title>获取登录链接 - Avatar</title></svelte:head>
+
 <div class="flex min-h-screen items-center justify-center bg-gray-50">
     <div class="w-full max-w-md space-y-8">
         <div class="text-center">
-            <h2 class="mt-6 text-3xl font-bold text-gray-900">Request Magic Link</h2>
+            <h2 class="mt-6 text-3xl font-bold text-gray-900">获取登录链接</h2>
             <p class="mt-2 text-sm text-gray-600">
-                Enter your work email to receive a secure login link
+                请输入工作邮箱 to receive a secure login link
             </p>
         </div>
 
@@ -28,7 +30,7 @@
             <div class="space-y-4">
                 <div>
                     <label for="email" class="block text-sm font-medium text-gray-700">
-                        Email address
+                        工作邮箱
                     </label>
                     <input
                         id="email"
@@ -61,16 +63,16 @@
                                 class="h-5 w-5 animate-spin rounded-full border-2 border-white border-t-transparent">
                             </div>
                         </span>
-                        Sending...
+                        正在发送…
                     {:else}
-                        Send Magic Link
+                        发送登录链接
                     {/if}
                 </button>
             </div>
 
             <div class="text-center">
                 <a href="/login" class="text-sm text-blue-600 hover:text-blue-500">
-                    Back to login
+                    返回登录
                 </a>
             </div>
         </form>

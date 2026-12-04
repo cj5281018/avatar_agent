@@ -9,9 +9,9 @@
     let { data, form }: PageProps = $props()
 
     const modeLabels: Record<string, string> = {
-        off: 'Off',
-        chat: 'Chat memory',
-        full: 'Full memory',
+        off: '关闭',
+        chat: '对话记忆',
+        full: '完整记忆',
     }
 
     const MODE_RANK: Record<string, number> = { off: 0, chat: 1, full: 2 }
@@ -40,26 +40,26 @@
     const allOptions = [
         {
             value: '',
-            label: 'Use org default',
-            description: 'Follow the organization-wide setting.',
+            label: '使用组织默认设置',
+            description: '沿用组织统一设置。',
             rank: -1,
         },
         {
             value: 'off',
-            label: 'Off',
-            description: 'Avatar will not remember anything between sessions.',
+            label: '关闭',
+            description: 'Avatar 不会在不同会话之间保留记忆。',
             rank: 0,
         },
         {
             value: 'chat',
-            label: 'Chat memory',
-            description: 'Remember facts from your conversations.',
+            label: '对话记忆',
+            description: '保存对话中的事实信息。',
             rank: 1,
         },
         {
             value: 'full',
-            label: 'Full memory',
-            description: 'Chat memory plus agent run context.',
+            label: '完整记忆',
+            description: '保存对话记忆及智能体运行上下文。',
             rank: 2,
         },
     ]
@@ -68,29 +68,29 @@
         allOptions
             .filter((o) => o.rank <= ceilingRank)
             .map((o) =>
-                o.value === '' ? { ...o, label: `Use org default (${orgDefaultLabel})` } : o,
+                o.value === '' ? { ...o, label: `使用组织默认设置 (${orgDefaultLabel})` } : o,
             ),
     )
 </script>
 
 <svelte:head>
-    <title>Memory - Settings</title>
+    <title>记忆管理 - Avatar</title>
 </svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Memory</h1>
+            <h1 class="text-3xl font-bold tracking-tight">记忆管理</h1>
             <p class="text-muted-foreground mt-2">
-                Control what Avatar remembers about you across sessions.
+                管理 Avatar 在不同会话之间保留的记忆。
             </p>
         </div>
 
         <Card.Root>
             <Card.Header>
-                <Card.Title>Memory mode</Card.Title>
+                <Card.Title>记忆模式</Card.Title>
                 <Card.Description>
-                    Choose how much context Avatar retains between sessions.
+                    选择 Avatar 在不同会话之间保留的信息范围。
                 </Card.Description>
             </Card.Header>
             <Card.Content>
@@ -109,27 +109,24 @@
                     {#if !data.embedderAvailable}
                         <div
                             class="mb-4 rounded-md border border-amber-400/50 bg-amber-50/50 p-4 text-sm dark:border-amber-500/30 dark:bg-amber-950/20">
-                            <p class="font-medium">Memory is unavailable</p>
+                            <p class="font-medium">记忆功能暂不可用</p>
                             <p class="text-muted-foreground mt-1">
-                                Memory is turned off because your organization has no embedding
-                                provider configured. Ask an admin to set one up to enable memory.
+                                组织尚未配置嵌入模型。请联系管理员配置后启用记忆。
                             </p>
                         </div>
                     {:else if memoryLockedByOrg}
                         <div
                             class="mb-4 rounded-md border border-amber-400/50 bg-amber-50/50 p-4 text-sm dark:border-amber-500/30 dark:bg-amber-950/20">
-                            <p class="font-medium">Memory is disabled by your admin</p>
+                            <p class="font-medium">管理员已关闭记忆功能</p>
                             <p class="text-muted-foreground mt-1">
-                                The organization default is set to "Off", so memory is not available
-                                for any user. Ask an admin to change the default if you want to use
-                                memory.
+                                组织已关闭记忆功能。如需启用，请联系管理员修改默认设置。
                             </p>
                         </div>
                     {:else}
                         <p class="text-muted-foreground mb-4 text-sm">
-                            Your admin allows up to <span class="font-medium"
+                            管理员允许的最高级别为<span class="font-medium"
                                 >{orgDefaultLabel}</span
-                            >. You cannot pick a higher level.
+                            >。
                         </p>
                     {/if}
 
@@ -166,7 +163,7 @@
                     {/if}
 
                     {#if form?.success}
-                        <p class="text-muted-foreground mt-4 text-sm">Preference saved.</p>
+                        <p class="text-muted-foreground mt-4 text-sm">偏好已保存。</p>
                     {/if}
 
                     <div class="mt-6">
@@ -174,7 +171,7 @@
                             type="submit"
                             disabled={isSubmitting || !data.embedderAvailable || memoryLockedByOrg}
                             class="cursor-pointer">
-                            {isSubmitting ? 'Saving...' : 'Save preference'}
+                            {isSubmitting ? '正在保存…' : '保存偏好'}
                         </Button>
                     </div>
                 </form>
@@ -183,10 +180,9 @@
 
         <Card.Root>
             <Card.Header>
-                <Card.Title>Stored memories</Card.Title>
+                <Card.Title>已保存的记忆</Card.Title>
                 <Card.Description>
-                    Everything Avatar currently remembers about you. Delete anything you do not want
-                    retained.
+                    查看 Avatar 保存的个人记忆，可删除不需要保留的内容。
                 </Card.Description>
             </Card.Header>
             <Card.Content>
@@ -195,11 +191,11 @@
                 {/if}
 
                 {#if data.memories.length === 0}
-                    <p class="text-muted-foreground text-sm">No memories stored yet.</p>
+                    <p class="text-muted-foreground text-sm">暂无已保存的记忆。</p>
                 {:else}
                     <div class="mb-4 flex items-center justify-between">
                         <p class="text-muted-foreground text-sm">
-                            {data.memories.length} memor{data.memories.length === 1 ? 'y' : 'ies'} stored.
+                            已保存 {data.memories.length} 条记忆。
                         </p>
                         <form
                             method="POST"
@@ -207,7 +203,7 @@
                             use:enhance={({ cancel }) => {
                                 if (
                                     !confirm(
-                                        'Delete every memory Avatar has about you? This cannot be undone.',
+                                        '删除 Avatar 保存的所有个人记忆？此操作无法撤销。',
                                     )
                                 ) {
                                     cancel()
@@ -224,7 +220,7 @@
                                 variant="outline"
                                 disabled={isDeletingAll}
                                 class="cursor-pointer">
-                                {isDeletingAll ? 'Deleting...' : 'Delete all'}
+                                {isDeletingAll ? '正在删除…' : '全部删除'}
                             </Button>
                         </form>
                     </div>
@@ -249,7 +245,7 @@
                                         variant="ghost"
                                         size="sm"
                                         class="cursor-pointer">
-                                        Delete
+                                        删除
                                     </Button>
                                 </form>
                             </li>

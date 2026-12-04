@@ -22,6 +22,7 @@
         authMode = 'domain_wide_delegation' as 'domain_wide_delegation' | 'service_account_direct',
         selected = $bindable([] as FolderPathFilter[]),
         disabled = false,
+        locale = 'en',
         label = 'Folders to index',
         description = 'Select specific My Drive folders, shared drives, or shared-drive folders. Leave empty to index everything.',
         onSelectedChange = undefined as ((selected: FolderPathFilter[]) => void) | undefined,
@@ -34,11 +35,14 @@
         authMode?: 'domain_wide_delegation' | 'service_account_direct'
         selected?: FolderPathFilter[]
         disabled?: boolean
+        locale?: 'en' | 'zh-CN'
         label?: string
         description?: string
         onSelectedChange?: (selected: FolderPathFilter[]) => void
         action?: 'discover_folders' | 'discover_personal_folders'
     } = $props()
+
+    const chinese = $derived(locale === 'zh-CN')
 
     const isSaDirect = $derived(authMode === 'service_account_direct')
 
@@ -163,7 +167,7 @@
                 const statusOk = body?.status === 'ok' || body?.status === 'success'
                 const items = body?.result?.items ?? []
                 discoveryNotice = body.result?.truncated
-                    ? 'Results are limited. Refine your search to see more folders or drives.'
+                    ? (chinese ? '仅显示部分结果，请缩小搜索范围。' : 'Results are limited. Refine your search to see more folders or drives.')
                     : ''
                 if (statusOk && items.length > 0) {
                     allItems = items
@@ -177,10 +181,10 @@
                     hasLoaded = true
                     errorMessage = ''
                 } else {
-                    errorMessage = 'No folders could be discovered.'
+                    errorMessage = chinese ? '未找到可访问的文件夹。' : 'No folders could be discovered.'
                 }
             } else {
-                let msg = 'Failed to discover folders'
+                let msg = chinese ? '读取文件夹失败' : 'Failed to discover folders'
                 try {
                     const errBody = await response.json()
                     if (rv !== currentRequestVersion) return
@@ -197,7 +201,7 @@
                 return
             }
             console.error('Error discovering folders:', err)
-            errorMessage = 'Network error. Please check your connection and try again.'
+            errorMessage = chinese ? '网络连接失败，请检查网络后重试。' : 'Network error. Please check your connection and try again.'
         } finally {
             if (rv === currentRequestVersion) {
                 isLoading = false
@@ -332,7 +336,7 @@
     {#if errorMessage && !isLoading}
         <Alert.Root variant="destructive" class="mb-2">
             <AlertCircle class="h-4 w-4" />
-            <Alert.Title>Discovery Failed</Alert.Title>
+            <Alert.Title>{chinese ? '读取文件夹失败' : 'Discovery Failed'}</Alert.Title>
             <Alert.Description>
                 <p class="text-sm">{errorMessage}</p>
                 <button
@@ -340,7 +344,7 @@
                     onclick={handleRetry}
                     class="mt-1 inline-flex cursor-pointer items-center gap-1 text-sm underline hover:no-underline">
                     <RefreshCw class="h-3 w-3" />
-                    Retry
+                    {chinese ? '重试' : 'Retry'}
                 </button>
             </Alert.Description>
         </Alert.Root>
@@ -353,8 +357,7 @@
     <!-- Empty state (discovered but no items) -->
     {#if hasLoaded && allItems.length === 0 && !isLoading && !errorMessage}
         <p class="text-muted-foreground py-1 text-sm italic">
-            No folders or shared drives found. Make sure this account has access to the Drive
-            content you want to index.
+            {chinese ? '未找到文件夹或共享云端硬盘，请确认账号已获访问权限。' : 'No folders or shared drives found. Make sure this account has access to the Drive content you want to index.'}
         </p>
     {/if}
 
@@ -369,7 +372,7 @@
                 oninput={handleInput}
                 onfocus={handleFocus}
                 onblur={handleBlur}
-                placeholder="Search drives and folders..."
+                placeholder={chinese ? '搜索云端硬盘和文件夹…' : 'Search drives and folders...'}
                 class="px-10 py-1"
                 {disabled} />
             {#if isLoading}
@@ -398,7 +401,7 @@
                         </div>
                         <span
                             class="mt-0.5 shrink-0 rounded bg-slate-100 px-1.5 py-0.5 text-[10px] text-slate-600 uppercase dark:bg-slate-800 dark:text-slate-300">
-                            {item.kind === 'shared_drive_root' ? 'Drive' : 'Folder'}
+                            {item.kind === 'shared_drive_root' ? (chinese ? '云端硬盘' : 'Drive') : (chinese ? '文件夹' : 'Folder')}
                         </span>
                     </button>
                 {/each}
@@ -418,7 +421,7 @@
                             type="button"
                             onclick={() => removeItem(item.id)}
                             class="hover:bg-secondary-foreground/20 ml-1 rounded-full p-0.5 transition-colors"
-                            aria-label="Remove {item.name}">
+                            aria-label={(chinese ? '移除 ' : 'Remove ') + item.name}>
                             <X class="h-3 w-3" />
                         </button>
                     {/if}
@@ -427,7 +430,7 @@
         </div>
     {:else if !isLoading && hasLoaded}
         <p class="text-muted-foreground text-xs italic">
-            No folders selected — all accessible files will be indexed.
+            {chinese ? '尚未选择文件夹，将索引所有可访问的文件。' : 'No folders selected — all accessible files will be indexed.'}
         </p>
     {/if}
 </div>

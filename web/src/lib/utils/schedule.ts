@@ -123,3 +123,39 @@ function getOrdinalSuffix(n: number): string {
             return 'th'
     }
 }
+
+/** Chinese rendering of the supported English schedule descriptions. */
+export function formatEmployeeSchedule(type: string, value: string): string {
+    const text = formatSchedule(type, value)
+    const interval = /^Every (?:(\d+) )?(day|hour|minute|second)s?$/.exec(text)
+    if (interval) {
+        const units: Record<string, string> = { day: '天', hour: '小时', minute: '分钟', second: '秒' }
+        return interval[1] ? '每 ' + interval[1] + ' ' + units[interval[2]] : '每' + units[interval[2]]
+    }
+
+    const time = text.replace(/(\d+)(?::(\d{2}))?(AM|PM)$/, (_, hours, minutes, period) =>
+        String(Number(hours) % 12 + (period === 'PM' ? 12 : 0)) + ':' + (minutes ?? '00'),
+    )
+    if (time.startsWith('Daily at ')) return time.replace('Daily at ', '每天 ')
+    if (time.startsWith('Monthly on the ')) {
+        return time.replace(/^Monthly on the (\d+)(?:st|nd|rd|th) at /, '每月 $1 日 ')
+    }
+    const days = ['日', '一', '二', '三', '四', '五', '六']
+    let weekly = time
+    for (const [index, name] of DAYS_OF_WEEK.entries()) {
+        weekly = weekly.replace(new RegExp('\\b(?:' + name + '|' + DAYS_SHORT[index] + ')\\b', 'g'), '周' + days[index])
+    }
+    return weekly === time ? text
+        : weekly.replace(/^Every /, '每').replace(/, /g, '、').replace(/-/g, '至').replace(/ at /, ' ')
+}
+
+export function formatAgentRunStatus(status: string): string {
+    switch (status) {
+        case 'pending': return '排队中'
+        case 'running': return '运行中'
+        case 'completed': return '已完成'
+        case 'failed': return '运行失败'
+        case 'cancelled': return '已取消'
+        default: return '状态未知'
+    }
+}

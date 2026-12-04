@@ -4,7 +4,7 @@
     import * as Switch from '$lib/components/ui/switch/index.js'
     import { Plus, Play, Bot } from '@lucide/svelte'
     import { goto, invalidateAll } from '$app/navigation'
-    import { formatSchedule } from '$lib/utils/schedule.js'
+    import { formatEmployeeSchedule } from '$lib/utils/schedule.js'
     import type { PageData } from './$types.js'
 
     let { data }: { data: PageData } = $props()
@@ -26,21 +26,21 @@
     function activeLabel(agentId: string): string | null {
         const run = data.activeRuns?.[agentId]
         if (!run) return null
-        return run.status === 'pending' ? 'Queued' : 'Running'
+        return run.status === 'pending' ? '排队中' : '运行中'
     }
 </script>
 
 <div class="mx-auto max-w-4xl p-6">
     <div class="mb-6 flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold">Agents</h1>
+            <h1 class="text-2xl font-bold">定时智能体</h1>
             <p class="text-muted-foreground text-sm">
-                Automated background tasks that run on a schedule
+                按设定周期在后台自动运行任务
             </p>
         </div>
         <Button href="/agents/new" class="cursor-pointer">
             <Plus class="mr-2 h-4 w-4" />
-            New Agent
+            新建智能体
         </Button>
     </div>
 
@@ -48,14 +48,13 @@
         <div
             class="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
             <Bot class="text-muted-foreground mb-4 h-12 w-12" />
-            <h3 class="mb-2 text-lg font-medium">No agents yet</h3>
+            <h3 class="mb-2 text-lg font-medium">暂无定时智能体</h3>
             <p class="text-muted-foreground mb-4 text-sm">
-                Create an agent to automate tasks like daily summaries, monitoring, or report
-                generation.
+                创建智能体，定期汇总信息、监测变化或生成报告。
             </p>
             <Button href="/agents/new" class="cursor-pointer">
                 <Plus class="mr-2 h-4 w-4" />
-                Create your first agent
+                创建第一个智能体
             </Button>
         </div>
     {:else}
@@ -70,17 +69,17 @@
                                 <div class="flex items-center gap-2">
                                     <h3 class="font-medium">{agent.name}</h3>
                                     {#if agent.agentType === 'org'}
-                                        <Badge variant="outline">Org</Badge>
+                                        <Badge variant="outline">组织</Badge>
                                     {/if}
                                     <Badge variant={agent.isEnabled ? 'default' : 'secondary'}>
-                                        {agent.isEnabled ? 'Active' : 'Paused'}
+                                        {agent.isEnabled ? '已启用' : '已暂停'}
                                     </Badge>
                                 </div>
                                 <p class="text-muted-foreground mt-1 truncate text-sm">
                                     {agent.instructions}
                                 </p>
                                 <p class="text-muted-foreground mt-1 text-xs">
-                                    Schedule: {formatSchedule(
+                                    运行计划：{formatEmployeeSchedule(
                                         agent.scheduleType,
                                         agent.scheduleValue,
                                     )}

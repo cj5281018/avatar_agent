@@ -20,8 +20,7 @@
     import GoogleDriveFolderSelector from '$lib/components/google-drive-folder-selector.svelte'
     import type { FolderPathFilter } from '$lib/components/google-drive-folder-selector.types'
     import { getSourceIconPath } from '$lib/utils/icons'
-    import { formatDate, getSourceNoun } from '$lib/utils/sources'
-    import { SourceType } from '$lib/types'
+    import { formatDate } from '$lib/utils/sources'
     import { invalidateAll } from '$app/navigation'
     import { deserialize } from '$app/forms'
     import { toast } from 'svelte-sonner'
@@ -107,11 +106,11 @@
                 headers: { 'x-sveltekit-action': 'true' },
             })
             if (!response.ok) {
-                throw new Error('Failed to update source')
+                throw new Error('更新数据源失败')
             }
             await invalidateAll()
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Failed to update source')
+            toast.error(err instanceof Error ? err.message : '更新数据源失败')
         } finally {
             togglingSourceId = null
         }
@@ -127,12 +126,12 @@
             })
             if (!response.ok) {
                 const body = await response.json().catch(() => null)
-                throw new Error(body?.message || 'Failed to disconnect source')
+                throw new Error(body?.message || '断开数据源失败')
             }
-            toast.success(`${source.name} has been disconnected`)
+            toast.success(`${source.name} 已断开连接`)
             await invalidateAll()
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Failed to disconnect source')
+            toast.error(err instanceof Error ? err.message : '断开数据源失败')
         }
     }
 
@@ -174,7 +173,7 @@
         const source = driveToConfigure
         if (!source) return
         if (driveScopeMode === 'selected' && driveFolderFilters.length === 0) {
-            toast.error('Select at least one Drive folder')
+            toast.error('请至少选择一个 Google Drive 文件夹')
             return
         }
 
@@ -215,14 +214,14 @@
                 const message =
                     failureData?.error ||
                     (actionResult.type === 'error' ? actionResult.error.message : undefined) ||
-                    `Failed to save Drive scope (${response.status})`
+                    `保存索引范围失败 (${response.status})`
                 throw new Error(message)
             }
             driveToConfigure = null
-            toast.success('Google Drive indexing scope saved')
+            toast.success('Google Drive 索引范围已保存')
             await invalidateAll()
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Failed to save Drive scope')
+            toast.error(err instanceof Error ? err.message : '保存索引范围失败')
         } finally {
             isSavingDriveScope = false
         }
@@ -240,27 +239,27 @@
 </script>
 
 <svelte:head>
-    <title>My Integrations - Settings</title>
+    <title>我的集成 - Avatar</title>
 </svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <!-- Page Header -->
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">My Integrations</h1>
-            <p class="text-muted-foreground mt-2">Your personal account connections.</p>
+            <h1 class="text-3xl font-bold tracking-tight">我的集成</h1>
+            <p class="text-muted-foreground mt-2">管理与你的账号关联的集成。</p>
         </div>
 
         <!-- User's Own Sources -->
         {#if data.userSources.length > 0}
             <div class="space-y-4">
                 <div>
-                    <h2 class="text-xl font-semibold">Personal Connections</h2>
-                    <p class="text-muted-foreground text-sm">Accounts connected only for you.</p>
+                    <h2 class="text-xl font-semibold">个人连接</h2>
+                    <p class="text-muted-foreground text-sm">仅你可以使用以下账号连接。</p>
                 </div>
                 <div class="space-y-3">
                     {#each data.userSources as source}
-                        {@const noun = getSourceNoun(source.sourceType as SourceType)}
+
                         {@const sync = latestSyncRuns.get(source.id)}
                         {@const indexedCount = documentCounts[source.id] ?? 0}
                         {@const isRunning = source.isActive && sync?.status === 'running'}
@@ -292,15 +291,15 @@
                                         <div class="truncate font-medium">{source.name}</div>
                                         <div class="text-muted-foreground text-xs">
                                             {#if isDrivePending}
-                                                Needs setup
+                                                待配置
                                             {:else if !source.isActive}
-                                                Sync is paused
+                                                同步已暂停
                                             {:else if isRunning}
-                                                Syncing now...
+                                                正在同步…
                                             {:else if isFailed}
-                                                Last sync failed
+                                                上次同步失败
                                             {:else}
-                                                Last sync: {formatDate(
+                                                上次同步： {formatDate(
                                                     sync?.completedAt ?? null,
                                                     data.user.configuration,
                                                 )}
@@ -313,13 +312,13 @@
                                         checked={source.isActive}
                                         disabled={togglingSourceId === source.id || isDrivePending}
                                         onCheckedChange={(next) => toggleSource(source, next)}
-                                        aria-label="Toggle sync for {source.name}"
+                                        aria-label="切换 {source.name} 的同步状态"
                                         class="cursor-pointer" />
                                     <Button
                                         size="icon"
                                         variant="ghost"
                                         class="text-muted-foreground hover:text-destructive cursor-pointer"
-                                        aria-label="Disconnect {source.name}"
+                                        aria-label="断开 {source.name} 的连接"
                                         onclick={() => (sourceToDisconnect = source)}>
                                         <Trash2 class="h-4 w-4" />
                                     </Button>
@@ -336,13 +335,13 @@
                                 <div
                                     class="text-muted-foreground flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                                     {#if isRunning && (!sync?.documentsScanned || sync.documentsScanned === 0) && indexedCount === 0}
-                                        <span>Preparing indexing…</span>
+                                        <span>正在准备索引…</span>
                                     {/if}
                                     {#if isRunning && sync?.documentsScanned && sync.documentsScanned > 0}
                                         <span
                                             ><span class="text-foreground font-medium"
                                                 >{sync.documentsScanned.toLocaleString()}</span>
-                                            scanned</span>
+                                            项已扫描</span>
                                     {/if}
                                     {#if isRunning && sync?.documentsUpdated && sync.documentsUpdated > 0}
                                         {#if sync?.documentsScanned && sync.documentsScanned > 0}
@@ -351,7 +350,7 @@
                                         <span
                                             ><span class="text-foreground font-medium"
                                                 >{sync.documentsUpdated.toLocaleString()}</span>
-                                            updated</span>
+                                            项已更新</span>
                                     {/if}
                                     {#if indexedCount > 0}
                                         {#if (isRunning && sync?.documentsScanned && sync.documentsScanned > 0) || (isRunning && sync?.documentsUpdated && sync.documentsUpdated > 0)}
@@ -360,9 +359,9 @@
                                         <span
                                             ><span class="text-foreground font-medium"
                                                 >{indexedCount.toLocaleString()}</span>
-                                            {noun} indexed</span>
+                                            项已索引</span>
                                     {:else if !isRunning}
-                                        <span>No {noun} indexed yet.</span>
+                                        <span>暂无已索引内容。</span>
                                     {/if}
                                 </div>
 
@@ -371,18 +370,15 @@
                                     <div class="border-t pt-3">
                                         {#if driveConfig.index_scope === 'pending'}
                                             <p class="text-muted-foreground mb-2 text-xs">
-                                                Choose which Drive folders Avatar may index to finish
-                                                setup.
+                                                选择 Avatar 可以索引的 Google Drive 文件夹以完成配置。
                                             </p>
                                         {:else if driveConfig.index_scope === 'selected'}
                                             <p class="text-muted-foreground mb-2 text-xs">
-                                                Indexing {driveConfig.folder_path_filters?.length ??
-                                                    0}
-                                                selected folder(s).
+                                                索引范围：已选择 {driveConfig.folder_path_filters?.length ?? 0} 个文件夹。
                                             </p>
                                         {:else}
                                             <p class="text-muted-foreground mb-2 text-xs">
-                                                Indexing all files this Google account can access.
+                                                正在索引此 Google 账号可访问的全部文件。
                                             </p>
                                         {/if}
                                         <Button
@@ -391,8 +387,8 @@
                                             class="cursor-pointer"
                                             onclick={() => openDriveScope(source)}>
                                             {driveConfig.index_scope === 'pending'
-                                                ? 'Choose folders'
-                                                : 'Manage folders'}
+                                                ? '选择文件夹'
+                                                : '管理文件夹'}
                                         </Button>
                                     </div>
                                 {/if}
@@ -408,8 +404,8 @@
         {#if data.googleOAuthConfigured || data.windshiftBaseUrl}
             <div class="space-y-4">
                 <div>
-                    <h2 class="text-xl font-semibold">Available Integrations</h2>
-                    <p class="text-muted-foreground text-sm">Connect your own accounts.</p>
+                    <h2 class="text-xl font-semibold">可用集成</h2>
+                    <p class="text-muted-foreground text-sm">连接个人账号以访问其中的资料。</p>
                 </div>
 
                 <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
@@ -428,14 +424,14 @@
                                     {#if hasAllGoogleSources}
                                         <span
                                             class="ml-auto inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/20 dark:text-green-400">
-                                            Connected
+                                            已连接
                                         </span>
                                     {/if}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent class="flex-1">
                                 <p class="text-muted-foreground text-sm">
-                                    Connect your own Google Drive and Gmail with read-only access.
+                                    以只读权限连接你的 Google Drive 和 Gmail。
                                 </p>
                             </CardContent>
                             {#if !hasAllGoogleSources}
@@ -444,7 +440,7 @@
                                         size="sm"
                                         class="cursor-pointer"
                                         onclick={() => (showGoogleOAuthSetup = true)}>
-                                        Connect your Google account
+                                        连接 Google 账号
                                     </Button>
                                 </CardFooter>
                             {/if}
@@ -466,14 +462,14 @@
                                     {#if hasWindshift}
                                         <span
                                             class="ml-auto inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-900/20 dark:text-green-400">
-                                            Connected
+                                            已连接
                                         </span>
                                     {/if}
                                 </CardTitle>
                             </CardHeader>
                             <CardContent class="flex-1 space-y-2">
                                 <p class="text-muted-foreground text-sm">
-                                    Index work items from the Windshift workspaces you can access.
+                                    索引你有权访问的 Windshift 工作区中的工作事项。
                                 </p>
                                 <code class="bg-muted block rounded px-2 py-1 text-xs break-all">
                                     {data.windshiftBaseUrl}
@@ -485,7 +481,7 @@
                                         size="sm"
                                         class="cursor-pointer"
                                         onclick={() => (showWindshiftSetup = true)}>
-                                        Connect your Windshift account
+                                        连接 Windshift 账号
                                     </Button>
                                 </CardFooter>
                             {/if}
@@ -496,7 +492,7 @@
         {:else if data.userSources.length === 0}
             <div class="py-12 text-center">
                 <p class="text-muted-foreground text-sm">
-                    Personal integrations are not available yet. Contact your administrator.
+                    个人集成暂不可用，请联系管理员。
                 </p>
             </div>
         {/if}
@@ -510,10 +506,9 @@
     }}>
     <Dialog.Content class="max-w-2xl">
         <Dialog.Header>
-            <Dialog.Title>Choose Google Drive folders</Dialog.Title>
+            <Dialog.Title>选择 Google Drive 文件夹</Dialog.Title>
             <Dialog.Description>
-                Avatar will only index files inside the folders you select. Google still grants the
-                read-only Drive permission required to browse your account.
+                Avatar 只索引所选文件夹内的文件。浏览账号中的文件仍需 Google Drive 只读权限。
             </Dialog.Description>
         </Dialog.Header>
 
@@ -523,18 +518,18 @@
                     type="button"
                     class={`cursor-pointer rounded-lg border p-3 text-left ${driveScopeMode === 'all' ? 'border-primary bg-primary/5' : ''}`}
                     onclick={() => (driveScopeMode = 'all')}>
-                    <div class="font-medium">Entire Drive</div>
+                    <div class="font-medium">整个云端硬盘</div>
                     <div class="text-muted-foreground text-xs">
-                        Index all files accessible to this Google account.
+                        索引此 Google 账号可访问的全部文件。
                     </div>
                 </button>
                 <button
                     type="button"
                     class={`cursor-pointer rounded-lg border p-3 text-left ${driveScopeMode === 'selected' ? 'border-primary bg-primary/5' : ''}`}
                     onclick={() => (driveScopeMode = 'selected')}>
-                    <div class="font-medium">Selected folders</div>
+                    <div class="font-medium">指定文件夹</div>
                     <div class="text-muted-foreground text-xs">
-                        Include all files and subfolders beneath your selections.
+                        包含所选文件夹中的所有文件与子文件夹。
                     </div>
                 </button>
             </div>
@@ -542,10 +537,11 @@
             {#if driveScopeMode === 'selected'}
                 {#key driveToConfigure?.id ?? ''}
                     <GoogleDriveFolderSelector
+                        locale="zh-CN"
                         bind:selected={driveFolderFilters}
                         sourceId={driveToConfigure?.id ?? ''}
-                        label="Folders to index"
-                        description="Search My Drive and shared drives by name prefix."
+                        label="要索引的文件夹"
+                        description="按名称前缀搜索我的云端硬盘和共享云端硬盘。"
                         authMode="domain_wide_delegation"
                         action="discover_personal_folders" />
                 {/key}
@@ -557,9 +553,9 @@
                 variant="outline"
                 class="cursor-pointer"
                 disabled={isSavingDriveScope}
-                onclick={() => (driveToConfigure = null)}>Cancel</Button>
+                onclick={() => (driveToConfigure = null)}>取消</Button>
             <Button class="cursor-pointer" disabled={isSavingDriveScope} onclick={saveDriveScope}>
-                {isSavingDriveScope ? 'Saving…' : 'Save and start indexing'}
+                {isSavingDriveScope ? '正在保存…' : '保存并开始索引'}
             </Button>
         </Dialog.Footer>
     </Dialog.Content>
@@ -583,17 +579,15 @@
     }}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>Change Google Drive folders?</AlertDialog.Title>
+            <AlertDialog.Title>更改 Google Drive 文件夹？</AlertDialog.Title>
             <AlertDialog.Description>
-                This will start a full sync using the new folder selection. Newly selected files
-                will be added, but files removed from the selection may remain searchable until a
-                later cleanup.
+                保存后将按新的文件夹范围进行完整同步。新选中的文件会加入索引，移出范围的文件可能在后续清理前仍可搜索。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
-            <AlertDialog.Cancel class="cursor-pointer">Keep editing</AlertDialog.Cancel>
+            <AlertDialog.Cancel class="cursor-pointer">继续编辑</AlertDialog.Cancel>
             <AlertDialog.Action class="cursor-pointer" onclick={submitDriveScope}
-                >Save and start indexing</AlertDialog.Action>
+                >保存并开始索引</AlertDialog.Action>
         </AlertDialog.Footer>
     </AlertDialog.Content>
 </AlertDialog.Root>
@@ -605,14 +599,14 @@
     }}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>Disconnect {sourceToDisconnect?.name}?</AlertDialog.Title>
+            <AlertDialog.Title>断开「{sourceToDisconnect?.name}」的连接？</AlertDialog.Title>
             <AlertDialog.Description>
-                This will stop syncing this personal source. You can reconnect at any time.
+                断开后将停止同步此数据源，你可以随时重新连接。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
-            <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-            <AlertDialog.Action onclick={confirmDisconnect}>Disconnect</AlertDialog.Action>
+            <AlertDialog.Cancel>取消</AlertDialog.Cancel>
+            <AlertDialog.Action onclick={confirmDisconnect}>断开连接</AlertDialog.Action>
         </AlertDialog.Footer>
     </AlertDialog.Content>
 </AlertDialog.Root>

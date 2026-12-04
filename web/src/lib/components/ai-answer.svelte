@@ -62,7 +62,7 @@
             }
         } catch (err) {
             console.error('Error streaming AI answer:', err)
-            error = 'Failed to generate AI answer. Please try again.'
+            error = '未能生成回答，请重试。'
             isLoading = false
         }
     }
@@ -134,7 +134,7 @@
         {#if isLoading}
             <div class="flex items-center gap-2 text-gray-600">
                 <Loader2 class="h-4 w-4 animate-spin" />
-                Generating answer...
+                正在生成回答…
             </div>
         {:else if error}
             <div class="text-red-600">
@@ -164,10 +164,10 @@
                         class="mt-4 flex items-center gap-1 text-sm text-cyan-600 transition-colors hover:text-cyan-700">
                         {#if isExpanded}
                             <ChevronUp class="h-4 w-4" />
-                            Show less
+                            收起
                         {:else}
                             <ChevronDown class="h-4 w-4" />
-                            Show more
+                            展开
                         {/if}
                     </button>
                 {/if}
@@ -175,7 +175,7 @@
 
             {#if parsedAnswer.sources.length > 0}
                 <div class="mt-4 border-t border-gray-200/50 pt-3">
-                    <h4 class="mb-2 text-sm font-medium text-gray-700">Sources:</h4>
+                    <h4 class="mb-2 text-sm font-medium text-gray-700">参考来源：</h4>
                     <div class="flex flex-wrap gap-2">
                         {#each parsedAnswer.sources as source}
                             <a
@@ -191,7 +191,7 @@
                 </div>
             {/if}
         {:else}
-            <div class="text-gray-500">No answer generated.</div>
+            <div class="text-gray-500">暂无回答。</div>
         {/if}
     </CardContent>
 </Card>

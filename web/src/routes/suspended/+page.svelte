@@ -17,7 +17,7 @@
 </script>
 
 <svelte:head>
-    <title>Account Suspended - Avatar</title>
+    <title>账号已停用 - Avatar</title>
 </svelte:head>
 
 <div class="from-background to-muted min-h-screen bg-gradient-to-br">
@@ -30,23 +30,21 @@
 
             <Card class="w-full">
                 <CardHeader class="text-center">
-                    <CardTitle class="text-2xl">Account Suspended</CardTitle>
-                    <CardDescription>Your account has been suspended</CardDescription>
+                    <CardTitle class="text-2xl">账号已停用</CardTitle>
+                    <CardDescription>账号已被停用</CardDescription>
                 </CardHeader>
                 <CardContent class="space-y-4 text-center">
                     <div class="bg-destructive/10 rounded-md p-4">
                         <div class="text-destructive text-sm">
-                            Your account has been suspended by an administrator. You cannot access
-                            Avatar at this time.
+                            管理员已停用你的账号，当前无法访问 Avatar。
                         </div>
                     </div>
 
                     <p class="text-muted-foreground text-sm">
-                        Please contact your administrator for more information about your account
-                        status.
+                        如需了解账号状态，请联系管理员。
                     </p>
 
-                    <Button onclick={logout} class="w-full">Sign out</Button>
+                    <Button onclick={logout} class="w-full">退出登录</Button>
                 </CardContent>
             </Card>
         </div>

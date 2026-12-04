@@ -23,8 +23,11 @@
     })
 </script>
 
+<svelte:head><title>OAuth 授权结果 - Avatar</title></svelte:head>
+
 <main class="flex min-h-screen items-center justify-center p-8 text-center">
     <p class="text-muted-foreground text-sm">
-        {data.ok ? 'Connected.' : (data.message ?? 'Connection failed.')} You can close this window.
+        {data.ok ? '授权已完成。' : '授权失败。'} 可以关闭此窗口。
+        {#if !data.ok && data.message}<span class="block">详细原因：{data.message}</span>{/if}
     </p>
 </main>

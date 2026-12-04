@@ -2,7 +2,7 @@
     import { onMount } from 'svelte'
 
     let status = 'processing'
-    let message = 'Processing your magic link...'
+    let message = '正在验证登录链接…'
 
     onMount(() => {
         // This page should redirect automatically via the server load function
@@ -10,20 +10,22 @@
         setTimeout(() => {
             if (status === 'processing') {
                 status = 'error'
-                message = 'Something went wrong. Please try again.'
+                message = '登录失败，请重试。'
             }
         }, 5000)
     })
 </script>
+
+<svelte:head><title>验证登录链接 - Avatar</title></svelte:head>
 
 <div class="flex min-h-screen items-center justify-center bg-gray-50">
     <div class="w-full max-w-md space-y-8">
         <div class="text-center">
             <h2 class="mt-6 text-3xl font-bold text-gray-900">
                 {#if status === 'processing'}
-                    Signing you in...
+                    正在登录…
                 {:else}
-                    Authentication Error
+                    身份验证失败
                 {/if}
             </h2>
             <p class="mt-2 text-sm text-gray-600">
@@ -38,7 +40,7 @@
         {:else}
             <div class="text-center">
                 <a href="/login" class="text-sm text-blue-600 hover:text-blue-500">
-                    Return to login
+                    返回登录
                 </a>
             </div>
         {/if}

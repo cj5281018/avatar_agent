@@ -113,13 +113,13 @@
         if (res.ok) {
             toast.success(
                 projectId
-                    ? (data.projects.find((p) => p.id === projectId)?.name ?? 'Chat') + ' updated'
-                    : 'Chat removed from project',
+                    ? (data.projects.find((p) => p.id === projectId)?.name ?? '会话') + '已更新'
+                    : '已将会话移出项目',
             )
             await invalidateAll()
         } else {
             const body = await res.json()
-            toast.error(body.error || 'Failed to move chat')
+            toast.error(body.error || '移动会话失败')
         }
     }
 
@@ -223,7 +223,7 @@
             } catch (err) {
                 console.error(err)
                 pendingUploads = pendingUploads.filter((u) => u.id !== placeholder.id)
-                toast.error(`Failed to upload ${file.name}`, {
+                toast.error(`上传失败： ${file.name}`, {
                     classes: { title: 'break-all' },
                 })
             }
@@ -327,38 +327,38 @@
             }
         } catch {
             return {
-                message: event.data || 'Failed to generate response. Please try again.',
+                message: event.data || '未能生成回复，请重试。',
                 detail: null,
             }
         }
     }
 
-    const defaultVerbs = ['Thinking', 'Reasoning', 'Analyzing', 'Processing']
+    const defaultVerbs = ['正在思考', '正在推理', '正在分析', '正在处理']
     const slowMessages = [
-        'Still working',
-        'This is taking a bit longer',
-        'Almost there',
-        'Still thinking',
+        '仍在处理',
+        '本次处理需要更多时间',
+        '即将完成',
+        '仍在思考',
     ]
 
     const toolVerbMap: Record<string, string[]> = {
-        search: ['Searching', 'Looking it up', 'Digging through results'],
-        search_documents: ['Searching', 'Looking it up', 'Digging through results'],
-        web_search: ['Searching the web', 'Checking public sources'],
-        fetch_web_page: ['Fetching web page', 'Reading web page'],
-        read_document: ['Reading document', 'Reviewing document'],
-        search_people: ['Searching people', 'Checking directory'],
-        tool_search: ['Searching tools', 'Finding tools'],
-        load_tool: ['Loading tool', 'Preparing tool'],
-        load_tool_set: ['Loading tool set', 'Preparing tools'],
-        skill_search: ['Searching skills', 'Finding guidance'],
-        load_skill: ['Loading skill', 'Reading guidance'],
-        write_file: ['Writing file', 'Preparing file'],
-        read_file: ['Reading file', 'Opening file'],
-        run_bash: ['Running command', 'Executing'],
-        run_python: ['Running code', 'Executing script'],
-        present_artifact: ['Preparing result', 'Finalizing'],
-        send_email: ['Sending email', 'Preparing email'],
+        search: ['正在搜索', '正在查找', '正在核对搜索结果'],
+        search_documents: ['正在搜索', '正在查找', '正在核对搜索结果'],
+        web_search: ['正在搜索网页', '正在查看公开来源'],
+        fetch_web_page: ['正在获取网页', '正在阅读网页'],
+        read_document: ['正在阅读文档', '正在核对文档'],
+        search_people: ['正在搜索人员', '正在查询通讯录'],
+        tool_search: ['正在搜索工具', '正在查找工具'],
+        load_tool: ['正在加载工具', '正在准备工具'],
+        load_tool_set: ['正在加载工具集', '正在准备工具'],
+        skill_search: ['正在搜索技能', '正在查找指引'],
+        load_skill: ['正在加载技能', '正在阅读指引'],
+        write_file: ['正在写入文件', '正在准备文件'],
+        read_file: ['正在读取文件', '正在打开文件'],
+        run_bash: ['正在运行命令', '正在执行'],
+        run_python: ['正在运行代码', '正在执行脚本'],
+        present_artifact: ['正在整理结果', '正在收尾'],
+        send_email: ['正在发送邮件', '正在准备邮件'],
     }
 
     let thinkingText = $state(defaultVerbs[0])
@@ -385,7 +385,7 @@
         if (verbs) {
             thinkingText = pickRandom(verbs)
         } else {
-            thinkingText = 'Working'
+            thinkingText = '正在处理'
         }
         // Reset the slow timer since we just got new activity
         if (thinkingSlowTimer) {
@@ -484,10 +484,10 @@
     }
 
     function formatApprovalDisplayValue(value: unknown): string {
-        if (value === null || value === undefined) return 'Not provided'
-        if (typeof value === 'boolean') return value ? 'Yes' : 'No'
+        if (value === null || value === undefined) return '未提供'
+        if (typeof value === 'boolean') return value ? '是' : '否'
         if (typeof value === 'number') return String(value)
-        if (typeof value === 'string') return value || 'Not provided'
+        if (typeof value === 'string') return value || '未提供'
         if (Array.isArray(value)) {
             if (value.length === 0) return 'None'
             if (value.every((item) => ['string', 'number', 'boolean'].includes(typeof item))) {
@@ -685,7 +685,7 @@
                     const toolBlock = block as ToolMessageContent
 
                     if (toolBlock.toolResult?.content && toolBlock.toolResult.content.length > 0) {
-                        let toolText = 'Sources:'
+                        let toolText = '来源：'
                         toolBlock.toolResult.content.forEach((result) => {
                             toolText += `\n• ${result.title} - ${result.source}`
                         })
@@ -707,8 +707,8 @@
                 copiedMessageId = null
             }, 2000)
         } catch (error) {
-            console.error('Failed to copy message:', error)
-            toast.error('Failed to copy message')
+            console.error('复制消息失败:', error)
+            toast.error('复制消息失败')
         }
     }
 
@@ -721,7 +721,7 @@
             }, 2000)
         } catch (error) {
             console.error('Failed to copy URL:', error)
-            toast.error('Failed to copy link')
+            toast.error('复制链接失败')
         }
     }
 
@@ -937,7 +937,7 @@
         if (!response.ok) {
             if (response.status === 409) {
                 void resumeActiveStreamIfNeeded()
-                toast.info('The previous response is still in progress. Reconnecting to it now.')
+                toast.info('上一条回复仍在生成，正在重新连接。')
             } else {
                 console.error('Failed to edit message')
             }
@@ -1571,7 +1571,7 @@
 
         const missingStreamMessageId = (reason: string) => {
             console.error('Missing persisted stream message id', { reason })
-            error = 'Response stream did not provide a message id. Please reload the chat.'
+            error = '回复缺少消息编号，请重新加载会话。'
             errorDetail = null
         }
 
@@ -1609,7 +1609,7 @@
                     blockIdx,
                     activeStreamingMessageId,
                 })
-                error = 'Response stream sent content before a message id. Please reload the chat.'
+                error = '回复顺序异常，请重新加载会话。'
                 errorDetail = null
                 return
             }
@@ -1953,7 +1953,7 @@
                 reconnectAttempts = 0
                 stopThinkingText()
                 isCompacting = true
-                thinkingText = 'Summarizing conversation'
+                thinkingText = '正在整理会话'
                 updateScrollState()
             })
 
@@ -2139,7 +2139,7 @@
                 clearReconnectState()
 
                 if (messageEventsReceived === 0 && !pauseEventReceived && !error && !wasStopping) {
-                    error = 'Failed to generate response. Please try again.'
+                    error = '未能生成回复，请重试。'
                 }
                 void resumePendingSteeringAfterTerminal(chatId)
             })
@@ -2152,7 +2152,7 @@
                     error = streamError.message
                     errorDetail = streamError.detail
                 } else {
-                    error = 'Failed to generate response. Please try again.'
+                    error = '未能生成回复，请重试。'
                     errorDetail = null
                 }
                 isStreaming = false
@@ -2194,8 +2194,8 @@
 
                 error =
                     messageEventsReceived > 0
-                        ? 'Response stream disconnected before it finished. Please try again.'
-                        : 'Failed to connect to the response stream. Please try again.'
+                        ? '回复尚未完成，连接已断开，请重试。'
+                        : '未能连接到回复服务，请重试。'
                 errorDetail = null
                 isStreaming = false
                 stopInProgress = false
@@ -2304,7 +2304,7 @@
                         content: [
                             {
                                 type: 'text',
-                                text: 'The user denied approval for this tool call.',
+                                text: '用户拒绝了此次工具调用。',
                             },
                         ],
                         is_error: true,
@@ -2394,7 +2394,7 @@
                     setTimeout(() => void handleSubmit(clientMessageId), 150)
                 } else {
                     void resumeActiveStreamIfNeeded()
-                    toast.info('The previous response is still in progress. Reconnecting to it now.')
+                    toast.info('上一条回复仍在生成，正在重新连接。')
                 }
             } else {
                 console.error('Failed to send message to chat session')
@@ -2617,14 +2617,14 @@
                     size="sm"
                     class="cursor-pointer"
                     onclick={() => handleEdit(message.origMessageId, editingContent)}>
-                    Submit
+                    提交
                 </Button>
                 <Button
                     size="sm"
                     variant="outline"
                     class="cursor-pointer"
                     onclick={() => (editingMessageId = null)}>
-                    Cancel
+                    取消
                 </Button>
             </div>
         </div>
@@ -2676,7 +2676,7 @@
                 {@render messageTimestamp(message, queued)}
                 {#if queued}
                     <span class="text-muted-foreground text-xs" aria-hidden="true">·</span>
-                    <span class="text-muted-foreground text-xs">Queued</span>
+                    <span class="text-muted-foreground text-xs">排队中</span>
                 {/if}
                 {#if message.siblingIds && message.siblingIds.length > 1}
                     {@render branchNavigation(message)}
@@ -2686,7 +2686,7 @@
                         size="icon"
                         variant="ghost"
                         class="h-7 w-7 cursor-pointer opacity-0 transition-opacity group-hover:opacity-100"
-                        aria-label="Retry message"
+                        aria-label="重试消息"
                         data-testid={`retry-message-${message.origMessageId}`}
                         onclick={() => handleEdit(message.origMessageId, firstText?.text ?? '')}>
                         <RotateCcw class="h-3.5 w-3.5" />
@@ -2720,7 +2720,7 @@
 
 {#snippet messageControls(message: ProcessedMessage)}
     <div class="flex items-center justify-start gap-0.5" data-role="message-controls">
-        <!-- Copy message, feedback upvote/downvote -->
+        <!-- 复制消息, feedback upvote/downvote -->
         <Tooltip.Provider delayDuration={300}>
             <Tooltip.Root>
                 <Tooltip.Trigger>
@@ -2740,7 +2740,7 @@
                     {/snippet}
                 </Tooltip.Trigger>
                 <Tooltip.Content>
-                    <p>Copy message</p>
+                    <p>复制消息</p>
                 </Tooltip.Content>
             </Tooltip.Root>
         </Tooltip.Provider>
@@ -2764,7 +2764,7 @@
                         {/snippet}
                     </Tooltip.Trigger>
                     <Tooltip.Content>
-                        <p>Good response</p>
+                        <p>有帮助</p>
                     </Tooltip.Content>
                 </Tooltip.Root>
             </Tooltip.Provider>
@@ -2789,7 +2789,7 @@
                         {/snippet}
                     </Tooltip.Trigger>
                     <Tooltip.Content>
-                        <p>Bad response</p>
+                        <p>无帮助</p>
                     </Tooltip.Content>
                 </Tooltip.Root>
             </Tooltip.Provider>
@@ -2813,7 +2813,7 @@
                     {/snippet}
                 </Tooltip.Trigger>
                 <Tooltip.Content>
-                    <p>Share</p>
+                    <p>分享</p>
                 </Tooltip.Content>
             </Tooltip.Root>
         </Tooltip.Provider>
@@ -2843,14 +2843,14 @@
         <Drawer.Content
             class="m-2 flex max-h-full flex-col overflow-hidden rounded-xl border shadow-lg">
             <Drawer.Header class="relative px-5 py-3 text-left">
-                <Drawer.Title class="text-base font-semibold">Sources</Drawer.Title>
+                <Drawer.Title class="text-base font-semibold">参考来源</Drawer.Title>
                 <Drawer.Description class="sr-only">
-                    Cited sources for this response
+                    这条回复引用的来源
                 </Drawer.Description>
                 <Drawer.Close
                     class="ring-offset-background focus-visible:ring-ring absolute top-3 right-4 cursor-pointer rounded-xs opacity-70 transition-opacity hover:opacity-100 focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none">
                     <X class="size-4" />
-                    <span class="sr-only">Close</span>
+                    <span class="sr-only">关闭</span>
                 </Drawer.Close>
             </Drawer.Header>
             <div class="min-h-0 flex-1 overflow-y-auto px-3 pt-3 pb-5">
@@ -2928,21 +2928,21 @@
                     <div
                         class="bg-muted/50 mb-4 flex items-center justify-between rounded-lg border px-4 py-2">
                         <div class="flex items-center gap-2 text-sm">
-                            <span class="text-muted-foreground">Chatting with agent:</span>
+                            <span class="text-muted-foreground">当前智能体：</span>
                             <a
                                 href="/agents/{data.agent.id}"
                                 class="cursor-pointer font-medium hover:underline">
                                 {data.agent.name}
                             </a>
                         </div>
-                        <span class="text-muted-foreground text-xs">Read-only session</span>
+                        <span class="text-muted-foreground text-xs">只读会话</span>
                     </div>
                 {/if}
                 {#if chatProject}
                     <div
                         class="bg-muted/50 mb-4 flex items-center justify-between rounded-lg border px-4 py-2">
                         <div class="flex min-w-0 items-center gap-2 text-sm">
-                            <span class="text-muted-foreground shrink-0">Project:</span>
+                            <span class="text-muted-foreground shrink-0">所属项目：</span>
                             <a
                                 href="/projects/{chatProject.id}"
                                 class="cursor-pointer truncate font-medium hover:underline">
@@ -2957,7 +2957,7 @@
                                         size="sm"
                                         class="h-6 shrink-0 cursor-pointer px-2 text-xs"
                                         {...props}>
-                                        Move
+                                        移动
                                         <ChevronsUpDown class="ml-1 h-3 w-3" />
                                     </Button>
                                 {/snippet}
@@ -2967,7 +2967,7 @@
                                     <DropdownMenu.Item
                                         class="cursor-pointer"
                                         onclick={() => moveToProject(null)}>
-                                        Remove from project
+                                        移出项目
                                     </DropdownMenu.Item>
                                     <DropdownMenu.Separator />
                                 {/if}
@@ -3098,7 +3098,7 @@
                                             ></span>
                                             <span
                                                 class="text-[11px] font-medium text-amber-700 dark:text-amber-400"
-                                                >Awaiting approval</span>
+                                                >等待审批</span>
                                         </div>
                                     </Card.Header>
 
@@ -3114,19 +3114,15 @@
                                             <div class="space-y-1">
                                                 <div class="text-sm font-medium">
                                                     {#if approvalItems.length === 1}
-                                                        Avatar wants to {approvalActionLabel(
+                                                        Avatar 请求执行操作：{approvalActionLabel(
                                                             pendingApproval.tool_name,
-                                                        )}.
+                                                        )}。
                                                     {:else}
-                                                        Avatar wants to perform {approvalItems.length}
-                                                        actions.
+                                                        Avatar 请求执行 {approvalItems.length} 项操作。
                                                     {/if}
                                                 </div>
                                                 <p class="text-muted-foreground text-xs">
-                                                    Review the important details below before
-                                                    approving {approvalItems.length === 1
-                                                        ? 'this action'
-                                                        : 'these actions'}.
+                                                    请核对下方详情，再决定是否批准。
                                                 </p>
                                             </div>
 
@@ -3161,7 +3157,7 @@
 
                                             <details class="text-muted-foreground text-xs">
                                                 <summary class="cursor-pointer select-none">
-                                                    Show technical details
+                                                    查看技术详情
                                                 </summary>
                                                 <pre
                                                     class="bg-muted/60 mt-2 max-h-48 overflow-auto rounded-md p-3 text-[11px] whitespace-pre-wrap">{formatApprovalTechnicalDetails(
@@ -3184,7 +3180,7 @@
                                                 })
                                                 handleApproval('denied')
                                             }}>
-                                            Deny
+                                            拒绝
                                         </Button>
                                         <Button
                                             size="sm"
@@ -3200,7 +3196,7 @@
                                                 handleApproval('approved')
                                             }}>
                                             <Check class="h-3 w-3" />
-                                            Approve & send
+                                            批准并继续
                                         </Button>
                                     </Card.Footer>
                                 </Card.Root>
@@ -3262,7 +3258,7 @@
                                 <span class="h-1.5 w-1.5 rounded-full bg-amber-500"></span>
                                 <span
                                     class="text-[11px] font-medium text-amber-700 dark:text-amber-400"
-                                    >Awaiting approval</span>
+                                    >等待审批</span>
                             </div>
                         </Card.Header>
                         <Card.Content class="px-5 py-4">
@@ -3274,18 +3270,15 @@
                                 <div class="space-y-1">
                                     <div class="text-sm font-medium">
                                         {#if approvalItems.length === 1}
-                                            Avatar wants to {approvalActionLabel(
+                                            Avatar 请求执行操作：{approvalActionLabel(
                                                 pendingApproval.tool_name,
-                                            )}.
+                                            )}。
                                         {:else}
-                                            Avatar wants to perform {approvalItems.length} actions.
+                                            Avatar 请求执行 {approvalItems.length} 项操作。
                                         {/if}
                                     </div>
                                     <p class="text-muted-foreground text-xs">
-                                        Review the important details below before approving {approvalItems.length ===
-                                        1
-                                            ? 'this action'
-                                            : 'these actions'}.
+                                        请核对下方详情，再决定是否批准。
                                     </p>
                                 </div>
 
@@ -3323,7 +3316,7 @@
                                 variant="outline"
                                 class="cursor-pointer"
                                 onclick={() => handleApproval('denied')}>
-                                Deny
+                                拒绝
                             </Button>
                             <Button
                                 size="sm"
@@ -3331,7 +3324,7 @@
                                 class="cursor-pointer"
                                 onclick={() => handleApproval('approved')}>
                                 <Check class="h-3 w-3" />
-                                Approve & send
+                                批准并继续
                             </Button>
                         </Card.Footer>
                     </Card.Root>
@@ -3380,8 +3373,8 @@
                             variant="outline"
                             size="icon"
                             class="bg-card pointer-events-auto h-9 w-9 cursor-pointer rounded-full shadow-md"
-                            aria-label="Scroll to bottom"
-                            title="Scroll to bottom"
+                            aria-label="滚动到底部"
+                            title="滚动到底部"
                             onclick={scrollToBottom}>
                             <ArrowDown class="h-4 w-4" />
                         </Button>
@@ -3407,8 +3400,8 @@
                         attachments={uploadChips}
                         modeSelectorEnabled={false}
                         placeholders={{
-                            chat: 'Ask a follow-up...',
-                            search: 'Search for something else...',
+                            chat: '输入后续问题…',
+                            search: '搜索其他内容…',
                         }}
                         {isStreaming}
                         allowSubmitWhileStreaming

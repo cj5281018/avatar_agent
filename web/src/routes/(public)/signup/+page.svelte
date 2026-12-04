@@ -18,17 +18,17 @@
 </script>
 
 <svelte:head>
-    <title>{data.isFirstUser ? 'Welcome to Avatar' : 'Sign Up'}</title>
+    <title>{data.isFirstUser ? '初始化 - Avatar' : '注册 - Avatar'}</title>
 </svelte:head>
 
 <Card class="w-full">
     <CardHeader class="text-center">
         {#if data.isFirstUser}
-            <CardTitle class="text-xl">Create admin account to get started</CardTitle>
-            <CardDescription>Create an admin account to get started</CardDescription>
+            <CardTitle class="text-xl">创建 Avatar 管理员账号</CardTitle>
+            <CardDescription>设置首个管理员账号以初始化工作台</CardDescription>
         {:else}
-            <CardTitle class="text-2xl">Create your account</CardTitle>
-            <CardDescription>Get started using Avatar</CardDescription>
+            <CardTitle class="text-2xl">创建 Avatar 账号</CardTitle>
+            <CardDescription>使用工作邮箱注册</CardDescription>
         {/if}
     </CardHeader>
     <CardContent>
@@ -53,12 +53,12 @@
             {/if}
 
             <div class="space-y-2">
-                <Label for="email">Email</Label>
+                <Label for="email">工作邮箱</Label>
                 <Input
                     id="email"
                     name="email"
                     type="email"
-                    placeholder="Enter your work email"
+                    placeholder="请输入工作邮箱"
                     class="bg-transparent"
                     value={form?.email ?? ''}
                     required
@@ -66,25 +66,25 @@
             </div>
 
             <div class="space-y-2">
-                <Label for="password">Password</Label>
+                <Label for="password">密码</Label>
                 <Input
                     id="password"
                     name="password"
                     type="password"
-                    placeholder="Create a password"
+                    placeholder="设置密码"
                     class="bg-transparent"
                     required
                     disabled={loading} />
-                <p class="text-muted-foreground text-xs">At least 8 characters</p>
+                <p class="text-muted-foreground text-xs">至少 8 个字符</p>
             </div>
 
             <div class="space-y-2">
-                <Label for="confirmPassword">Confirm Password</Label>
+                <Label for="confirmPassword">确认密码</Label>
                 <Input
                     id="confirmPassword"
                     name="confirmPassword"
                     type="password"
-                    placeholder="Confirm your password"
+                    placeholder="再次输入密码"
                     class="bg-transparent"
                     required
                     disabled={loading} />
@@ -92,17 +92,17 @@
 
             <Button type="submit" class="w-full cursor-pointer" disabled={loading}>
                 {#if loading}
-                    {data.isFirstUser ? 'Creating admin account...' : 'Creating account...'}
+                    {data.isFirstUser ? '正在创建管理员账号…' : '正在创建账号…'}
                 {:else}
-                    {data.isFirstUser ? 'Create admin account' : 'Create account'}
+                    {data.isFirstUser ? '创建管理员账号' : '创建账号'}
                 {/if}
             </Button>
         </form>
 
         <div class="mt-6 text-center text-sm">
-            <span class="text-muted-foreground">Already have an account?</span>
+            <span class="text-muted-foreground">已有账号？</span>
             <a href="/login" class="text-foreground hover:text-foreground/80 font-medium">
-                Sign in
+                登录
             </a>
         </div>
     </CardContent>

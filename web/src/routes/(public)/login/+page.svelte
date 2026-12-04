@@ -22,13 +22,13 @@
 </script>
 
 <svelte:head>
-    <title>Login - Avatar</title>
+    <title>登录 - Avatar</title>
 </svelte:head>
 
 <Card class="w-full">
     <CardHeader class="text-center">
-        <CardTitle class="text-2xl">Welcome back</CardTitle>
-        <CardDescription>Sign in to your Avatar account</CardDescription>
+        <CardTitle class="text-2xl">欢迎登录 Avatar</CardTitle>
+        <CardDescription>使用工作账号登录</CardDescription>
     </CardHeader>
     <CardContent>
         {#if data?.success}
@@ -55,14 +55,14 @@
                         class="w-full cursor-pointer gap-2"
                         href="/auth/google">
                         <img src={googleIcon} alt="Google" class="h-4 w-4" />
-                        Sign in with Google
+                        使用 Google 登录
                     </Button>
                 {/if}
 
                 {#if data?.oktaAuthEnabled}
                     <Button variant="outline" class="w-full cursor-pointer gap-2" href="/auth/okta">
                         <img src={oktaIcon} alt="Okta" class="h-4 w-4" />
-                        Sign in with Okta
+                        使用 Okta 登录
                     </Button>
                 {/if}
 
@@ -72,7 +72,7 @@
                         class="w-full cursor-pointer gap-2"
                         href="/auth/entra">
                         <img src={microsoftIcon} alt="Microsoft" class="h-4 w-4" />
-                        Sign in with Microsoft
+                        使用 Microsoft 登录
                     </Button>
                 {/if}
             </div>
@@ -83,7 +83,7 @@
                         <span class="w-full border-t"></span>
                     </div>
                     <div class="relative flex justify-center text-xs uppercase">
-                        <span class="bg-card text-muted-foreground px-2">or</span>
+                        <span class="bg-card text-muted-foreground px-2">或</span>
                     </div>
                 </div>
             {/if}
@@ -103,12 +103,12 @@
                 }}
                 class="space-y-4">
                 <div class="space-y-2">
-                    <Label for="email">Email</Label>
+                    <Label for="email">工作邮箱</Label>
                     <Input
                         id="email"
                         name="email"
                         type="email"
-                        placeholder="Your work email"
+                        placeholder="请输入工作邮箱"
                         class="bg-transparent"
                         value={form?.email ?? ''}
                         required
@@ -116,26 +116,26 @@
                 </div>
 
                 <div class="space-y-2">
-                    <Label for="password">Password</Label>
+                    <Label for="password">密码</Label>
                     <Input
                         id="password"
                         name="password"
                         type="password"
                         class="bg-transparent"
-                        placeholder="Your password"
+                        placeholder="请输入密码"
                         required
                         disabled={loading} />
                 </div>
 
                 <Button type="submit" class="w-full" disabled={loading}>
-                    {loading ? 'Signing in...' : 'Sign in'}
+                    {loading ? '正在登录…' : '登录'}
                 </Button>
             </form>
 
             <div class="mt-6 text-center text-sm">
-                <span class="text-muted-foreground">Don't have an account?</span>
+                <span class="text-muted-foreground">还没有账号？</span>
                 <a href="/signup" class="text-foreground hover:text-foreground/80 font-medium">
-                    Sign up
+                    注册
                 </a>
             </div>
         {/if}

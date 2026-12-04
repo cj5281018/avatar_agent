@@ -7,7 +7,7 @@
     import * as Switch from '$lib/components/ui/switch/index.js'
     import { Play, Trash2, Save, MessageSquare } from '@lucide/svelte'
     import { goto, invalidateAll } from '$app/navigation'
-    import { formatSchedule } from '$lib/utils/schedule.js'
+    import { formatAgentRunStatus, formatEmployeeSchedule } from '$lib/utils/schedule.js'
     import * as Select from '$lib/components/ui/select/index.js'
     import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
     import { formatProviderName } from '$lib/utils/providers.js'
@@ -77,7 +77,7 @@
     }
 
     let activeRunLabel = $derived(
-        data.activeRun ? (data.activeRun.status === 'pending' ? 'Queued' : 'Running') : null,
+        data.activeRun ? (data.activeRun.status === 'pending' ? '排队中' : '运行中') : null,
     )
 
     async function confirmDelete() {
@@ -111,15 +111,14 @@
     }}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>Delete agent</AlertDialog.Title>
+            <AlertDialog.Title>删除智能体</AlertDialog.Title>
             <AlertDialog.Description>
-                This will permanently delete "{data.agent.name}". Existing run history will be
-                preserved.
+                将永久删除「{data.agent.name}」，已有运行记录会保留。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
-            <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-            <AlertDialog.Action onclick={confirmDelete}>Delete</AlertDialog.Action>
+            <AlertDialog.Cancel>取消</AlertDialog.Cancel>
+            <AlertDialog.Action onclick={confirmDelete}>删除</AlertDialog.Action>
         </AlertDialog.Footer>
     </AlertDialog.Content>
 </AlertDialog.Root>
@@ -130,7 +129,7 @@
         <div class="flex items-center gap-3">
             <h1 class="text-2xl font-bold">{data.agent.name}</h1>
             <Badge variant={data.agent.isEnabled ? 'default' : 'secondary'}>
-                {data.agent.isEnabled ? 'Active' : 'Paused'}
+                {data.agent.isEnabled ? '已启用' : '已暂停'}
             </Badge>
         </div>
         <div class="flex items-center gap-2">
@@ -141,7 +140,7 @@
                 onclick={startChat}
                 disabled={startingChat}>
                 <MessageSquare class="mr-1 h-3 w-3" />
-                {startingChat ? 'Starting...' : 'Chat with Agent'}
+                {startingChat ? '正在启动…' : '与智能体对话'}
             </Button>
             <Button
                 variant="outline"
@@ -149,7 +148,7 @@
                 class="cursor-pointer"
                 onclick={triggerRun}
                 disabled={!!activeRunLabel}>
-                <Play class="mr-1 h-3 w-3" /> {activeRunLabel ?? 'Run Now'}
+                <Play class="mr-1 h-3 w-3" /> {activeRunLabel ?? '立即运行'}
             </Button>
             <Switch.Root
                 checked={data.agent.isEnabled}
@@ -170,16 +169,16 @@
     <!-- Config editing -->
     <div class="mb-8 space-y-4 rounded-lg border p-4">
         <div class="space-y-2">
-            <Label for="name">Name</Label>
+            <Label for="name">名称</Label>
             <Input id="name" bind:value={editName} />
         </div>
         <div class="space-y-2">
-            <Label for="instructions">Instructions</Label>
+            <Label for="instructions">指令</Label>
             <Textarea id="instructions" bind:value={editInstructions} rows={4} />
         </div>
         {#if data.models.length > 0}
             <div class="space-y-2">
-                <Label>Model</Label>
+                <Label>模型</Label>
                 <Select.Root
                     type="single"
                     value={editModelId}
@@ -187,7 +186,7 @@
                         editModelId = v
                     }}>
                     <Select.Trigger class="cursor-pointer">
-                        {data.models.find((m) => m.id === editModelId)?.displayName || 'Default'}
+                        {data.models.find((m) => m.id === editModelId)?.displayName || '系统默认'}
                     </Select.Trigger>
                     <Select.Content>
                         {#each groupedModels as [provider, providerModels]}
@@ -207,29 +206,29 @@
             </div>
         {/if}
         <div class="text-muted-foreground text-sm">
-            Schedule: {formatSchedule(data.agent.scheduleType, data.agent.scheduleValue)}
+            运行计划：{formatEmployeeSchedule(data.agent.scheduleType, data.agent.scheduleValue)}
         </div>
         <Button size="sm" class="cursor-pointer" onclick={save} disabled={saving}>
             <Save class="mr-1 h-3 w-3" />
-            {saving ? 'Saving...' : 'Save Changes'}
+            {saving ? '正在保存…' : '保存更改'}
         </Button>
     </div>
 
     <!-- Run history -->
-    <h2 class="mb-4 text-lg font-semibold">Run History</h2>
+    <h2 class="mb-4 text-lg font-semibold">运行记录</h2>
     {#if data.runs.length === 0}
         <p class="text-muted-foreground text-sm">
-            No runs yet. Click "Run Now" to trigger the first run.
+            暂无运行记录。点击「立即运行」开始首次运行。
         </p>
     {:else}
         <div class="overflow-hidden rounded-lg border">
             <table class="w-full text-sm">
                 <thead>
                     <tr class="bg-muted/50 border-b">
-                        <th class="px-4 py-2 text-left font-medium">Status</th>
-                        <th class="px-4 py-2 text-left font-medium">Started</th>
-                        <th class="px-4 py-2 text-left font-medium">Completed</th>
-                        <th class="px-4 py-2 text-left font-medium">Summary</th>
+                        <th class="px-4 py-2 text-left font-medium">状态</th>
+                        <th class="px-4 py-2 text-left font-medium">开始时间</th>
+                        <th class="px-4 py-2 text-left font-medium">完成时间</th>
+                        <th class="px-4 py-2 text-left font-medium">摘要</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -239,7 +238,7 @@
                                 <a
                                     href="/agents/{data.agent.id}/runs/{run.id}"
                                     class="cursor-pointer">
-                                    <Badge variant={statusColor(run.status)}>{run.status}</Badge>
+                                    <Badge variant={statusColor(run.status)}>{formatAgentRunStatus(run.status)}</Badge>
                                 </a>
                             </td>
                             <td class="px-4 py-2">{formatDate(run.startedAt)}</td>

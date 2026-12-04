@@ -77,14 +77,14 @@
             })
             if (res.ok) {
                 showInstructionsDialog = false
-                toast.success('Instructions saved')
+                toast.success('项目指令已保存')
                 invalidateAll()
             } else {
                 const body: { error?: string } = await res.json()
-                toast.error(body.error || 'Failed to save instructions')
+                toast.error(body.error || '保存项目指令失败')
             }
         } catch {
-            toast.error('Failed to save instructions')
+            toast.error('保存项目指令失败')
         } finally {
             savingInstructions = false
         }
@@ -103,13 +103,13 @@
         })
         if (res.ok) {
             const body: { alreadyAttached?: boolean } = await res.json()
-            toast.success(body.alreadyAttached ? 'Already attached' : 'Document attached')
+            toast.success(body.alreadyAttached ? '此文档已添加' : '文档已添加')
             docQuery = ''
             docResults = []
             invalidateAll()
         } else {
             const body: { error?: string } = await res.json()
-            toast.error(body.error || 'Failed to attach document')
+            toast.error(body.error || '添加文档失败')
         }
     }
 
@@ -120,11 +120,11 @@
             body: JSON.stringify({ attachmentId }),
         })
         if (res.ok) {
-            toast.success('Attachment removed')
+            toast.success('附件已移除')
             invalidateAll()
         } else {
             const body: { error?: string } = await res.json()
-            toast.error(body.error || 'Failed to remove attachment')
+            toast.error(body.error || '移除附件失败')
         }
     }
 
@@ -135,22 +135,22 @@
             body: JSON.stringify({ isArchived: !data.project.isArchived }),
         })
         if (res.ok) {
-            toast.success(data.project.isArchived ? 'Project unarchived' : 'Project archived')
+            toast.success(data.project.isArchived ? '项目已取消归档' : '项目已归档')
             invalidateAll()
         } else {
             const body: { error?: string } = await res.json()
-            toast.error(body.error || 'Failed to update project')
+            toast.error(body.error || '更新项目失败')
         }
     }
 
     async function handleDelete() {
         const res = await fetch(`/api/projects/${data.project.id}`, { method: 'DELETE' })
         if (res.ok) {
-            toast.success('Project deleted. Its chats were kept and moved to unorganized.')
+            toast.success('项目已删除，原有会话已保留并移出项目。')
             await goto(resolve('/projects'))
         } else {
             const body: { error?: string } = await res.json()
-            toast.error(body.error || 'Failed to delete project')
+            toast.error(body.error || '删除项目失败')
         }
     }
 </script>
@@ -160,16 +160,16 @@
         <section class="border-t pt-6">
             <div class="flex items-center justify-between gap-3">
                 <div>
-                    <h3 class="text-sm font-semibold">Instructions</h3>
+                    <h3 class="text-sm font-semibold">指令</h3>
                     <p class="text-muted-foreground mt-1 text-xs">
-                        Guide how Avatar responds in every chat.
+                        为项目中的每次会话设定 Avatar 的回答方式。
                     </p>
                 </div>
                 <Button
                     variant="ghost"
                     size="icon"
                     class="text-muted-foreground cursor-pointer"
-                    aria-label="Edit project instructions"
+                    aria-label="编辑项目指令"
                     disabled={data.project.isArchived}
                     onclick={() => (showInstructionsDialog = true)}>
                     <Pencil class="h-4 w-4" />
@@ -181,7 +181,7 @@
                 </p>
             {:else}
                 <p class="text-muted-foreground mt-4 text-sm italic">
-                    Add instructions to guide every conversation.
+                    添加适用于项目所有会话的指令。
                 </p>
             {/if}
         </section>
@@ -190,19 +190,19 @@
             <div class="flex items-center justify-between gap-3">
                 <div class="flex items-center gap-2">
                     <FileText class="h-4 w-4" />
-                    <h3 class="text-sm font-semibold">Documents</h3>
+                    <h3 class="text-sm font-semibold">文档</h3>
                     <span class="text-muted-foreground text-xs">{data.attachments.length}</span>
                 </div>
                 <button
                     type="button"
                     class="text-muted-foreground hover:text-foreground cursor-pointer rounded-md p-1"
-                    aria-label="Add documents"
+                    aria-label="添加文档"
                     onclick={() => document.getElementById(searchId)?.focus()}>
                     <Plus class="h-4 w-4" />
                 </button>
             </div>
             <p class="text-muted-foreground mt-1 text-xs">
-                Standing context for every conversation.
+                为每次会话提供参考资料。
             </p>
 
             {#if data.attachments.length > 0}
@@ -214,12 +214,12 @@
                                 <FileText class="text-muted-foreground h-4 w-4" />
                             </span>
                             <span class="min-w-0 flex-1 truncate text-xs font-medium">
-                                {attachment.title ?? 'Attachment'}
+                                {attachment.title ?? '附件'}
                             </span>
                             <button
                                 type="button"
                                 class="text-muted-foreground hover:text-foreground shrink-0 cursor-pointer p-1"
-                                aria-label="Remove {attachment.title}"
+                                aria-label="移除 {attachment.title}"
                                 disabled={data.project.isArchived}
                                 onclick={() => removeAttachment(attachment.id)}>
                                 <X class="h-3.5 w-3.5" />
@@ -228,28 +228,28 @@
                     {/each}
                 </ul>
             {:else}
-                <p class="text-muted-foreground mt-4 text-sm">No documents attached yet.</p>
+                <p class="text-muted-foreground mt-4 text-sm">尚未添加文档。</p>
             {/if}
 
             {#if !data.project.isArchived}
                 <div class="mt-4 grid gap-2">
                     <Label for={searchId} class="text-muted-foreground text-xs font-normal"
-                        >Add documents</Label>
+                        >添加文档</Label>
                     <div class="relative">
                         <Search
                             class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
                         <Input
                             id={searchId}
                             bind:value={docQuery}
-                            placeholder="Search documents..."
+                            placeholder="搜索文档…"
                             class="h-9 pl-9 text-xs" />
                     </div>
                     {#if docQuery.trim().length >= 2}
                         <div class="bg-background rounded-lg border">
                             {#if searching}
-                                <p class="text-muted-foreground p-3 text-xs">Searching...</p>
+                                <p class="text-muted-foreground p-3 text-xs">正在搜索…</p>
                             {:else if docResults.length === 0}
-                                <p class="text-muted-foreground p-3 text-xs">No documents found.</p>
+                                <p class="text-muted-foreground p-3 text-xs">未找到文档。</p>
                             {:else}
                                 {#each docResults as result (result.document_id)}
                                     <button
@@ -269,7 +269,7 @@
     </div>
 {/snippet}
 
-<svelte:head><title>{data.project.name} · Projects · Avatar</title></svelte:head>
+<svelte:head><title>{data.project.name} · 项目空间 · Avatar</title></svelte:head>
 
 <div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
     <div class="mb-8 flex items-center justify-between gap-4">
@@ -277,14 +277,14 @@
             href={resolve('/projects')}
             class="text-muted-foreground hover:text-foreground hover:bg-muted inline-flex items-center gap-2 rounded-md px-2 py-1.5 text-sm leading-5 font-medium transition-colors">
             <ArrowLeft class="h-4 w-4 shrink-0" />
-            <span>All projects</span>
+            <span>全部项目</span>
         </a>
         <div class="flex items-center gap-2">
             <Dialog.Root bind:open={showContextDialog}>
                 <Dialog.Trigger class="lg:hidden">
                     {#snippet child({ props })}
                         <Button variant="outline" class="cursor-pointer" {...props}>
-                            <Layers class="mr-2 h-4 w-4" /> Context
+                            <Layers class="mr-2 h-4 w-4" /> 项目资料
                         </Button>
                     {/snippet}
                 </Dialog.Trigger>
@@ -297,22 +297,22 @@
                     {#snippet child({ props })}
                         <Button variant="outline" size="icon" class="cursor-pointer" {...props}>
                             <Ellipsis class="h-4 w-4" />
-                            <span class="sr-only">Project actions</span>
+                            <span class="sr-only">项目操作</span>
                         </Button>
                     {/snippet}
                 </DropdownMenu.Trigger>
                 <DropdownMenu.Content align="end">
                     <DropdownMenu.Item class="cursor-pointer" onclick={toggleArchive}>
                         {#if data.project.isArchived}
-                            <ArchiveRestore class="mr-2 h-4 w-4" /> Unarchive
+                            <ArchiveRestore class="mr-2 h-4 w-4" /> 取消归档
                         {:else}
-                            <Archive class="mr-2 h-4 w-4" /> Archive
+                            <Archive class="mr-2 h-4 w-4" /> 归档
                         {/if}
                     </DropdownMenu.Item>
                     <DropdownMenu.Item
                         class="text-destructive cursor-pointer"
                         onclick={() => (showDeleteConfirm = true)}>
-                        <Trash2 class="mr-2 h-4 w-4" /> Delete
+                        <Trash2 class="mr-2 h-4 w-4" /> 删除
                     </DropdownMenu.Item>
                 </DropdownMenu.Content>
             </DropdownMenu.Root>
@@ -328,21 +328,21 @@
                 <h1 class="text-2xl font-semibold tracking-tight break-words sm:text-3xl">
                     {data.project.name}
                 </h1>
-                {#if data.project.isArchived}<Badge variant="outline">Archived</Badge>{/if}
+                {#if data.project.isArchived}<Badge variant="outline">已归档</Badge>{/if}
             </div>
             {#if data.project.description}
                 <p class="text-muted-foreground mt-2 text-sm">{data.project.description}</p>
             {:else}
                 <p class="text-muted-foreground mt-2 text-sm">
-                    A shared home for conversations and context.
+                    集中管理项目会话与参考资料。
                 </p>
             {/if}
         </div>
     </div>
 
     <div class="grid items-start gap-10 lg:grid-cols-[minmax(0,1fr)_17rem] lg:gap-14">
-        <section class="min-w-0" aria-label="Project conversations">
-            <h2 class="text-lg font-medium tracking-tight">Start a conversation</h2>
+        <section class="min-w-0" aria-label="项目会话">
+            <h2 class="text-lg font-medium tracking-tight">开始对话</h2>
             <div class="mt-4">
                 {#key data.project.id}
                     <ProjectChatInput
@@ -354,22 +354,22 @@
             <p class="text-muted-foreground mt-3 flex items-center gap-1.5 text-xs">
                 <Layers class="h-3.5 w-3.5" />
                 {data.project.isArchived
-                    ? 'This project is archived. Unarchive it to start a new chat.'
-                    : 'Your project context is included in every chat.'}
+                    ? '项目已归档，取消归档后即可开始新对话。'
+                    : '每次对话都会使用项目资料。'}
             </p>
 
             <div class="mt-10">
                 <div class="mb-3 flex items-center gap-3">
-                    <h2 class="text-sm font-semibold">Chats</h2>
+                    <h2 class="text-sm font-semibold">会话</h2>
                     <span class="text-muted-foreground text-xs">{data.chats.length}</span>
                     <div class="flex-1"></div>
                 </div>
                 {#if data.chats.length === 0}
                     <div class="rounded-xl border border-dashed px-6 py-10 text-center">
                         <MessageSquare class="text-muted-foreground mx-auto mb-3 h-6 w-6" />
-                        <h3 class="text-sm font-medium">Start something here</h3>
+                        <h3 class="text-sm font-medium">暂无项目会话</h3>
                         <p class="text-muted-foreground mt-1 text-sm">
-                            Send a message above and your project conversations will appear here.
+                            发送一条消息后，项目会话会显示在这里。
                         </p>
                     </div>
                 {:else}
@@ -382,7 +382,7 @@
                                     <MessageSquare class="text-muted-foreground h-4 w-4 shrink-0" />
                                     <div class="min-w-0 flex-1">
                                         <p class="truncate text-sm font-medium">
-                                            {chat.title ?? 'Untitled chat'}
+                                            {chat.title ?? '未命名会话'}
                                         </p>
                                         <p class="text-muted-foreground mt-1 text-xs">
                                             {formatDateTime(
@@ -400,7 +400,7 @@
             </div>
         </section>
 
-        <aside class="hidden min-w-0 border-l pl-6 lg:block" aria-label="Project context">
+        <aside class="hidden min-w-0 border-l pl-6 lg:block" aria-label="项目资料">
             {@render projectContext('desktop-doc-search')}
         </aside>
     </div>
@@ -409,34 +409,34 @@
 <Dialog.Root bind:open={showInstructionsDialog}>
     <Dialog.Content class="sm:max-w-lg">
         <Dialog.Header>
-            <Dialog.Title>Project instructions</Dialog.Title>
+            <Dialog.Title>项目指令</Dialog.Title>
             <Dialog.Description>
-                Set the direction once. Avatar will use these instructions in every chat in {data
-                    .project.name}.
+                Avatar 在「{data
+                    .project.name}」的每次会话中都会遵循这些指令。
             </Dialog.Description>
         </Dialog.Header>
         <div class="grid gap-2">
-            <Label for="instructions-editor">Instructions</Label>
+            <Label for="instructions-editor">指令</Label>
             <Textarea
                 id="instructions-editor"
                 bind:value={instructions}
                 rows={7}
                 autofocus
-                placeholder="Include goals, tone, or details you don’t want to repeat."
+                placeholder="填写目标、表达风格或需要持续遵循的要求。"
                 disabled={data.project.isArchived} />
             <p class="text-muted-foreground text-xs">
-                Include goals, tone, or details you don’t want to repeat.
+                填写目标、表达风格或需要持续遵循的要求。
             </p>
         </div>
         <Dialog.Footer>
             <Button variant="outline" onclick={cancelInstructions} class="cursor-pointer"
-                >Cancel</Button>
+                >取消</Button>
             <Button
                 onclick={saveInstructions}
                 disabled={savingInstructions || data.project.isArchived}
                 class="cursor-pointer">
                 <Save class="mr-2 h-4 w-4" />
-                {savingInstructions ? 'Saving...' : 'Save instructions'}
+                {savingInstructions ? '正在保存…' : '保存指令'}
             </Button>
         </Dialog.Footer>
     </Dialog.Content>
@@ -445,18 +445,17 @@
 <AlertDialog.Root bind:open={showDeleteConfirm}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>Delete “{data.project.name}”?</AlertDialog.Title>
+            <AlertDialog.Title>删除「{data.project.name}」？</AlertDialog.Title>
             <AlertDialog.Description>
-                This permanently removes the project, its instructions, and its attachments. Chats
-                in this project are kept and moved back to unorganized.
+                项目、项目指令及附件将被永久删除。原有会话会保留并移出项目。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
-            <AlertDialog.Cancel class="cursor-pointer">Cancel</AlertDialog.Cancel>
+            <AlertDialog.Cancel class="cursor-pointer">取消</AlertDialog.Cancel>
             <AlertDialog.Action
                 class="bg-destructive hover:bg-destructive/90 cursor-pointer text-white"
                 onclick={handleDelete}>
-                Delete project
+                删除项目
             </AlertDialog.Action>
         </AlertDialog.Footer>
     </AlertDialog.Content>

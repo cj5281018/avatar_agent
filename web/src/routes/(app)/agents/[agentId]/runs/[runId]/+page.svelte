@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { formatAgentRunStatus } from '$lib/utils/schedule.js'
     import { Badge } from '$lib/components/ui/badge/index.js'
     import { Button } from '$lib/components/ui/button/index.js'
     import { ArrowLeft } from '@lucide/svelte'
@@ -135,23 +136,23 @@
 
 <div class="mx-auto max-w-4xl p-6">
     <Button variant="ghost" href="/agents/{data.agent.id}" class="mb-4 cursor-pointer">
-        <ArrowLeft class="mr-1 h-4 w-4" /> Back to {data.agent.name}
+        <ArrowLeft class="mr-1 h-4 w-4" /> 返回 {data.agent.name}
     </Button>
 
     <div class="mb-6">
         <div class="flex items-center gap-3">
-            <h1 class="text-2xl font-bold">Run Details</h1>
-            <Badge variant={statusColor(data.run.status)}>{data.run.status}</Badge>
+            <h1 class="text-2xl font-bold">运行详情</h1>
+            <Badge variant={statusColor(data.run.status)}>{formatAgentRunStatus(data.run.status)}</Badge>
         </div>
         <div class="text-muted-foreground mt-2 space-y-1 text-sm">
-            <p>Started: {formatDate(data.run.startedAt)}</p>
-            <p>Completed: {formatDate(data.run.completedAt)}</p>
+            <p>开始时间： {formatDate(data.run.startedAt)}</p>
+            <p>完成时间： {formatDate(data.run.completedAt)}</p>
         </div>
     </div>
 
     {#if data.run.summary}
         <div class="bg-muted/30 mb-6 rounded-lg border p-4">
-            <h3 class="mb-2 font-medium">Summary</h3>
+            <h3 class="mb-2 font-medium">摘要</h3>
             <p class="text-sm">{data.run.summary}</p>
         </div>
     {/if}
@@ -159,18 +160,18 @@
     {#if data.run.errorMessage}
         <div
             class="mb-6 rounded-lg border border-red-200 bg-red-50 p-4 dark:border-red-900 dark:bg-red-950">
-            <h3 class="mb-2 font-medium text-red-700 dark:text-red-400">Error</h3>
+            <h3 class="mb-2 font-medium text-red-700 dark:text-red-400">错误</h3>
             <p class="text-sm text-red-600 dark:text-red-400">{data.run.errorMessage}</p>
         </div>
     {/if}
 
     {#if processedLog.length > 0}
-        <h2 class="mb-4 text-lg font-semibold">Execution Log</h2>
+        <h2 class="mb-4 text-lg font-semibold">执行日志</h2>
         <div class="space-y-3">
             {#each processedLog as entry, msgIdx}
                 <div class="rounded-lg border p-3">
                     <div class="text-muted-foreground mb-2 text-xs font-medium uppercase">
-                        {entry.role}
+                        {entry.role === 'assistant' ? '助手' : entry.role === 'user' ? '用户' : entry.role === 'tool' ? '工具' : '系统'}
                     </div>
                     <div class="space-y-2">
                         {#each entry.blocks as block, blockIdx}
@@ -185,7 +186,7 @@
                                     <button
                                         class="text-muted-foreground hover:text-foreground cursor-pointer text-xs underline"
                                         onclick={() => toggleExpand(key)}>
-                                        {isExpanded ? 'Show less' : 'Show more'}
+                                        {isExpanded ? '收起' : '展开'}
                                     </button>
                                 {/if}
                             {:else if block.type === 'tool'}

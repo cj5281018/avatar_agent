@@ -37,9 +37,9 @@
         if (/\d/.test(password)) strength += 1
         if (/[^a-zA-Z0-9]/.test(password)) strength += 1
 
-        if (strength <= 2) return { strength, label: 'Weak', color: 'text-red-600' }
-        if (strength <= 3) return { strength, label: 'Medium', color: 'text-yellow-600' }
-        return { strength, label: 'Strong', color: 'text-green-600' }
+        if (strength <= 2) return { strength, label: '弱', color: 'text-red-600' }
+        if (strength <= 3) return { strength, label: '中', color: 'text-yellow-600' }
+        return { strength, label: '强', color: 'text-green-600' }
     }
 
     let passwordStrength = $derived(getPasswordStrength(newPassword))
@@ -48,12 +48,12 @@
 <div class="flex min-h-screen items-center justify-center p-4">
     <Card class="w-full max-w-md">
         <CardHeader>
-            <CardTitle>Change Password</CardTitle>
+            <CardTitle>修改密码</CardTitle>
             <CardDescription>
                 {#if data.mustChangePassword}
-                    You must change your password before continuing.
+                    修改密码后才能继续。
                 {:else}
-                    Update your account password
+                    更新账号密码
                 {/if}
             </CardDescription>
         </CardHeader>
@@ -61,8 +61,7 @@
             {#if data.mustChangePassword}
                 <Alert.Root class="mb-4">
                     <Alert.Description>
-                        Your account has a temporary password. Please set a new password to
-                        continue.
+                        你的账号使用临时密码，请设置新密码后继续。
                     </Alert.Description>
                 </Alert.Root>
             {/if}
@@ -73,7 +72,7 @@
                     isSubmitting = true
                     return async ({ result, update }) => {
                         if (result.type === 'success') {
-                            toast.success('Password changed successfully')
+                            toast.success('密码已修改')
                             goto('/')
                             return
                         }
@@ -84,7 +83,7 @@
                 <div class="space-y-4">
                     <div class="space-y-2">
                         <Label for="currentPassword">
-                            {data.mustChangePassword ? 'Temporary Password' : 'Current Password'}
+                            {data.mustChangePassword ? '临时密码' : '当前密码'}
                         </Label>
                         <Input
                             id="currentPassword"
@@ -99,7 +98,7 @@
                     </div>
 
                     <div class="space-y-2">
-                        <Label for="newPassword">New Password</Label>
+                        <Label for="newPassword">新密码</Label>
                         <Input
                             id="newPassword"
                             name="newPassword"
@@ -124,12 +123,12 @@
                             <p class="text-destructive text-sm">{form.error}</p>
                         {/if}
                         <p class="text-muted-foreground text-xs">
-                            Must be at least 8 characters long
+                            至少 8 个字符
                         </p>
                     </div>
 
                     <div class="space-y-2">
-                        <Label for="confirmPassword">Confirm New Password</Label>
+                        <Label for="confirmPassword">确认新密码</Label>
                         <Input
                             id="confirmPassword"
                             name="confirmPassword"
@@ -148,7 +147,7 @@
                             id="showPassword"
                             bind:checked={showPassword}
                             class="border-input bg-background ring-offset-background h-4 w-4 rounded" />
-                        <Label for="showPassword" class="text-sm font-normal">Show passwords</Label>
+                        <Label for="showPassword" class="text-sm font-normal">显示密码</Label>
                     </div>
 
                     {#if form?.field === 'general' && form?.error}
@@ -164,14 +163,14 @@
                                 variant="outline"
                                 onclick={() => goto('/')}
                                 class="flex-1">
-                                Cancel
+                                取消
                             </Button>
                         {/if}
                         <Button
                             type="submit"
                             disabled={isSubmitting}
                             class={data.mustChangePassword ? 'w-full' : 'flex-1'}>
-                            {isSubmitting ? 'Changing Password...' : 'Change Password'}
+                            {isSubmitting ? '正在修改…' : '修改密码'}
                         </Button>
                     </div>
                 </div>
