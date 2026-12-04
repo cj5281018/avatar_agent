@@ -1,5 +1,6 @@
 <script lang="ts">
     import * as Sheet from '$lib/components/ui/sheet'
+    import { formatTraceDuration } from '$lib/utils/trace-visual'
     import TraceTimeline from './trace-timeline.svelte'
 
     type RunSummary = {
@@ -23,13 +24,13 @@
         data-testid="trace-entry"
         onclick={() => (open = true)}>
         查看执行过程 · {run.steps} 步
-        {#if run.durationMs !== null}· {(run.durationMs / 1000).toFixed(1)} 秒{/if}
+        {#if run.durationMs !== null}· {formatTraceDuration(run.durationMs)}{/if}
         {#if run.executionState === 'running'}· 进行中{/if}
         {#if run.toolError}· 含工具失败{/if}
         {#if run.captureStatus === 'degraded'}· 部分步骤可能缺失{/if}
     </button>
     <Sheet.Root bind:open>
-        <Sheet.Content side="right" class="w-full overflow-y-auto sm:max-w-lg">
+        <Sheet.Content side="right" class="w-full overflow-y-auto sm:max-w-2xl">
             <Sheet.Header>
                 <Sheet.Title>执行过程</Sheet.Title>
                 <Sheet.Description>

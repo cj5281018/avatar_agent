@@ -1,6 +1,7 @@
 <script lang="ts">
     import { page } from '$app/state'
-    import Avatar2LeaveCard from './avatar2-leave-card.svelte'
+    import DepartmentActionCard from './department-action-card.svelte'
+    import { extractCardOperationId } from '$lib/utils/action-card-protocol'
     import * as Accordion from '$lib/components/ui/accordion'
     import type { MessageContent, OAuthRequired, ToolMessageContent } from '$lib/types/message'
     import type { ArtifactData } from '$lib/utils/artifacts'
@@ -136,16 +137,8 @@
         return items.flatMap((item) => (item.type === 'tools' ? item.group.messages : []))
     }
     function operationId(message: ToolMessageContent): string | undefined {
-        if (message.toolUse.name !== 'hr_preview_leave' || isToolCallFailed(message)) return
         const text = message.actionResult?.text
-        if (!text) return
-        try {
-            const item = JSON.parse(text)
-            if (item.type === 'leave_preview' && typeof item.operationId === 'string' &&
-                /^lop_[A-Za-z0-9_-]+$/.test(item.operationId)) return item.operationId
-        } catch {
-            // The standard tool renderer still displays unrecognized results.
-        }
+        if (typeof text === 'string' && !isToolCallFailed(message)) return extractCardOperationId(text)
     }
 </script>
 
@@ -153,7 +146,7 @@
     {#each toolBlocks as tool (tool.toolUse.id)}
         {@const op = operationId(tool)}
         {#if op}
-            <Avatar2LeaveCard chatId={page.params.chatId} operationId={op} />
+            <DepartmentActionCard chatId={page.params.chatId} operationId={op} />
         {/if}
     {/each}
 {/if}
@@ -220,7 +213,7 @@
             <Accordion.Item value="work" class="border-0 [&>h3]:m-0">
                 <Accordion.Trigger
                     class="text-muted-foreground hover:text-foreground inline-flex !h-8 !w-fit max-w-full flex-none cursor-pointer !items-center justify-start !gap-1.5 border-0 px-0 !py-1.5 text-sm font-normal whitespace-nowrap hover:no-underline">
-                    Worked for {duration}
+                    已处理 {duration}
                 </Accordion.Trigger>
                 <Accordion.Content class="border-0 px-0">
                     <div>{@render workTimeline(workItems)}</div>
@@ -240,10 +233,7 @@
                     <Accordion.Item value="steps" class="border-0 [&>h3]:m-0">
                         <Accordion.Trigger
                             class="text-muted-foreground hover:text-foreground inline-flex !h-8 !w-fit max-w-full flex-none cursor-pointer !items-center justify-start !gap-1.5 border-0 px-0 !py-1.5 text-sm font-normal whitespace-nowrap hover:no-underline">
-                            {streamingPartition.previousStepsCount} previous step{streamingPartition.previousStepsCount ===
-                            1
-                                ? ''
-                                : 's'}
+                            此前 {streamingPartition.previousStepsCount} 个步骤
                         </Accordion.Trigger>
                         <Accordion.Content class="border-0 px-0">
                             <div>{@render workTimeline(streamingPartition.collapsed)}</div>
@@ -255,7 +245,7 @@
             {@render artifactList()}
             {#if awaitingModel}
                 <div class="flex pt-2">
-                    <ThinkingIndicator text={thinkingText ?? 'Thinking'} />
+                    <ThinkingIndicator text={thinkingText ?? '正在思考'} />
                 </div>
             {/if}
         </div>

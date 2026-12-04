@@ -9,6 +9,8 @@
  * of inventing a relationship.
  */
 
+import type { TracePhase } from './trace-visual'
+
 export type TraceEventInput = {
     seq: number
     spanId: string
@@ -25,6 +27,7 @@ export type SpanNode = {
     spanId: string
     parentSpanId: string | null
     kind: SpanKind
+    phase: TracePhase
     title: string
     subtitle: string
     status: SpanStatus
@@ -40,6 +43,9 @@ export type SpanNode = {
 
 const TOOL_LABELS: Record<string, string> = {
     search: '知识检索',
+    skill_search: '搜索技能',
+    load_skill: '加载技能',
+    load_department_tools: '加载部门工具',
     hr_preview_leave: 'HR · 起草请假',
     hr_list_my_requests: 'HR · 查询本人申请',
 }
@@ -88,6 +94,12 @@ export function buildTraceTree(events: TraceEventInput[]): SpanNode[] {
     for (const [spanId, group] of groups) {
         const payload = { ...(group.started?.payload ?? {}), ...(group.finished?.payload ?? {}) }
         const tool = text(payload.tool)
+        const toolPhase = group.finished?.payload.toolKind ?? group.started?.payload.kind ?? payload.kind
+        const phase: TracePhase = group.kind === 'model' ? 'model'
+            : toolPhase === 'retrieval' || toolPhase === 'skill' || toolPhase === 'discovery' ? toolPhase
+                : tool === 'search' ? 'retrieval'
+                    : tool === 'skill_search' || tool === 'load_skill' ? 'skill'
+                        : tool === 'load_department_tools' ? 'discovery' : 'action'
         const callIndex = number(payload.callIndex)
         const title =
             group.kind === 'model'
@@ -115,6 +127,7 @@ export function buildTraceTree(events: TraceEventInput[]): SpanNode[] {
             detail('操作编号', payload.operationId),
             detail('请假单号', payload.leaveId),
             detail('失败原因', payload.reason),
+            detail('归因码', payload.reasonCode),
             detail('错误类别', payload.error),
         ].filter((item): item is { label: string; value: string } => item !== null)
 
@@ -122,6 +135,7 @@ export function buildTraceTree(events: TraceEventInput[]): SpanNode[] {
             spanId,
             parentSpanId: group.started?.parentSpanId ?? group.finished?.parentSpanId ?? null,
             kind: group.kind,
+            phase,
             title,
             subtitle: text(payload.model),
             status,

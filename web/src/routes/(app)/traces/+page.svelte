@@ -3,6 +3,19 @@
     import * as Sheet from '$lib/components/ui/sheet'
     import TraceTimeline from '$lib/components/trace-timeline.svelte'
 
+    import { formatTraceDuration, runStatusBadge } from '$lib/utils/trace-visual'
+
+    type Distribution = { count: number; p50: number | null; p95: number | null }
+    type Metrics = {
+        totalRuns: number
+        completionRate: number
+        toolCalls: number
+        toolSuccessRate: number
+        draftCount: number
+        durationMs: Distribution
+        firstTextMs: Distribution
+    }
+
     type RunRow = {
         runId: string
         chatId: string
@@ -31,13 +44,36 @@
         interrupted: '已中断',
     }
 
+    let metrics = $state<Metrics | null>(null)
+    let metricsLoading = $state(true)
+    let metricsFailed = $state(false)
     let rows = $state<RunRow[]>([])
     let loading = $state(true)
     let failure = $state('')
     let selected = $state<RunRow | null>(null)
     let open = $state(false)
 
+    async function refreshMetrics() {
+        metricsLoading = true
+        metricsFailed = false
+        try {
+            const response = await fetch('/api/traces/metrics?days=7', { signal: AbortSignal.timeout(6000) })
+            if (!response.ok) throw new Error('指标读取失败')
+            metrics = await response.json() as Metrics
+        } catch {
+            metrics = null
+            metricsFailed = true
+        } finally {
+            metricsLoading = false
+        }
+    }
+
+    function percent(value: number) {
+        return new Intl.NumberFormat('zh-CN', { style: 'percent', maximumFractionDigits: 1 }).format(value)
+    }
+
     async function refresh() {
+        void refreshMetrics()
         loading = true
         failure = ''
         try {
@@ -74,16 +110,41 @@
     })
 </script>
 
-<main class="mx-auto w-full max-w-3xl space-y-4 overflow-auto p-6">
+<main class="mx-auto w-full max-w-5xl space-y-5 px-4 py-6 sm:px-6 lg:py-9">
     <div class="flex items-center justify-between">
-        <h1 class="text-xl font-semibold">追踪中心</h1>
-        <button class="rounded border px-3 py-1 text-sm" onclick={refresh} disabled={loading}>
+        <h1 class="text-2xl font-semibold tracking-tight">追踪中心</h1>
+        <button class="rounded border px-3 py-1 text-sm" onclick={refresh} disabled={loading || metricsLoading}>
             刷新
         </button>
     </div>
-    <p class="text-sm text-muted-foreground">
-        每次问答执行一行，标题是该轮的实际提问。展开可以查看模型调用与工具步骤、采集健康与记录完整性。
-    </p>
+    <section aria-labelledby="trace-overview-title">
+        <h2 id="trace-overview-title" class="text-muted-foreground mb-2 text-sm font-medium">近 7 天运行概览</h2>
+        <div class="grid grid-cols-2 gap-2 lg:grid-cols-4">
+            <article class="border-border bg-card min-w-0 rounded-xl border p-3 shadow-sm">
+                <p class="text-muted-foreground text-xs">请求轮次</p>
+                <p class="mt-1 text-xl font-semibold tabular-nums">{metrics?.totalRuns ?? '—'}</p>
+                <p class="text-muted-foreground mt-1 text-xs">完成率 {metrics?.totalRuns ? percent(metrics.completionRate) : '—'}</p>
+            </article>
+            <article class="border-border bg-card min-w-0 rounded-xl border p-3 shadow-sm">
+                <p class="text-muted-foreground text-xs">工具成功率</p>
+                <p class="mt-1 text-xl font-semibold tabular-nums">{metrics?.toolCalls ? percent(metrics.toolSuccessRate) : '—'}</p>
+                <p class="text-muted-foreground mt-1 text-xs">工具调用 {metrics?.toolCalls ?? '—'} 次</p>
+            </article>
+            <article class="border-border bg-card min-w-0 rounded-xl border p-3 shadow-sm">
+                <p class="text-muted-foreground text-xs">业务起草数</p>
+                <p class="mt-1 text-xl font-semibold tabular-nums">{metrics?.draftCount ?? '—'}</p>
+            </article>
+            <article class="border-border bg-card min-w-0 rounded-xl border p-3 shadow-sm">
+                <p class="text-muted-foreground text-xs">端到端耗时</p>
+                <p class="mt-1 text-sm font-semibold tabular-nums">
+                    P50 {formatTraceDuration(metrics?.durationMs.p50)} · P95 {formatTraceDuration(metrics?.durationMs.p95)}
+                </p>
+                <p class="text-muted-foreground mt-1 text-xs">首字延迟 P50 {formatTraceDuration(metrics?.firstTextMs.p50)}</p>
+            </article>
+        </div>
+        {#if metricsFailed}<p class="text-muted-foreground mt-2 text-xs" role="status">运行概览暂不可用。</p>
+        {:else if metricsLoading && !metrics}<p class="text-muted-foreground mt-2 text-xs" role="status">正在读取运行概览…</p>{/if}
+    </section>
 
     {#if loading}
         <p class="text-muted-foreground">正在读取执行记录…</p>
@@ -94,7 +155,7 @@
     {:else}
         <ul class="space-y-2" data-testid="trace-center-list">
             {#each rows as run (run.runId)}
-                <li class="flex flex-wrap items-start justify-between gap-2 rounded-md border p-3">
+                <li class="border-border bg-card flex flex-wrap items-start justify-between gap-3 rounded-xl border p-3 shadow-sm sm:p-4">
                     <div class="min-w-0 flex-1 space-y-1">
                         <p class="truncate text-sm font-medium" title={question(run)} data-testid="trace-question">
                             {question(run)}
@@ -105,11 +166,13 @@
                             </a>
                             · {new Date(run.startedAt).toLocaleString()}
                             · {run.steps} 条事件
-                            {#if run.durationMs !== null}· {(run.durationMs / 1000).toFixed(1)} 秒{/if}
+                            {#if run.durationMs !== null}· {formatTraceDuration(run.durationMs)}{/if}
                             {#if run.attempt > 1}· 第 {run.attempt} 次尝试{/if}
-                            · {STATUS[run.executionState] ?? run.status}
                         </p>
-                        <div class="flex flex-wrap gap-1 text-xs">
+                        <div class="mt-1 flex flex-wrap gap-1.5 text-xs">
+                            <span class={'rounded-full px-2 py-0.5 font-medium ' + runStatusBadge(run.executionState)}>
+                                {STATUS[run.executionState] ?? '状态未知'}
+                            </span>
                             {#if run.captureStatus === 'degraded'}
                                 <span class="rounded border border-destructive/40 px-1.5 py-0.5 text-destructive">
                                     部分步骤可能缺失（{run.droppedEvents} 次）
@@ -140,7 +203,7 @@
     {/if}
 
     <Sheet.Root bind:open>
-        <Sheet.Content side="right" class="w-full overflow-y-auto sm:max-w-lg">
+        <Sheet.Content side="right" class="w-full overflow-y-auto sm:max-w-2xl">
             <Sheet.Header>
                 <Sheet.Title>执行过程</Sheet.Title>
                 <Sheet.Description>{selected?.messageText ?? selected?.chatTitle ?? '会话'}</Sheet.Description>

@@ -2,10 +2,11 @@ import { env } from '$env/dynamic/private'
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from './$types.js'
 import { chatRepository } from '$lib/server/db/chats'
+import { OPERATION_ID_PATTERN } from '$lib/utils/action-card-protocol'
 
 const BUTTON_LABELS: Record<string, string> = {
     confirm: '确认提交',
-    status: '回查同一申请',
+    status: '刷新办理状态',
     open_hr: '在 HR 中查看',
 }
 
@@ -16,6 +17,7 @@ const BUTTON_LABELS: Record<string, string> = {
  */
 export const GET: RequestHandler = async ({ locals, params }) => {
     if (!locals.user) error(401, '请先登录')
+    if (!OPERATION_ID_PATTERN.test(params.operation)) error(400, '操作编号无效')
     const chat = await chatRepository.get(params.chatId)
     if (!chat) error(404, '找不到该会话')
     if (chat.userId !== locals.user.id) error(403, '无权查看该卡片')

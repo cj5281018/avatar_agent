@@ -2,6 +2,7 @@ import { env } from '$env/dynamic/private'
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from './$types'
 import { chatRepository } from '$lib/server/db/chats'
+import { OPERATION_ID_PATTERN } from '$lib/utils/action-card-protocol'
 
 export const POST: RequestHandler = async ({ request, locals, url }) => {
     if (!locals.user) error(401, '请先登录')
@@ -30,8 +31,8 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
         method = 'DELETE'
     } else if (['status', 'confirm'].includes(body.action)) {
         if (typeof body.chatId !== 'string' || !/^[0-9A-HJKMNP-TV-Z]{26}$/.test(body.chatId) ||
-            typeof body.operationId !== 'string' || !/^lop_[A-Za-z0-9_-]+$/.test(body.operationId)) {
-            error(400, '请假操作编号无效')
+            typeof body.operationId !== 'string' || !OPERATION_ID_PATTERN.test(body.operationId)) {
+            error(400, '操作编号无效')
         }
         const chat = await chatRepository.get(body.chatId)
         if (!chat || chat.userId !== user_id) error(404, '找不到该会话')

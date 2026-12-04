@@ -38,7 +38,7 @@
                         <span class="truncate overflow-hidden text-sm">
                             {email}
                         </span>
-                        <span class="text-muted-foreground text-xs">{isAdmin ? 'Admin' : ''}</span>
+                        <span class="text-muted-foreground text-xs">{isAdmin ? '管理员' : ''}</span>
                     </div>
                 </div>
             </div>
@@ -48,13 +48,13 @@
         {#if isAdmin}
             <DropdownMenu.Item class="cursor-pointer" onclick={() => goto('/admin/settings')}>
                 <Settings class="h-4 w-4" />
-                <span>Settings</span>
+                <span>系统设置</span>
             </DropdownMenu.Item>
             <DropdownMenu.Separator />
         {/if}
         <DropdownMenu.Item class="cursor-pointer" onclick={() => goto('/settings/profile')}>
             <User class="h-4 w-4" />
-            <span>Profile</span>
+            <span>个人资料</span>
         </DropdownMenu.Item>
         <DropdownMenu.Item
             class="cursor-pointer"
@@ -72,18 +72,18 @@
         </DropdownMenu.Item>
         <DropdownMenu.Item class="cursor-pointer" onclick={() => goto('/settings/integrations')}>
             <Plug class="h-4 w-4" />
-            <span>My Integrations</span>
+            <span>我的集成</span>
         </DropdownMenu.Item>
         {#if memoryEnabled}
             <DropdownMenu.Item class="cursor-pointer" onclick={() => goto('/settings/memory')}>
                 <Brain class="h-4 w-4" />
-                <span>Memories</span>
+                <span>记忆管理</span>
             </DropdownMenu.Item>
         {/if}
         <DropdownMenu.Separator />
         <DropdownMenu.Item onclick={logout} class="cursor-pointer">
             <LogOut class="h-4 w-4" />
-            <span>Logout</span>
+            <span>退出登录</span>
         </DropdownMenu.Item>
     </DropdownMenu.Content>
 </DropdownMenu.Root>

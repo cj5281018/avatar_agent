@@ -67,8 +67,8 @@
 
     export type InputMode = 'search' | 'chat'
     const DEFAULT_PLACEHOLDERS: Record<InputMode, string> = {
-        search: 'Search...',
-        chat: 'Ask...',
+        search: '搜索企业知识库与法规条款…',
+        chat: '输入制度问题，或直接交代部门办事任务…',
     }
 
     let {
@@ -671,7 +671,7 @@
                                     </Button>
                                 {/snippet}
                             </Tooltip.Trigger>
-                            <Tooltip.Content>Attach file</Tooltip.Content>
+                            <Tooltip.Content>添加附件</Tooltip.Content>
                         </Tooltip.Root>
                     </Tooltip.Provider>
                 {/if}
@@ -687,10 +687,10 @@
                         <Select.Trigger
                             size="sm"
                             class="omni-composer-model hover:bg-muted text-muted-foreground h-8 max-w-[280px] min-w-0 cursor-pointer overflow-hidden border-none text-sm shadow-none"
-                            title={selectedModel?.displayName ?? 'Select model'}
+                            title={selectedModel?.displayName ?? '选择模型'}
                             onclick={(e) => e.stopPropagation()}>
                             <span class="truncate">
-                                {selectedModel?.displayName ?? 'Select model'}
+                                {selectedModel?.displayName ?? '选择模型'}
                             </span>
                         </Select.Trigger>
                         <Select.Content class="max-h-96 w-3xs" align="end">
@@ -725,7 +725,7 @@
                             size="icon"
                             class="omni-composer-send size-8 cursor-pointer rounded-full"
                             onclick={handleStopClick}
-                            aria-label="Stop response">
+                            aria-label="停止回复">
                             <CircleStop class="h-4 w-4" />
                         </Button>
                     {/if}

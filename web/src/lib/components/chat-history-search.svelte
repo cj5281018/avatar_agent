@@ -51,7 +51,7 @@
     let recentItems = $derived<ChatSearchListItem[]>(
         recentChats.map((chat) => ({
             chat,
-            titleParts: [{ text: chat.title || 'Untitled', match: false }],
+            titleParts: [{ text: chat.title || '未命名会话', match: false }],
             snippet: null,
         })),
     )
@@ -168,9 +168,9 @@
                 {...props}
                 variant="ghost"
                 class="my-1 flex w-full cursor-pointer items-center justify-start has-[>svg]:px-2"
-                aria-label="Search chats">
+                aria-label="搜索会话">
                 <Search />
-                <span class="group-data-[collapsible=icon]:hidden">Search Chats</span>
+                <span class="group-data-[collapsible=icon]:hidden">搜索会话</span>
             </Button>
         {/snippet}
     </Popover.Trigger>
@@ -195,7 +195,7 @@
                                     bind:ref={inputRef}
                                     value={query}
                                     type="text"
-                                    placeholder="Search chats..."
+                                    placeholder="搜索会话…"
                                     class="h-12 border-0 bg-transparent pr-3 pl-10 text-base shadow-none focus-visible:ring-0"
                                     oninput={handleQueryInput}
                                     onkeydown={handleKeydown} />
@@ -205,7 +205,7 @@
                         <div class="min-h-0 flex-1 overflow-y-auto p-2">
                             {#if searchLoading}
                                 <div class="text-muted-foreground px-4 py-8 text-center text-sm">
-                                    Searching…
+                                    正在搜索…
                                 </div>
                             {:else if searchError}
                                 <div class="text-destructive px-4 py-8 text-center text-sm">
@@ -214,16 +214,16 @@
                             {:else if visibleItems.length === 0}
                                 <div class="text-muted-foreground px-4 py-8 text-center text-sm">
                                     {trimmedQuery
-                                        ? `No chats found for “${trimmedQuery}”.`
-                                        : 'No recent chats yet.'}
+                                        ? `未找到与「${trimmedQuery}」相关的会话`
+                                        : '暂无历史会话'}
                                 </div>
                             {:else}
                                 <div
                                     class="space-y-1"
                                     role="listbox"
                                     aria-label={trimmedQuery
-                                        ? 'Chat search results'
-                                        : 'Recent chats'}>
+                                        ? '会话搜索结果'
+                                        : '最近会话'}>
                                     {#each visibleItems as hit, index (hit.chat.id)}
                                         <button
                                             type="button"

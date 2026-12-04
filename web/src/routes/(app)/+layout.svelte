@@ -251,7 +251,7 @@
         }
 
         deleteTargetChat = action.chat
-        deleteTargetTitle = action.chat.title || 'Untitled'
+        deleteTargetTitle = action.chat.title || '未命名会话'
     }
 
     async function saveDetectedTimezoneIfMissing() {
@@ -295,14 +295,14 @@
     }}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>Delete chat</AlertDialog.Title>
+            <AlertDialog.Title>删除会话</AlertDialog.Title>
             <AlertDialog.Description>
-                This will permanently delete "{deleteTargetTitle}". This action cannot be undone.
+                将永久删除「{deleteTargetTitle}」，此操作无法撤销。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
-            <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-            <AlertDialog.Action onclick={confirmDelete}>Delete</AlertDialog.Action>
+            <AlertDialog.Cancel>取消</AlertDialog.Cancel>
+            <AlertDialog.Action onclick={confirmDelete}>删除</AlertDialog.Action>
         </AlertDialog.Footer>
     </AlertDialog.Content>
 </AlertDialog.Root>
@@ -315,22 +315,22 @@
     }}>
     <Dialog.Content>
         <Dialog.Header>
-            <Dialog.Title>Rename chat</Dialog.Title>
-            <Dialog.Description>Enter a new title for this chat.</Dialog.Description>
+            <Dialog.Title>重命名会话</Dialog.Title>
+            <Dialog.Description>输入新的会话名称。</Dialog.Description>
         </Dialog.Header>
         <form
             onsubmit={(e) => {
                 e.preventDefault()
                 confirmRename()
             }}>
-            <Input bind:value={renameValue} placeholder="Chat title" class="mb-4" />
+            <Input bind:value={renameValue} placeholder="会话名称" class="mb-4" />
             <Dialog.Footer>
                 <Button
                     variant="outline"
                     onclick={() => {
                         renameTargetChat = null
-                    }}>Cancel</Button>
-                <Button type="submit">Save</Button>
+                    }}>取消</Button>
+                <Button type="submit">保存</Button>
             </Dialog.Footer>
         </form>
     </Dialog.Content>
@@ -352,7 +352,7 @@
                         alt="Avatar logo"
                         class="omni-logo-dark ml-1 h-5 w-5 rounded-sm" />
                     <span class="text-xl font-bold group-data-[collapsible=icon]:hidden"
-                        >{themeStore.current.omniName}</span>
+                        >Avatar</span>
                 </a>
                 <TooltipProvider delayDuration={300}>
                     <Tooltip>
@@ -377,7 +377,7 @@
                     class="mb-2 flex w-full cursor-pointer items-center justify-start has-[>svg]:px-2"
                     variant="ghost">
                     <Bot />
-                    <span class="group-data-[collapsible=icon]:hidden">Agents</span>
+                    <span class="group-data-[collapsible=icon]:hidden">智能体</span>
                 </Button>
             {/if}
             <Button href="/traces" variant="ghost" aria-label="追踪中心"
@@ -389,14 +389,14 @@
                 class="mb-2 flex w-full cursor-pointer items-center justify-start has-[>svg]:px-2"
                 variant="ghost">
                 <BookOpen />
-                <span class="group-data-[collapsible=icon]:hidden">Skills</span>
+                <span class="group-data-[collapsible=icon]:hidden">技能库</span>
             </Button>
             <Button
                 href="/projects"
                 class="mb-2 flex w-full cursor-pointer items-center justify-start has-[>svg]:px-2"
                 variant="ghost">
                 <Folder />
-                <span class="group-data-[collapsible=icon]:hidden">Projects</span>
+                <span class="group-data-[collapsible=icon]:hidden">项目空间</span>
             </Button>
             <hr />
 
@@ -405,7 +405,7 @@
                 class="mt-2 flex w-full cursor-pointer items-center justify-start has-[>svg]:px-2"
                 variant="ghost">
                 <MessageCircle />
-                <span class="group-data-[collapsible=icon]:hidden">New Chat</span>
+                <span class="group-data-[collapsible=icon]:hidden">新对话</span>
             </Button>
 
             <!-- Chat history search -->
@@ -421,7 +421,7 @@
                     {#if data.starredChats.length > 0}
                         <p
                             class="text-muted-foreground mt-2 p-1.5 text-xs font-semibold group-data-[collapsible=icon]:hidden">
-                            Starred
+                            已收藏
                         </p>
                         <SidebarMenu class="gap-1 group-data-[collapsible=icon]:hidden">
                             {#each data.starredChats as chat (chat.id)}
@@ -430,10 +430,10 @@
                         </SidebarMenu>
                     {/if}
 
-                    <!-- Recent chats -->
+                    <!-- 最近会话 -->
                     <p
                         class="text-muted-foreground mt-2 p-1.5 text-xs font-semibold group-data-[collapsible=icon]:hidden">
-                        Recent chats
+                        最近会话
                     </p>
                     {#if recentChats.length > 0}
                         <SidebarMenu class="gap-1 group-data-[collapsible=icon]:hidden">
@@ -448,7 +448,7 @@
                                 class="mt-2 w-full cursor-pointer text-xs group-data-[collapsible=icon]:hidden"
                                 disabled={recentLoadingMore}
                                 onclick={loadMoreRecentChats}>
-                                {recentLoadingMore ? 'Loading...' : 'Load more'}
+                                {recentLoadingMore ? '正在加载…' : '加载更多'}
                             </Button>
                         {/if}
                         {#if recentLoadError}
@@ -460,7 +460,7 @@
                     {:else if data.starredChats.length === 0}
                         <div
                             class="text-muted-foreground px-3 py-4 text-center text-sm group-data-[collapsible=icon]:hidden">
-                            No chats yet
+                            暂无历史会话
                         </div>
                     {/if}
                 </SidebarGroupContent>
@@ -489,7 +489,7 @@
                             <div
                                 class="min-w-0 flex-1 overflow-hidden px-2 text-base font-medium sm:px-4">
                                 {#if page.url.pathname === '/search'}
-                                    Search
+                                    搜索
                                 {:else if page.url.pathname.startsWith('/chat') && currentChatTitle}
                                     {#if isEditingHeaderTitle}
                                         <input
@@ -517,11 +517,11 @@
                                         </button>
                                     {/if}
                                 {:else if page.url.pathname.startsWith('/chat')}
-                                    Chat
+                                    对话
                                 {:else if page.url.pathname.startsWith('/agents')}
-                                    Agents
+                                    智能体
                                 {:else if page.url.pathname.startsWith('/skills')}
-                                    Skills
+                                    技能库
                                 {:else}
                                     <!-- empty -->
                                 {/if}
@@ -566,7 +566,7 @@
                         {#if chat.agentId}
                             <Bot class="text-muted-foreground h-3.5 w-3.5 shrink-0" />
                         {/if}
-                        <span class="truncate">{chat.title || 'Untitled'}</span>
+                        <span class="truncate">{chat.title || '未命名会话'}</span>
                     </div>
                 </a>
             {/snippet}
@@ -586,10 +586,10 @@
                 <DropdownMenu.Item onclick={() => toggleStar(chat)} class="cursor-pointer">
                     {#if chat.isStarred}
                         <StarOff class="h-4 w-4" />
-                        <span>Unstar</span>
+                        <span>取消收藏</span>
                     {:else}
                         <Star class="h-4 w-4" />
-                        <span>Star</span>
+                        <span>收藏</span>
                     {/if}
                 </DropdownMenu.Item>
                 <DropdownMenu.Item
@@ -598,7 +598,7 @@
                     }}
                     class="cursor-pointer">
                     <Pencil class="h-4 w-4" />
-                    <span>Rename</span>
+                    <span>重命名</span>
                 </DropdownMenu.Item>
                 <DropdownMenu.Separator />
                 <DropdownMenu.Item
@@ -607,7 +607,7 @@
                         pendingChatAction = { type: 'delete', chat }
                     }}>
                     <Trash2 class="h-4 w-4" />
-                    <span>Delete</span>
+                    <span>删除</span>
                 </DropdownMenu.Item>
             </DropdownMenu.Content>
         </DropdownMenu.Root>

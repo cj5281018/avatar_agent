@@ -1,6 +1,11 @@
 <script lang="ts">
     import { buildTraceTree, type SpanNode, type TraceEventInput } from '$lib/utils/trace-tree'
 
+    import { formatBusinessStatus } from '$lib/utils/action-card-protocol'
+    import {
+        computeWaterfallBars, extractRunSummary, formatTraceDuration, formatTraceTokens, runStatusBadge,
+    } from '$lib/utils/trace-visual'
+
     type RunInfo = {
         runId: string
         status: string
@@ -46,6 +51,21 @@
     let businessLoading = $state(false)
     let businessFailure = $state('')
     let businessController: AbortController | null = null
+    let copiedId = $state<string | null>(null)
+    let copyTimer: ReturnType<typeof setTimeout> | undefined
+
+    async function copyId(value: string) {
+        try {
+            await navigator.clipboard.writeText(value)
+            copiedId = value
+            if (copyTimer) clearTimeout(copyTimer)
+            copyTimer = setTimeout(() => {
+                if (copiedId === value) copiedId = null
+            }, 1500)
+        } catch {
+            // Clipboard may be unavailable in restricted browser contexts.
+        }
+    }
 
     let generation = 0
 
@@ -73,6 +93,12 @@
     const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'interrupted'])
 
     let tree = $derived(buildTraceTree(events))
+    const summary = $derived(extractRunSummary(events))
+    const totalDuration = $derived(summary.durationMs ?? run?.durationMs)
+    const bars = $derived(new Map(
+        computeWaterfallBars(flatten(tree), totalDuration, run?.startedAt)
+            .map((bar) => [bar.spanId, bar] as const),
+    ))
     let execution = $derived(run ? EXECUTION[run.executionState] : null)
     let capture = $derived(run ? CAPTURE[run.captureStatus] : null)
     let integrity = $derived(verification ? INTEGRITY[verification.status] : null)
@@ -228,22 +254,27 @@
         return () => businessController?.abort()
     })
 
-    function seconds(ms: number | null): string {
-        return ms === null ? '—' : `${(ms / 1000).toFixed(1)} 秒`
+    function flatten(nodes: SpanNode[]): SpanNode[] {
+        return nodes.flatMap((node) => [node, ...flatten(node.children)])
     }
 </script>
 
 {#snippet step(node: SpanNode)}
+    {@const bar = bars.get(node.spanId)}
     <details
-        class="rounded-md border p-2"
+        class="border-border bg-card rounded-lg border p-2.5"
         open={node.status !== 'ok'}
         data-testid={`trace-step-${node.kind}`}>
         <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm">
             <span class="font-medium">
-                {node.kind === 'model' ? '◆' : node.kind === 'retrieval' ? '⌕' : '▣'}
+                {#if bar}
+                    <span class={'mr-1 inline-block rounded-full px-2 py-0.5 text-[11px] ' + bar.badgeClass}>
+                        {bar.label}
+                    </span>
+                {/if}
                 {node.title}
-                {#if node.sub && node.kind !== 'model'}
-                    <span class="font-normal text-muted-foreground">{node.sub}</span>
+                {#if node.subtitle && node.kind !== 'model'}
+                    <span class="font-normal text-muted-foreground">{node.subtitle}</span>
                 {/if}
                 {#if node.orphan}
                     <span class="ml-1 text-xs text-amber-700 dark:text-amber-400">（发起它的步骤未记录）</span>
@@ -251,9 +282,15 @@
             </span>
             <span class="text-xs text-muted-foreground">
                 {#if node.status === 'running'}进行中{:else if node.status === 'error'}失败{:else}完成{/if}
-                {#if node.durationMs !== null}· {node.durationMs} ms{/if}
+                {#if node.durationMs !== null}· {formatTraceDuration(node.durationMs)}{/if}
             </span>
         </summary>
+        {#if bar}
+            <div class="bg-muted relative mt-2 h-2 overflow-hidden rounded-full" aria-hidden="true">
+                <div class={'absolute inset-y-0 rounded-full ' + bar.className}
+                    style:left={bar.left + '%'} style:width={bar.width + '%'}></div>
+            </div>
+        {/if}
         {#if node.details.length > 0}
             <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                 {#each node.details as item (item.label)}
@@ -282,25 +319,57 @@
     {#if loading && !run}
         <p class="text-muted-foreground">正在读取执行记录…</p>
     {:else if run}
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs" data-testid="trace-status">
-            <span class={execution?.tone} data-testid="trace-execution">{execution?.label}</span>
-            <span class={capture?.tone} data-testid="trace-capture">· {capture?.label}</span>
-            <span class={integrity?.tone} data-testid="trace-verification">
-                · {integrity?.label}
-                {#if verification?.firstBadSeq}（第 {verification.firstBadSeq} 条）{/if}
-            </span>
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs" data-testid="trace-status">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class={'rounded-full px-2 py-1 font-medium ' + runStatusBadge(run.executionState)}
+                    data-testid="trace-execution">{execution?.label}</span>
+                <span class={capture?.tone} data-testid="trace-capture">{capture?.label}</span>
+            </div>
+            <details class="relative">
+                <summary class="border-border text-muted-foreground hover:text-foreground flex size-6 cursor-pointer list-none items-center justify-center rounded-full border font-semibold [&::-webkit-details-marker]:hidden"
+                    aria-label="查看指标口径">?</summary>
+                <p class="border-border bg-popover text-popover-foreground absolute end-0 z-10 mt-2 w-64 rounded-lg border p-3 shadow-lg">
+                    整轮耗时包含未单独打点的阶段。首字延迟从轮次开始计时。并行或父子步骤的耗时可能重叠。
+                    办理状态按当前权限实时读取，已封存的执行记录保持原样。
+                </p>
+            </details>
         </div>
+        <dl class="grid grid-cols-2 gap-2">
+            <div class="border-border bg-card min-w-0 rounded-lg border p-2.5">
+                <dt class="text-muted-foreground text-xs">总耗时</dt>
+                <dd class="mt-1 font-semibold tabular-nums">{formatTraceDuration(totalDuration)}</dd>
+                {#if summary.modelDurationMs !== null}
+                    <dd class="text-muted-foreground text-xs">模型 {formatTraceDuration(summary.modelDurationMs)}</dd>
+                {/if}
+            </div>
+            <div class="border-border bg-card min-w-0 rounded-lg border p-2.5">
+                <dt class="text-muted-foreground text-xs">首字延迟 TTFT</dt>
+                <dd class="mt-1 font-semibold tabular-nums">{formatTraceDuration(summary.firstTextMs)}</dd>
+            </div>
+            <div class="border-border bg-card min-w-0 rounded-lg border p-2.5">
+                <dt class="text-muted-foreground text-xs">令牌消耗</dt>
+                <dd class="mt-1 text-xs tabular-nums">输入 {formatTraceTokens(summary.totalInputTokens)}</dd>
+                <dd class="text-xs tabular-nums">输出 {formatTraceTokens(summary.totalOutputTokens)}</dd>
+            </div>
+            <div class="border-border bg-card min-w-0 rounded-lg border p-2.5">
+                <dt class="text-muted-foreground text-xs">记录校验</dt>
+                <dd class="mt-1">
+                    <span class={'bg-muted inline-block rounded-md px-1.5 py-0.5 text-xs font-medium ' + (integrity?.tone ?? 'text-muted-foreground')}
+                        data-testid="trace-verification">
+                        {integrity?.label ?? '等待校验'}
+                        {#if verification?.firstBadSeq}（第 {verification.firstBadSeq} 条）{/if}
+                    </span>
+                </dd>
+            </div>
+        </dl>
         {#if failure}
             <p class="text-xs text-amber-700 dark:text-amber-400" role="status" data-testid="trace-recovering">
                 {failure}，正在重试…
             </p>
         {/if}
         <p class="text-xs text-muted-foreground">
-            {run.modelName ?? '模型'} · {events.length} 条事件 · 整轮 {seconds(run.durationMs)}
+            {run.modelName ?? '模型'} · {events.length} 条事件
             {#if run.attempt > 1}· 第 {run.attempt} 次尝试{/if}
-        </p>
-        <p class="text-xs text-muted-foreground">
-            整轮耗时含未单独打点的阶段；模型流耗时指模型开始返回到结束；首个正文等待从模型开始返回起算；并行或父子步骤可能重叠。
         </p>
 
         {#if run.captureStatus === 'degraded'}
@@ -355,16 +424,31 @@
                     <div class="mt-2 space-y-2">
                         {#each business.drafts as draft (draft.spanId)}
                             <div class="rounded border p-2 text-xs" data-testid="trace-business-draft">
-                                <p class="text-muted-foreground">
-                                    起草步骤 {draft.spanId.slice(0, 8)} · 操作
-                                    <span class="break-all">{draft.operationId}</span>
-                                </p>
+                                <div class="text-muted-foreground flex flex-wrap items-center gap-1.5">
+                                    <span>起草步骤 {draft.spanId.slice(0, 8)}</span>
+                                    <button
+                                        type="button"
+                                        class="border-border bg-muted/60 hover:bg-muted text-foreground inline-flex max-w-full items-center gap-1 rounded-full border px-2 py-0.5 font-mono text-[11px] transition-colors"
+                                        title="点击复制操作编号"
+                                        onclick={() => copyId(draft.operationId)}>
+                                        <span class="truncate">{draft.operationId}</span>
+                                        <span class="text-muted-foreground shrink-0 font-sans">
+                                            {copiedId === draft.operationId ? '已复制' : '复制'}
+                                        </span>
+                                    </button>
+                                </div>
                                 {#if draft.available}
-                                    <p>请假单号：{draft.leaveId ?? '尚未提交（草稿）'}</p>
-                                    <p>
-                                        卡片状态：{draft.cardStatus ?? '—'} · 审批状态：{draft.hrStatus ??
-                                            (draft.leaveId ? '—' : '员工确认后产生单号')}
-                                    </p>
+                                    {@const cardStatus = formatBusinessStatus(draft.cardStatus)}
+                                    {@const approvalStatus = formatBusinessStatus(draft.hrStatus)}
+                                    {#if draft.leaveId}<p class="mt-1">业务单号：{draft.leaveId}</p>{/if}
+                                    <div class="mt-1.5 flex flex-wrap items-center gap-2">
+                                        <span class={'rounded-full px-2 py-0.5 ' + cardStatus.className}>{cardStatus.label}</span>
+                                        {#if draft.hrStatus}
+                                            <span class={'rounded-full px-2 py-0.5 ' + approvalStatus.className}>
+                                                审批：{approvalStatus.label}
+                                            </span>
+                                        {/if}
+                                    </div>
                                 {:else}
                                     <p class="text-muted-foreground">{draft.detail ?? '办理状态暂不可用。'}</p>
                                 {/if}
@@ -375,16 +459,23 @@
             {:else if businessLoading}
                 <p class="mt-2 text-xs text-muted-foreground">正在读取办理状态…</p>
             {/if}
-            <p class="mt-2 text-xs text-muted-foreground">
-                以下为问答结束后的办理进度，按当前权限实时读取，不会改写已封存的执行记录，也不会触发提交或审批。
-            </p>
         </section>
 
-        <p class="text-xs text-muted-foreground">
-            runId {run.runId}
-            {#if run.errorCode}· 结束原因 {run.errorCode}{/if}
-            {#if run.toolError}· 本轮有工具失败{/if}
-        </p>
+        <div class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
+            <button
+                type="button"
+                class="border-border bg-muted/60 hover:bg-muted text-foreground inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors"
+                title="点击复制运行编号"
+                onclick={() => copyId(run.runId)}>
+                <span class="text-muted-foreground font-sans">运行编号</span>
+                <span class="truncate">{run.runId}</span>
+                <span class="text-muted-foreground shrink-0 font-sans">
+                    {copiedId === run.runId ? '已复制' : '复制'}
+                </span>
+            </button>
+            {#if run.errorCode}<span>· 结束原因 {run.errorCode}</span>{/if}
+            {#if run.toolError}<span>· 本轮有工具失败</span>{/if}
+        </div>
     {:else}
         <p class="text-destructive" role="alert" data-testid="trace-load-failure">
             {failure || '执行记录读取失败'}
