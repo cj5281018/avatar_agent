@@ -48,6 +48,17 @@ services:
     build: {context: .., dockerfile: connectors/filesystem/Dockerfile}
     volumes:
       - ../source-documents:/knowledge:ro
+  embeddings:
+    # The demo's optional local embeddings run on CPU.
+    image: ghcr.io/huggingface/text-embeddings-inference:cpu-1.8.3
+    container_name: !reset null
+    command:
+      - "--model-id"
+      - "${EMBEDDING_MODEL:-BAAI/bge-small-zh-v1.5}"
+      - "--port"
+      - "${LOCAL_EMBEDDINGS_PORT}"
+    environment:
+      HF_ENDPOINT: ${HF_ENDPOINT:-}
   gateway:
     build: {context: .., dockerfile: docker/gateway.Dockerfile}
     environment:
@@ -78,6 +89,8 @@ volumes:
   redis_data:
     name: !reset null
   ai_models:
+    name: !reset null
+  tei_models:
     name: !reset null
   gateway_data:
   hr_data:

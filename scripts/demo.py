@@ -1,4 +1,6 @@
 """Start the localhost Avatar demo. Requires Python 3.9+ and Docker Compose."""
+from __future__ import annotations
+
 import argparse
 import json
 import os
@@ -10,10 +12,10 @@ from pathlib import Path
 from urllib import error, parse, request
 
 ROOT = Path(__file__).resolve().parents[1]
-DEFAULT_PROJECT = "avatar2-demo-" + (re.sub(r"[^a-z0-9-]+", "-", ROOT.name.lower()).strip("-") or "local")
 ACCOUNTS = {"manager@example.test": "admin", "bob@example.test": "bob"}
 PASSWORD = "admin123456"
-SERVICES = ["web", "connector-manager", "filesystem-connector", "gateway", "hr"]
+SERVICES = ("web", "connector-manager", "filesystem-connector", "gateway", "hr")
+DEFAULT_EMBEDDING_MODEL = "BAAI/bge-small-zh-v1.5"
 
 
 class NoRedirect(request.HTTPRedirectHandler):
@@ -21,14 +23,33 @@ class NoRedirect(request.HTTPRedirectHandler):
         return None
 
 
-def main():
+def default_project_name(root: Path) -> str:
+    slug = re.sub(r"[^a-z0-9-]+", "-", root.name.lower()).strip("-")
+    return "avatar2-demo-" + (slug or "local")
+
+
+def parse_args(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--project", default=DEFAULT_PROJECT, help="Compose project and image prefix")
+    parser.add_argument("--project", default=default_project_name(ROOT), help="Compose project and image prefix")
     parser.add_argument("--web-port", default=8300, type=int)
     parser.add_argument("--hr-port", default=8892, type=int)
-    args = parser.parse_args()
+    parser.add_argument("--local-embeddings", action="store_true", help="Start the local Chinese TEI service")
+    args = parser.parse_args(argv)
     if args.web_port == args.hr_port or not all(1 <= n <= 65535 for n in (args.web_port, args.hr_port)):
         parser.error("Choose two different TCP ports")
+    return args
+
+
+def compose_plan(args, env_file: Path):
+    compose = ["docker", "compose", "-p", args.project, "--env-file", str(env_file), "-f",
+               "docker/docker-compose.yml", "-f", "docker/avatar2.compose.yaml", "--profile", "filesystem"]
+    if args.local_embeddings:
+        return compose + ["--profile", "local-embeddings"], (*SERVICES, "embeddings")
+    return compose, SERVICES
+
+
+def main():
+    args = parse_args()
     os.chdir(ROOT)
     env_file = ROOT / ".env.demo"
     if not env_file.exists():
@@ -44,15 +65,22 @@ def main():
         with env_file.open("x", encoding="utf-8") as output:
             output.write("\n".join(lines) + "\n")
     base = f"http://localhost:{args.web_port}"
+    hr_url = f"http://localhost:{args.hr_port}"
     env = os.environ.copy()
-    # Compose shell variables take precedence over the isolated demo file.
+    settings = {}
+    # Keep .env.demo values isolated, with explicit overrides for TEI downloads.
     for line in env_file.read_text(encoding="utf-8").splitlines():
         if "=" in line and not line.startswith("#"):
-            env.pop(line.partition("=")[0], None)
+            key, _, value = line.partition("=")
+            if key in {"HF_ENDPOINT", "EMBEDDING_MODEL", "LOCAL_EMBEDDINGS_PORT"}:
+                settings[key] = value.split(" #", 1)[0].strip().strip(chr(34) + chr(39))
+            if key not in {"HF_ENDPOINT", "EMBEDDING_MODEL"}:
+                env.pop(key, None)
     env.update(AVATAR2_IMAGE_PREFIX=args.project, APP_URL=base, AVATAR2_WEB_PORT=str(args.web_port), AVATAR2_HR_PORT=str(args.hr_port),
-               AVATAR2_HR_WEB_URL=f"http://localhost:{args.hr_port}")
-    compose = ["docker", "compose", "-p", args.project, "--env-file", str(env_file), "-f",
-               "docker/docker-compose.yml", "-f", "docker/avatar2.compose.yaml", "--profile", "filesystem"]
+               AVATAR2_HR_WEB_URL=hr_url)
+    if args.local_embeddings and not (env.get("HF_ENDPOINT") or settings.get("HF_ENDPOINT")):
+        env["HF_ENDPOINT"] = "https://huggingface.co"
+    compose, services = compose_plan(args, env_file)
 
     def run(*args, data=None, capture=False):
         result = subprocess.run(compose + list(args), input=data, text=True, encoding="utf-8",
@@ -60,7 +88,7 @@ def main():
         return (result.stdout or "").strip()
 
     run("config", "--quiet")
-    run("up", "-d", "--build", *SERVICES)
+    run("up", "-d", "--build", *services)
     for attempt in range(90):
         try:
             with request.urlopen(base + "/login", timeout=3):
@@ -100,7 +128,13 @@ def main():
     if state == "pair":
         code = run("exec", "-T", "hr", "/opt/avatar-venv/bin/python", "-m", "hr_service", "setup-code", capture=True)
         run(*gateway, json.dumps(ids), data="import os\nos.environ['DEMO_PAIR_CODE']=" + repr(code) + "\n" + helper)
-    print(f"Open {base}\nManager: manager@example.test\nEmployee: bob@example.test\nPassword: {PASSWORD}")
+    print(f"工作台：{base}\nHR：{hr_url}")
+    print(f"管理员：manager@example.test\n员工：bob@example.test\n体验密码：{PASSWORD}")
+    if args.local_embeddings:
+        model = env.get("EMBEDDING_MODEL", settings.get("EMBEDDING_MODEL")) or DEFAULT_EMBEDDING_MODEL
+        port = settings.get("LOCAL_EMBEDDINGS_PORT") or "8001"
+        print("系统设置 → 向量模型 → 本地模型（TEI）")
+        print(f"API URL：http://embeddings:{port}/v1\n模型：{model}")
 
 
 if __name__ == "__main__":

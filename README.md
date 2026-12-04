@@ -1,24 +1,16 @@
 # Avatar2 可插拔企业 Agent 平台
 
-Avatar2 是面向企业员工的内部业务助手，设计理念是“万物皆插件”。各部门将自己的业务能力作为独立服务接入，员工通过同一个 Web 工作台查知识、发起申请并跟踪结果。当前已接入 HR 请假与审批。
+Avatar2 是企业内部业务助手。员工在同一个 Web 工作台检索企业制度、起草业务申请、确认提交并追踪办理结果。当前演示包含 HR 请假与审批。
 
 ![Avatar2 登录后的工作台](docs/brand/workbench.png)
 
-[快速开始](#快速开始) · [验收一次请假](#验收一次请假) · [功能与架构](#功能与架构)
+[快速开始](#快速开始) · [文本向量模型获取与下载渠道](#文本向量模型获取与下载渠道) · [知识库试用文档与公开法规下载渠道](#知识库试用文档与公开法规下载渠道) · [验收一次请假](#验收一次请假)
 
 ## 快速开始
 
-### 前置条件
+### 1. 启动工作台
 
-| 准备项  | 要求 |
-| ---  | --- |
-| 本机工具  | Git、Python 3.9+、已启动的 Docker（Linux 容器）和支持 `!reset` 的 Docker Compose |
-| 网络与端口 | 首次构建需要联网下载镜像和依赖。默认使用本机端口 `8300`（工作台）和 `8892`（HR）。 |
-| 模型配置 | 准备支持工具调用的对话模型和文本 Embedding 模型。使用云服务时准备 Base URL、模型 ID 和 API Key，在本机管理页面填写。 |
-
-Docker 会安装服务依赖，启动时会自动生成本地配置。
-
-### 一键启动与体验账号
+准备 Git、Python 3.9+ 和已启动的 Docker Linux 容器环境。Compose 需支持 `!reset`。首次构建、拉取镜像和下载模型所需时间取决于网络和硬件，以下是服务启动后的最短配置路径。
 
 ```sh
 git clone --branch avatar2 https://github.com/cj5281018/avatar_agent.git
@@ -26,65 +18,109 @@ cd avatar_agent
 python scripts/demo.py
 ```
 
-脚本启动独立的 Compose 项目（默认名为 `avatar2-demo-<规范化后的仓库目录名>`，可用 `--project` 指定项目名以隔离数据卷；镜像前缀与项目名一致），生成本机专用的 `.env.demo`，并创建以下两个工作台账号、关联 HR 身份、完成服务配对。再次运行复用演示数据。工作台默认在 http://localhost:8300，HR 在 http://localhost:8892。端口占用时可运行 `python scripts/demo.py --web-port 18300 --hr-port 18892`。固定体验密码仅用于本机演示。
+工作台默认在 [localhost:8300](http://localhost:8300)，HR 默认在 [localhost:8892](http://localhost:8892)。端口占用时，运行 `python scripts/demo.py --web-port 8310 --hr-port 18892`。
 
-| 角色 | 工作台邮箱 | 密码 |
+| 角色 | 工作台邮箱 | 体验密码 |
 | --- | --- | --- |
-| 主管兼演示管理员 | manager@example.test | admin123456 |
-| 员工 Bob | bob@example.test | admin123456 |
+| 主管兼管理员 | `manager@example.test` | `admin123456` |
+| 员工 Bob | `bob@example.test` | `admin123456` |
 
-### 配置模型与知识库
+脚本生成独立的 `.env.demo`、创建体验账号、关联 HR 身份并配对服务。默认 Compose 项目名取自规范化后的仓库目录名，如 `avatar2-demo-avatar2`。不同目录如果规范化后同名，可用 `--project` 明确指定不同名称。再次运行同一项目会复用数据。体验账号仅用于本机演示。
 
-首次登录主管账号，按以下顺序配置。
+### 2. 配置对话模型
 
-1. 打开 `/admin/settings/llm`，添加模型提供方、API 地址、模型 ID 和密钥，选择可用于对话和工具调用的模型。容器内的 `localhost` 指容器自身；Docker Desktop 上访问宿主机模型服务可使用 `host.docker.internal`。
-2. 打开 `/admin/settings/embeddings`，配置文本向量模型及对应服务凭据。
-3. 在管理设置的集成页面选择文件系统，创建知识源，目录填 `/knowledge`，启动同步。
+用主管账号登录，在账号菜单进入 **系统设置 → 对话模型 → 连接服务商**。填写服务商要求的连接信息，按需点击 **添加模型** 输入模型 ID，再在 **模型用途** 中选择 **默认模型**。对话模型需要支持工具调用，才能使用检索和部门动作。
 
-仓库自带年休假法规 Markdown，开发者无需另行准备资料。等待同步结束，用员工账号搜索“年休假”并打开来源。绑定到期可在账号菜单「员工服务」续期。
+| 渠道 | 怎么填 |
+| --- | --- |
+| 已有 OpenAI 兼容服务 | 选 **兼容 OpenAI**，填写服务商给出的 Base URL 和 API Key，再填已开通且支持工具调用的模型 ID。可参考 [硅基流动控制台](https://cloud.siliconflow.cn)与[官方上手指南](https://docs.siliconflow.cn/docs/userguide/quickstart)。 |
+| 模型厂商原生 API | 可选 **OpenAI**、**Anthropic Claude** 或 **Google Gemini**，从对应控制台获取模型与密钥。[OpenAI](https://platform.openai.com/) · [Anthropic](https://console.anthropic.com/) · [Google AI Studio](https://aistudio.google.com/) |
+| 本机模型 | 从 [Ollama 模型库](https://ollama.com/search)选支持工具调用的对话模型并下载；Docker Desktop 上选 **兼容 OpenAI**，Base URL 填 `http://host.docker.internal:11434/v1`，模型 ID 填本机安装时使用的名称。[Ollama OpenAI 兼容接口](https://docs.ollama.com/api/openai-compatibility) |
+
+### 3. 配置向量模型并同步知识源
+
+进入 **系统设置 → 向量模型**，从下列路线选一种。保存后确认模型是当前服务商，必要时点 **设为当前服务商**。
+
+进入 **系统设置 → 数据源集成 → 数据源**，在 **可用集成** 中找到 **文件系统知识源**，点击 **连接**。在 **连接本地目录** 中填写名称（例如 `企业制度知识库`），**目录路径**填 `/knowledge`。连接后查看同步状态；也可在 **组织数据源** 主动启动同步。同步完成后，打开工作台搜索“年休假”。
+
+## 文本向量模型获取与下载渠道
+
+### 路线一：云端 API，免下载
+
+账号可用模型、试用额度及计费以厂商控制台为准。
+
+| 渠道 | 在「向量模型」中选择 | 地址 | 模型 |
+| --- | --- | --- | --- |
+| [硅基流动 SiliconFlow](https://cloud.siliconflow.cn) | **OpenAI**，使用 OpenAI 兼容接口 | Base URL `https://api.siliconflow.cn/v1` | `BAAI/bge-m3` 或 `BAAI/bge-large-zh-v1.5`。[官方 Embedding 示例](https://docs.siliconflow.cn/docs/usercases/use-siliconcloud-in-DB-GPT) |
+| [阿里云百炼 DashScope](https://bailian.console.aliyun.com) | **OpenAI**，使用 OpenAI 兼容接口 | 填工作空间所在地域、厂商文档给出的 `/compatible-mode/v1` Base URL | `text-embedding-v3`。[地域端点与模型文档](https://www.alibabacloud.com/help/en/model-studio/text-embedding-synchronous-api) |
+| [Jina AI](https://jina.ai/embeddings/) | **Jina AI** | API URL `https://api.jina.ai/v1/embeddings` | `jina-embeddings-v3`。[模型说明](https://jina.ai/en-US/models/jina-embeddings-v3/) |
+
+在相应控制台开通模型并创建 API Key，在工作台填写地址、模型与密钥。使用 **OpenAI** 时填 Base URL，应用会追加 `/embeddings`；Jina AI 使用表中的完整接口地址。
+
+### 路线二：本机 Ollama，下载后可离线使用
+
+从 [Ollama 官网](https://ollama.com/download)安装并启动 Ollama，然后下载 [bge-m3](https://ollama.com/library/bge-m3)。
+
+```sh
+ollama pull bge-m3
+```
+
+Docker Desktop 上，在 **向量模型** 选择 **OpenAI**，即使用 OpenAI 兼容接口。Base URL 填 `http://host.docker.internal:11434/v1`，模型填 `bge-m3`。如果表单要求 API Key，本机默认无鉴权的 Ollama 可填占位值 `ollama`。容器必须能访问宿主机服务。使用原生 Linux Docker 时，请填写部署环境中容器可达的宿主机地址。
+
+### 路线三：模型权重与 Docker 内置 TEI
+
+| 模型 | ModelScope 魔搭社区 | Hugging Face |
+| --- | --- | --- |
+| BGE-M3 | [bge-m3](https://modelscope.cn/models/BAAI/bge-m3) | [BAAI/bge-m3](https://huggingface.co/BAAI/bge-m3) |
+| BGE Small 中文版 | [bge-small-zh-v1.5](https://modelscope.cn/models/BAAI/bge-small-zh-v1.5) | [BAAI/bge-small-zh-v1.5](https://huggingface.co/BAAI/bge-small-zh-v1.5) |
+
+希望由 Docker 管理本地向量服务时，运行：
+
+```sh
+python scripts/demo.py --local-embeddings
+```
+
+脚本启动 CPU 版 TEI，首次下载 `BAAI/bge-small-zh-v1.5` 到该 Compose 项目的模型卷。网络受限时，可以按所在环境的规则使用镜像端点。例如在 PowerShell 中设置：
+
+```powershell
+$env:HF_ENDPOINT = 'https://hf-mirror.com'
+python scripts/demo.py --local-embeddings
+```
+
+等 TEI 完成模型下载和加载后，在 **系统设置 → 向量模型** 选择 **本地模型（TEI）**。API URL 填 `http://embeddings:8001/v1`，模型填 `BAAI/bge-small-zh-v1.5`。TEI 地址用于 Compose 容器之间的访问。默认启动方式不会拉起 TEI。内置服务提供文本向量，对话仍需按上节配置。[TEI CPU 镜像说明](https://huggingface.co/docs/text-embeddings-inference/en/supported_models)
+
+## 知识库试用文档与公开法规下载渠道
+
+- [source-documents/](source-documents/) 包含《职工带薪年休假条例》《企业职工带薪年休假实施办法》拆解的 29 份 Markdown，以及新加入的[公司考勤与请假审批管理制度（试用样例）](source-documents/公司考勤与请假审批管理制度（试用样例）.md)。该目录只读挂载到文件系统连接器的 `/knowledge`。
+- [knowledge/](knowledge/) 保留上述两部法规的 2 份官方 PDF 原件，可用来校对拆条后的内容。演示同步读取 `source-documents/`。
+- 扩充法规可从[国家法律法规数据库](https://flk.npc.gov.cn)和[中国政府网国务院政策文件库](https://www.gov.cn/zhengce/)查找官方版本。下载后核对发布机关、生效日期和适用范围，并保留来源链接。[条例官方检索页](https://xzfg.moj.gov.cn/SearchTitleFront?QueryAll=%E8%81%8C%E5%B7%A5%E5%B8%A6%E8%96%AA%E5%B9%B4%E4%BC%91%E5%81%87%E6%9D%A1%E4%BE%8BZVING1) · [实施办法官方原件](https://www.mohrss.gov.cn/xxgk2020/gzk/gz/202112/P020211229590352867273.pdf)
+
+将新文档放入本机的 `source-documents/` 后，回到 **系统设置 → 数据源集成 → 数据源 → 组织数据源**，对对应文件系统知识源启动同步。若界面提供方式选择，可先点 **启动增量同步**，需要重新扫描全部文件时用 **启动全量同步**。在工作台搜索文档标题并核对来源。生产部署应以公司正式制度替换演示样例。
 
 ## 验收一次请假
 
-1. 员工登录后搜索“年休假”，打开一条结果，核对法规标题和正文。若结果为空，在知识源页面检查同步状态和容器目录 `/knowledge`。
-2. 用员工账号发起对话，例如“请查年休假规定，并帮我起草下一工作日的一天年假”。如提示补充日期或审批人，按提示填写。在确认卡核对日期后提交，记下 HR 单号。
-3. 用另一个浏览器会话登录已绑定的主管账号，从账号菜单进入「我的待审批（HR）」，找到该单并批准。
-4. 员工回到原卡点击「回查同一申请」。在本轮 Trace 中核对操作 ID、同一 HR 单号和 `approved` 状态。
+1. 用员工账号搜索“年休假”，核对一条法规来源和一条试用制度。
+2. 发起对话，例如“按制度帮我起草 2027 年 1 月 6 日的一天年假，事由是处理个人事务”。如系统追问，补齐信息。核对动作卡后点击 **确认提交**，记下 HR 单号。
+3. 在另一个浏览器会话登录主管，从账号菜单进入 **我的待审批（HR）**，按单号处理申请。若体验员工绑定到期，在 **员工服务** 中续期。
+4. 回到原卡点 **刷新办理状态**，再到 **追踪中心** 核对操作编号、同一业务单号和审批状态。
 
 ## 功能与架构
 
-- **部门插件**使用统一契约声明工具、参数和确认要求。Python/FastAPI 网关提供 MCP 工具发现、参数校验和动作分派。[部门插件接入说明](docs/department-plugins.md)
-- **知识检索**结合 BM25 和向量检索，Agent 使用检索到的法规生成带来源的回答。
-- **请假审批和 Trace**通过确认卡提交请假，主管在独立 HR 页面审批，员工可从原卡或 Trace 查询同一单据。
+- 独立部门插件声明工具、审批策略和 SOP Skill。Agent 先按需加载部门，再取得具体工具；网关在工具列表和执行入口都校验角色。卡片由插件描述，员工确认后提交业务操作。[部门插件接入说明](docs/department-plugins.md)
+- 知识源通过文件系统连接器同步到检索索引。工作台支持混合检索，SOP 可指导 Agent 先查制度、核对缺项，再起草确认卡。
+- 追踪中心展示模型与工具阶段、耗时和关联业务。运行 `python scripts/check.py` 执行确定性回归、离线评测与消融。[评测口径与复现指南](docs/evaluation.md)
 
 ```mermaid
 flowchart LR
-    W["Web 工作台"] --> A["Agent"]
+    W["Web 工作台 · 通用动作卡"] --> A["Agent · 部门两级工具加载"]
     A --> S["Searcher · 混合检索"]
-    A --> G["部门插件网关"]
-    G --> H["HR 插件 · 请假与审批"]
-    S --> D[("PostgreSQL · 检索索引与 Trace")]
+    F["文件系统连接器 · /knowledge"] --> I["Indexer · 向量模型"]
+    I --> D[("PostgreSQL · 检索索引与 Trace")]
+    S --> D
+    A --> G["部门网关 · 列表和执行角色校验"]
+    G --> H["独立 HR 插件 · 请假工具与 SOP Skill"]
+    H --> R["HR 服务 · 审批与业务数据"]
     A -.->|记录 Trace| D
-    H --> Q[("SQLite · HR 业务数据")]
 ```
 
-### 代码结构
-
-```text
-avatar_agent/
-├── web/                  # Web 工作台、对话与确认卡
-├── services/
-│   ├── ai/               # Agent 运行与 Trace 采集
-│   ├── searcher/         # 混合检索
-│   ├── indexer/          # 文档索引
-│   └── gateway/          # 部门插件注册、身份绑定与动作路由
-├── avatar/hr_service/    # 请假、审批与独立 HR 网页
-├── source-documents/     # 年休假法规演示语料
-├── scripts/
-│   ├── demo.py           # 一键启动与演示初始化
-│   ├── knowledge/        # 语料准备与检索检查
-│   └── trace/            # Trace 与 HR 流程验收
-├── docs/                 # 插件接入说明与截图
-└── docker/               # Docker Compose 与镜像配置
-```
-
-仓库保留上游 [Apache License 2.0](LICENSE) 与源文件中的归属声明。外部评测数据、模型和其他依赖遵循各自的适用许可。
+仓库保留上游 [Apache License 2.0](LICENSE) 与源文件中的归属声明。外部模型、评测数据和其他依赖遵循各自的许可。
