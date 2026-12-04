@@ -2,6 +2,7 @@
 import argparse
 import json
 import os
+import re
 import secrets
 import subprocess
 import time
@@ -9,7 +10,7 @@ from pathlib import Path
 from urllib import error, parse, request
 
 ROOT = Path(__file__).resolve().parents[1]
-PROJECT = "avatar2-demo"
+DEFAULT_PROJECT = "avatar2-demo-" + (re.sub(r"[^a-z0-9-]+", "-", ROOT.name.lower()).strip("-") or "local")
 ACCOUNTS = {"manager@example.test": "admin", "bob@example.test": "bob"}
 PASSWORD = "admin123456"
 SERVICES = ["web", "connector-manager", "filesystem-connector", "gateway", "hr"]
@@ -22,6 +23,7 @@ class NoRedirect(request.HTTPRedirectHandler):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--project", default=DEFAULT_PROJECT, help="Compose project and image prefix")
     parser.add_argument("--web-port", default=8300, type=int)
     parser.add_argument("--hr-port", default=8892, type=int)
     args = parser.parse_args()
@@ -47,9 +49,9 @@ def main():
     for line in env_file.read_text(encoding="utf-8").splitlines():
         if "=" in line and not line.startswith("#"):
             env.pop(line.partition("=")[0], None)
-    env.update(AVATAR2_IMAGE_PREFIX=PROJECT, APP_URL=base, AVATAR2_WEB_PORT=str(args.web_port), AVATAR2_HR_PORT=str(args.hr_port),
+    env.update(AVATAR2_IMAGE_PREFIX=args.project, APP_URL=base, AVATAR2_WEB_PORT=str(args.web_port), AVATAR2_HR_PORT=str(args.hr_port),
                AVATAR2_HR_WEB_URL=f"http://localhost:{args.hr_port}")
-    compose = ["docker", "compose", "-p", PROJECT, "--env-file", str(env_file), "-f",
+    compose = ["docker", "compose", "-p", args.project, "--env-file", str(env_file), "-f",
                "docker/docker-compose.yml", "-f", "docker/avatar2.compose.yaml", "--profile", "filesystem"]
 
     def run(*args, data=None, capture=False):

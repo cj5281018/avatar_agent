@@ -26,7 +26,7 @@ cd avatar_agent
 python scripts/demo.py
 ```
 
-脚本启动独立的 `avatar2-demo` Compose 项目，生成本机专用的 `.env.demo`，并创建以下两个工作台账号、关联 HR 身份、完成服务配对。再次运行复用演示数据。工作台默认在 http://localhost:8300，HR 在 http://localhost:8892。端口占用时可运行 `python scripts/demo.py --web-port 18300 --hr-port 18892`。固定体验密码仅用于本机演示。
+脚本启动独立的 Compose 项目（默认名为 `avatar2-demo-<规范化后的仓库目录名>`，可用 `--project` 指定项目名以隔离数据卷；镜像前缀与项目名一致），生成本机专用的 `.env.demo`，并创建以下两个工作台账号、关联 HR 身份、完成服务配对。再次运行复用演示数据。工作台默认在 http://localhost:8300，HR 在 http://localhost:8892。端口占用时可运行 `python scripts/demo.py --web-port 18300 --hr-port 18892`。固定体验密码仅用于本机演示。
 
 | 角色 | 工作台邮箱 | 密码 |
 | --- | --- | --- |
