@@ -38,7 +38,12 @@ class TapFailure(RuntimeError):
 
 
 class _TapState:
-    def __init__(self) -> None:
+    def __init__(self, started_at: float) -> None:
+        self.started_at = started_at
+        self.total_input_tokens = 0
+        self.total_output_tokens = 0
+        self.model_duration_ms = 0
+        self.turn_first_text_ms: int | None = None
         self.model_span: str | None = None
         self.model_started_at: float | None = None
         self.model_name: str | None = None
@@ -72,12 +77,16 @@ async def _close_model_span(state: _TapState, *, status: str = "ok") -> None:
     # shown; an empty delta is not "first visible text".
     if state.first_text_ms is not None:
         payload["firstTextMs"] = state.first_text_ms
+    span_id = state.model_span
+    state.total_input_tokens += state.input_tokens
+    state.total_output_tokens += state.output_tokens
+    state.model_duration_ms += duration_ms
+    state.reset_model()
     await emit(
         "model.completed" if status == "ok" else "model.failed",
         payload,
-        span_id=state.model_span,
+        span_id=span_id,
     )
-    state.reset_model()
 
 
 def _usage_totals(message: Any) -> tuple[int, int]:
@@ -100,6 +109,17 @@ def _parse_message_frame(raw: str) -> dict[str, Any]:
     if not isinstance(event, dict):
         raise TapFailure("malformed_message")
     return event
+
+
+def _record_first_text(state: _TapState, text: Any) -> None:
+    if state.first_text_ms is not None or state.model_started_at is None:
+        return
+    if not isinstance(text, str) or not text.strip():
+        return
+    now = time.monotonic()
+    state.first_text_ms = int((now - state.model_started_at) * 1000)
+    if state.turn_first_text_ms is None:
+        state.turn_first_text_ms = int((now - state.started_at) * 1000)
 
 
 async def _inspect(raw: str, state: _TapState) -> None:
@@ -135,6 +155,7 @@ async def _inspect(raw: str, state: _TapState) -> None:
     event_type = event.get("type")
 
     if event_type == "message_start":
+        await _close_model_span(state, status="error")
         message = event.get("message") or {}
         if not isinstance(message, dict):
             raise TapFailure("malformed_message_start")
@@ -154,18 +175,21 @@ async def _inspect(raw: str, state: _TapState) -> None:
         block = event.get("content_block") or {}
         if isinstance(block, dict) and block.get("type") == "tool_use":
             state.tool_requests += 1
+        elif isinstance(block, dict) and block.get("type") == "text":
+            _record_first_text(state, block.get("text"))
     elif event_type == "content_block_delta":
         delta = event.get("delta") or {}
         if not isinstance(delta, dict):
             raise TapFailure("malformed_delta")
-        if state.first_text_ms is None and state.model_started_at is not None:
-            text = delta.get("text")
-            if delta.get("type") == "text_delta" and isinstance(text, str) and text.strip():
-                state.first_text_ms = int((time.monotonic() - state.model_started_at) * 1000)
+        if delta.get("type") == "text_delta":
+            _record_first_text(state, delta.get("text"))
     elif event_type == "message_delta":
         usage = event.get("usage") or {}
         if isinstance(usage, dict):
-            state.output_tokens = int(usage.get("output_tokens") or state.output_tokens)
+            if usage.get("input_tokens") is not None:
+                state.input_tokens = int(usage["input_tokens"])
+            if usage.get("output_tokens") is not None:
+                state.output_tokens = int(usage["output_tokens"])
     elif event_type == "message_stop":
         await _close_model_span(state, status="ok")
 
@@ -179,6 +203,7 @@ async def traced_turn(
     model_name: str | None,
 ) -> AsyncIterator[str]:
     """Wrap a chat stream so the turn is recorded while it is delivered."""
+    started = time.monotonic()
     pool_writer = None
     try:
         from db.connection import get_db_pool
@@ -202,8 +227,7 @@ async def traced_turn(
         return
 
     token = bind_run(run)
-    state = _TapState()
-    started = time.monotonic()
+    state = _TapState(started)
     status = "completed"
     error_code: str | None = None
 
@@ -253,6 +277,10 @@ async def traced_turn(
                 "durationMs": int((time.monotonic() - started) * 1000),
                 "modelCalls": state.model_calls,
                 "toolRequests": state.tool_requests,
+                "totalInputTokens": state.total_input_tokens,
+                "totalOutputTokens": state.total_output_tokens,
+                "modelDurationMs": state.model_duration_ms,
+                "firstTextMs": state.turn_first_text_ms,
                 "captureStatus": "degraded" if run.degraded else "ok",
             },
             span_id=run.run_id,

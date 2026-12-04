@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import { db } from './index'
+import type { MetricsEvent, MetricsRun } from '$lib/server/trace/metrics'
 import type { TraceEventRow, TraceRunRow } from '$lib/server/trace/digest'
 
 export type TraceRunSummary = TraceRunRow & {
@@ -117,7 +118,7 @@ export async function listEvents(runId: string, afterSeq = 0): Promise<TraceEven
     }))
 }
 
-/** Drafting steps of a run: the HR preview calls that actually produced a draft. */
+/** Successful tool steps that produced a business operation. */
 export type DraftStep = { spanId: string; operationId: string; seq: number }
 
 export async function listDraftSteps(runId: string): Promise<DraftStep[]> {
@@ -126,7 +127,6 @@ export async function listDraftSteps(runId: string): Promise<DraftStep[]> {
         FROM agent_trace_events
         WHERE run_id = ${runId}
           AND type = 'tool.completed'
-          AND payload->>'tool' = 'hr_preview_leave'
           AND payload->>'status' = 'ok'
           AND payload ? 'operationId'
         ORDER BY seq ASC
@@ -217,4 +217,30 @@ export async function listRunsForUser(userId: string, limit = 50): Promise<Trace
         LIMIT ${limit}
     `)
     return (rows as Record<string, unknown>[]).map(mapRun)
+}
+
+/** Read metrics inputs from one user-scoped database snapshot. */
+export async function readTraceMetricsWindow(userId: string, days = 7): Promise<{
+    runs: MetricsRun[]
+    events: MetricsEvent[]
+}> {
+    const since = new Date(Date.now() - days * 86_400_000)
+    const rows = await db.execute(sql`
+        WITH recent AS (
+            SELECT run_id, status
+            FROM agent_trace_runs
+            WHERE user_id = ${userId} AND started_at >= ${since.toISOString()}::timestamptz
+        )
+        SELECT
+            (SELECT COALESCE(json_agg(json_build_object('runId', run_id, 'status', status)), '[]'::json)
+             FROM recent) AS runs,
+            (SELECT COALESCE(json_agg(json_build_object(
+                'runId', e.run_id, 'spanId', e.span_id, 'type', e.type, 'payload', e.payload
+             ) ORDER BY e.run_id, e.seq), '[]'::json)
+             FROM agent_trace_events e JOIN recent r ON r.run_id = e.run_id
+             WHERE e.type IN ('tool.started', 'tool.completed', 'tool.failed',
+                              'model.completed', 'model.failed', 'run.finished')) AS events
+    `)
+    const row = (rows as Record<string, unknown>[])[0]
+    return { runs: row.runs as MetricsRun[], events: row.events as MetricsEvent[] }
 }

@@ -505,8 +505,9 @@ async def _build_registry(
     await skill_handler.refresh_connector_skills()
     if skill_handler.has_skills():
         await skill_handler.publish_skill_capabilities()
-        registry.register(skill_handler)
-        always_on_handlers.append(skill_handler)
+        traced_skill_handler = TracedToolHandler(skill_handler)
+        registry.register(traced_skill_handler)
+        always_on_handlers.append(traced_skill_handler)
 
     return RegistryResult(
         registry=registry,

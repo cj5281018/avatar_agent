@@ -9,7 +9,9 @@ import re
 from typing import Any
 
 RETRIEVAL_TOOLS = {"search"}
-OPERATION_ID = re.compile(r"^lop_[A-Za-z0-9_-]{1,80}$")
+SKILL_TOOLS = {"skill_search", "load_skill"}
+DISCOVERY_TOOLS = {"load_department_tools"}
+OPERATION_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{1,80}$")
 LEAVE_ID = re.compile(r"^leave_[A-Za-z0-9_-]{1,80}$")
 
 
@@ -19,6 +21,10 @@ MAX_TITLES = 5
 # can echo upstream bodies, request content or credentials. Matching only reads
 # the text to pick a category.
 SAFE_REASON = {
+    "forbidden": "当前角色无权执行该动作",
+    "approval_required": "该动作需要人工确认后执行",
+    "unknown_department": "部门未知或无权访问",
+    "unknown_tool": "未知工具",
     "invalid_arguments": "工具参数无效",
     "binding_required": "需要先绑定或续期员工身份",
     "upstream_unavailable": "部门工具暂时不可用",
@@ -29,7 +35,10 @@ SAFE_REASON = {
 
 def _classify_failure(text: str) -> str:
     lowered = text.lower()
-    if "未知工具" in text or "参数" in text or "invalid" in lowered or "validation" in lowered:
+    for code in ("unknown_tool", "forbidden", "approval_required", "unknown_department"):
+        if code in lowered or SAFE_REASON[code] in text:
+            return code
+    if "参数" in text or "invalid" in lowered or "validation" in lowered:
         return "invalid_arguments"
     if "绑定" in text or "binding" in lowered:
         return "binding_required"
@@ -74,13 +83,20 @@ def _extract_refs(content: list[Any], *, is_error: bool) -> dict[str, Any]:
             continue
         if not isinstance(parsed, dict):
             continue
-        for key, target, pattern in (
-            ("operationId", "operationId", OPERATION_ID),
-            ("leaveId", "leaveId", LEAVE_ID),
-        ):
-            value = parsed.get(key)
-            if isinstance(value, str) and pattern.match(value):
-                refs[target] = value
+        card = parsed.get("uiCard")
+        if isinstance(card, dict):
+            refs["kind"] = "ui_card"
+            operation = card.get("operationId")
+        else:
+            operation = None
+        if not isinstance(operation, str) or not OPERATION_ID.fullmatch(operation):
+            operation = parsed.get("operationId")
+        if isinstance(operation, str) and OPERATION_ID.fullmatch(operation):
+            if isinstance(card, dict) or "operationId" not in refs:
+                refs["operationId"] = operation
+        leave_id = parsed.get("leaveId")
+        if isinstance(leave_id, str) and LEAVE_ID.fullmatch(leave_id):
+            refs["leaveId"] = leave_id
         if parsed.get("type") == "leave_preview":
             refs.setdefault("kind", "leave_preview")
     if hits:

@@ -238,7 +238,10 @@ class Avatar2ToolHandler:
                 "/internal/tools/call", {"name": name, "arguments": arguments, "chat_id": context.chat_id}
             )
             if not response.is_success:
-                code, message = "tool_error", "工具执行失败"
+                code, message = (
+                    ("binding_required", "员工绑定不可用，请检查绑定状态")
+                    if response.status_code == 403 else ("tool_error", "工具执行失败")
+                )
                 try:
                     detail = response.json().get("detail")
                     if isinstance(detail, dict) and isinstance(detail.get("errorCode"), str):

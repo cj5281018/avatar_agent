@@ -18,7 +18,13 @@ from tracing.context import active_run
 from tracing.recorder import emit
 from tracing.writer import new_id
 
-from tracing.tool_refs import RETRIEVAL_TOOLS, SAFE_REASON, _classify_failure, _extract_refs
+from tracing.tool_refs import DISCOVERY_TOOLS, RETRIEVAL_TOOLS, SKILL_TOOLS, _extract_refs
+
+_TOOL_PHASES = {
+    **dict.fromkeys(RETRIEVAL_TOOLS, "retrieval"),
+    **dict.fromkeys(SKILL_TOOLS, "skill"),
+    **dict.fromkeys(DISCOVERY_TOOLS, "discovery"),
+}
 
 
 class TracedToolHandler:
@@ -52,7 +58,7 @@ class TracedToolHandler:
 
         span_id = new_id()
         parent = run.model_span_id
-        kind = "retrieval" if tool_name in RETRIEVAL_TOOLS else "action"
+        kind = _TOOL_PHASES.get(tool_name, "action")
         await emit(
             "tool.started",
             {"tool": tool_name, "kind": kind},
@@ -79,6 +85,7 @@ class TracedToolHandler:
         payload: dict[str, Any] = {
             "tool": tool_name,
             "kind": kind,
+            "toolKind": kind,
             "durationMs": int((time.monotonic() - started) * 1000),
             "status": "error" if getattr(result, "is_error", False) else "ok",
         }

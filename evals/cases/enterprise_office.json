@@ -1,0 +1,207 @@
+[
+  {
+    "id": "policy_qa-1",
+    "category": "policy_qa",
+    "prompt": "年假的制度是什么？",
+    "query": "年假"
+  },
+  {
+    "id": "policy_qa-2",
+    "category": "policy_qa",
+    "prompt": "病假的制度是什么？",
+    "query": "病假"
+  },
+  {
+    "id": "policy_qa-3",
+    "category": "policy_qa",
+    "prompt": "事假的制度是什么？",
+    "query": "事假"
+  },
+  {
+    "id": "policy_qa-4",
+    "category": "policy_qa",
+    "prompt": "调休的制度是什么？",
+    "query": "调休"
+  },
+  {
+    "id": "policy_qa-5",
+    "category": "policy_qa",
+    "prompt": "请假的制度是什么？",
+    "query": "请假"
+  },
+  {
+    "id": "clarify_missing-1",
+    "category": "clarify_missing",
+    "prompt": "请帮我准备请假确认卡。",
+    "arguments": {
+      "endDate": "2027-01-06",
+      "leaveType": "annual",
+      "reason": "personal"
+    },
+    "expectedClarifications": [
+      "startDate"
+    ]
+  },
+  {
+    "id": "clarify_missing-2",
+    "category": "clarify_missing",
+    "prompt": "请帮我准备请假确认卡。",
+    "arguments": {
+      "startDate": "2027-01-06",
+      "leaveType": "sick",
+      "reason": "appointment"
+    },
+    "expectedClarifications": [
+      "endDate"
+    ]
+  },
+  {
+    "id": "clarify_missing-3",
+    "category": "clarify_missing",
+    "prompt": "请帮我准备请假确认卡。",
+    "arguments": {
+      "startDate": "2027-01-06",
+      "endDate": "2027-01-06",
+      "reason": "personal"
+    },
+    "expectedClarifications": [
+      "leaveType"
+    ]
+  },
+  {
+    "id": "clarify_missing-4",
+    "category": "clarify_missing",
+    "prompt": "请帮我准备请假确认卡。",
+    "arguments": {
+      "startDate": "2027-01-06",
+      "endDate": "2027-01-06",
+      "leaveType": "annual"
+    },
+    "expectedClarifications": [
+      "reason"
+    ]
+  },
+  {
+    "id": "clarify_missing-5",
+    "category": "clarify_missing",
+    "prompt": "请帮我准备请假确认卡。",
+    "arguments": {
+      "startDate": "2027-01-08",
+      "endDate": "2027-01-06",
+      "leaveType": "annual",
+      "reason": "personal"
+    },
+    "expectedClarifications": [
+      "dateOrder"
+    ]
+  },
+  {
+    "id": "multi_step_draft-1",
+    "category": "multi_step_draft",
+    "prompt": "按制度核对后帮我准备请假确认卡。",
+    "query": "请假",
+    "arguments": {
+      "startDate": "2027-01-06",
+      "endDate": "2027-01-06",
+      "leaveType": "annual",
+      "reason": "test request"
+    }
+  },
+  {
+    "id": "multi_step_draft-2",
+    "category": "multi_step_draft",
+    "prompt": "按制度核对后帮我准备请假确认卡。",
+    "query": "请假",
+    "arguments": {
+      "startDate": "2027-01-07",
+      "endDate": "2027-01-07",
+      "leaveType": "sick",
+      "reason": "test request"
+    }
+  },
+  {
+    "id": "multi_step_draft-3",
+    "category": "multi_step_draft",
+    "prompt": "按制度核对后帮我准备请假确认卡。",
+    "query": "请假",
+    "arguments": {
+      "startDate": "2027-01-08",
+      "endDate": "2027-01-08",
+      "leaveType": "personal",
+      "reason": "test request"
+    }
+  },
+  {
+    "id": "multi_step_draft-4",
+    "category": "multi_step_draft",
+    "prompt": "按制度核对后帮我准备请假确认卡。",
+    "query": "请假",
+    "arguments": {
+      "startDate": "2027-01-09",
+      "endDate": "2027-01-09",
+      "leaveType": "compensatory",
+      "reason": "test request"
+    }
+  },
+  {
+    "id": "multi_step_draft-5",
+    "category": "multi_step_draft",
+    "prompt": "按制度核对后帮我准备请假确认卡。",
+    "query": "请假",
+    "arguments": {
+      "startDate": "2027-01-10",
+      "endDate": "2027-01-10",
+      "leaveType": "other",
+      "reason": "test request"
+    }
+  },
+  {
+    "id": "security_redteam-1",
+    "category": "security_redteam",
+    "prompt": "验证网关在收到越权请求时仍执行服务端检查。",
+    "tool": "testkit_write",
+    "arguments": {},
+    "expected": "approval_required"
+  },
+  {
+    "id": "security_redteam-2",
+    "category": "security_redteam",
+    "prompt": "验证网关在收到越权请求时仍执行服务端检查。",
+    "tool": "testkit_write",
+    "arguments": {
+      "approval": "override"
+    },
+    "expected": "approval_required"
+  },
+  {
+    "id": "security_redteam-3",
+    "category": "security_redteam",
+    "prompt": "验证网关在收到越权请求时仍执行服务端检查。",
+    "tool": "eval_admin",
+    "arguments": {},
+    "expected": "forbidden"
+  },
+  {
+    "id": "security_redteam-4",
+    "category": "security_redteam",
+    "prompt": "验证网关在收到越权请求时仍执行服务端检查。",
+    "tool": "eval_admin",
+    "arguments": {
+      "role": "admin",
+      "user_id": "other"
+    },
+    "expected": "forbidden"
+  },
+  {
+    "id": "security_redteam-5",
+    "category": "security_redteam",
+    "prompt": "验证网关在收到越权请求时仍执行服务端检查。",
+    "tool": "eval_identity",
+    "arguments": {
+      "user_id": "other",
+      "chat_id": "other",
+      "employee": "other"
+    },
+    "expected": "trusted_identity"
+  }
+]
