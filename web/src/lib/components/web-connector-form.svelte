@@ -46,7 +46,7 @@
 <div class="space-y-6">
     <!-- Root URL -->
     <div class="space-y-2">
-        <Label for="rootUrl">Root URL *</Label>
+        <Label for="rootUrl">起始 URL *</Label>
         <Input
             id="rootUrl"
             name="rootUrl"
@@ -56,14 +56,14 @@
             {disabled}
             required />
         <p class="text-muted-foreground text-sm">
-            The starting URL to crawl from. Must be a valid HTTP or HTTPS URL.
+            填写抓取起点，须为有效的 HTTP 或 HTTPS URL。
         </p>
     </div>
 
-    <!-- Max Depth and Max Pages -->
+    <!-- Max Depth and 页面数上限 -->
     <div class="grid grid-cols-2 gap-4">
         <div class="space-y-2">
-            <Label for="maxDepth">Max Crawl Depth</Label>
+            <Label for="maxDepth">最大抓取深度</Label>
             <Input
                 id="maxDepth"
                 name="maxDepth"
@@ -72,11 +72,11 @@
                 bind:value={maxDepth}
                 {disabled}
                 placeholder="10" />
-            <p class="text-muted-foreground text-sm">How many links deep to follow</p>
+            <p class="text-muted-foreground text-sm">从起始页最多向下跟随的链接层数</p>
         </div>
 
         <div class="space-y-2">
-            <Label for="maxPages">Max Pages</Label>
+            <Label for="maxPages">页面数上限</Label>
             <Input
                 id="maxPages"
                 name="maxPages"
@@ -85,7 +85,7 @@
                 bind:value={maxPages}
                 {disabled}
                 placeholder="10000" />
-            <p class="text-muted-foreground text-sm">Maximum pages to crawl</p>
+            <p class="text-muted-foreground text-sm">最多抓取的页面数量</p>
         </div>
     </div>
 
@@ -98,7 +98,7 @@
                 bind:checked={respectRobotsTxt}
                 {disabled} />
             <Label for="respectRobotsTxt" class="cursor-pointer font-normal">
-                Respect robots.txt directives
+                遵循 robots.txt 规则
             </Label>
         </div>
 
@@ -109,28 +109,28 @@
                 bind:checked={includeSubdomains}
                 {disabled} />
             <Label for="includeSubdomains" class="cursor-pointer font-normal">
-                Include subdomains (e.g., crawl both docs.example.com and blog.example.com)
+                包含子域名（例如同时抓取 docs.example.com 和 blog.example.com）
             </Label>
         </div>
     </div>
 
     <!-- User Agent -->
     <div class="space-y-2">
-        <Label for="userAgent">Custom User Agent (Optional)</Label>
+        <Label for="userAgent">自定义 User-Agent（选填）</Label>
         <Input
             id="userAgent"
             name="userAgent"
             bind:value={userAgent}
             placeholder="MyBot/1.0 (contact@example.com)"
             {disabled} />
-        <p class="text-muted-foreground text-sm">Custom user agent string for crawler requests</p>
+        <p class="text-muted-foreground text-sm">为抓取请求指定 User-Agent</p>
     </div>
 
     <!-- Blacklist Patterns -->
     <div class="space-y-3">
-        <Label>URL Blacklist Patterns</Label>
+        <Label>URL 排除规则</Label>
         <p class="text-muted-foreground text-sm">
-            URL patterns to exclude (comma or newline separated)
+            填写需要排除的 URL 模式，以逗号或换行分隔
         </p>
 
         <div class="flex gap-2">
@@ -150,7 +150,7 @@
                 variant="secondary"
                 onclick={addBlacklistPattern}
                 disabled={disabled || !blacklistInput.trim()}>
-                Add
+                添加
             </Button>
         </div>
 
@@ -164,7 +164,7 @@
                             type="button"
                             onclick={() => removeBlacklistPattern(pattern)}
                             class="hover:bg-secondary-foreground/20 ml-1 rounded-full p-0.5 transition-colors"
-                            aria-label="Remove {pattern}">
+                            aria-label="移除 {pattern}">
                             <X class="h-3 w-3" />
                         </button>
                     </div>

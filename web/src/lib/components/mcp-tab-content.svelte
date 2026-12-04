@@ -95,14 +95,14 @@
             })
             const body = (await response.json().catch(() => null)) as ProbeResult | null
             if (!response.ok || !body?.ok) {
-                throw new Error(body?.error || 'Remote MCP probe failed')
+                throw new Error(body?.error || 'MCP 连接检测失败')
             }
             probe = body
             if (!sourceType && body.suggestedSourceType) sourceType = body.suggestedSourceType
             if (!name && body.serverName) name = body.serverName
-            toast.success('Remote MCP connection succeeded')
+            toast.success('MCP 连接测试成功')
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Remote MCP probe failed')
+            toast.error(error instanceof Error ? error.message : 'MCP 连接检测失败')
         } finally {
             isTesting = false
         }
@@ -118,13 +118,13 @@
                 body: JSON.stringify(payload()),
             })
             const body = await response.json().catch(() => null)
-            if (!response.ok) throw new Error(body?.message || body?.error || 'Create failed')
-            toast.success('Remote MCP server created')
+            if (!response.ok) throw new Error(body?.message || body?.error || '创建失败')
+            toast.success('MCP 服务已创建')
             dialogOpen = false
             resetForm()
             await goto(`/admin/settings/mcp/${body.id}`)
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Create failed')
+            toast.error(error instanceof Error ? error.message : '创建失败')
         } finally {
             isCreating = false
         }
@@ -133,22 +133,21 @@
     function authLabel(authType: string | null): string {
         if (authType === AuthType.BEARER_TOKEN) return 'Bearer'
         if (authType === AuthType.OAUTH) return 'OAuth'
-        return 'Public'
+        return '公开'
     }
 </script>
 
 <div class="space-y-4">
     <div class="flex items-center justify-between gap-4">
         <div>
-            <h2 class="text-xl font-semibold">Remote MCP Servers</h2>
+            <h2 class="text-xl font-semibold">远程 MCP 服务</h2>
             <p class="text-muted-foreground text-sm">
-                Connect to remote MCP servers. Available tools and resources are detected
-                automatically.
+                连接远程 MCP 服务，自动发现可用工具和资源。
             </p>
         </div>
         <Button onclick={openDialog} class="cursor-pointer">
             <Plus class="h-4 w-4" />
-            Add MCP server
+            添加 MCP 服务
         </Button>
     </div>
 
@@ -165,19 +164,19 @@
                             <span class="font-medium">{source.name}</span>
                             <Badge variant="outline">{source.sourceType}</Badge>
                             <Badge variant={m ? 'secondary' : 'outline'}>
-                                {m ? 'Available' : 'Unavailable'}
+                                {m ? '可用' : '不可用'}
                             </Badge>
                             <Badge variant="outline">{authLabel(source.authType)}</Badge>
                             {#if !source.config.write_tools_enabled}
-                                <Badge variant="outline">Read-only</Badge>
+                                <Badge variant="outline">只读</Badge>
                             {/if}
                         </div>
                         <div class="text-muted-foreground text-xs">
                             {m
-                                ? `${m.toolCount} tools · ${m.resourceCount} resources`
-                                : 'Not yet discovered'}
+                                ? `${m.toolCount} 项工具 · ${m.resourceCount} 项资源`
+                                : '尚未发现能力'}
                             {#if !source.isActive}
-                                · <span class="text-amber-500">Inactive</span>
+                                · <span class="text-amber-500">未启用</span>
                             {/if}
                         </div>
                     </div>
@@ -187,10 +186,10 @@
     {:else}
         <div class="rounded-lg border border-dashed py-12 text-center">
             <Server class="text-muted-foreground mx-auto h-8 w-8" />
-            <p class="text-muted-foreground mt-3 text-sm">No remote MCP servers configured yet.</p>
+            <p class="text-muted-foreground mt-3 text-sm">尚未配置远程 MCP 服务。</p>
             <Button variant="outline" onclick={openDialog} class="mt-4 cursor-pointer">
                 <Plus class="h-4 w-4" />
-                Add your first MCP server
+                添加第一个 MCP 服务
             </Button>
         </div>
     {/if}
@@ -207,76 +206,75 @@
         <Dialog.Content
             class="bg-background fixed top-[50%] left-[50%] z-50 max-h-[85vh] w-full max-w-2xl translate-x-[-50%] translate-y-[-50%] overflow-y-auto rounded-lg border p-6 shadow-lg">
             <Dialog.Header>
-                <Dialog.Title>Add remote MCP server</Dialog.Title>
+                <Dialog.Title>添加远程 MCP 服务</Dialog.Title>
                 <Dialog.Description>
-                    Connect to a remote MCP server. Only HTTP or HTTPS URLs are supported.
+                    连接远程 MCP 服务，仅支持 HTTP 或 HTTPS URL。
                 </Dialog.Description>
             </Dialog.Header>
 
             <div class="space-y-5 py-4">
                 <div class="space-y-2">
-                    <Label for="mcp-name">Display name</Label>
+                    <Label for="mcp-name">显示名称</Label>
                     <Input id="mcp-name" bind:value={name} placeholder="Acme MCP" />
                 </div>
                 <div class="space-y-2">
-                    <Label for="mcp-endpoint">Endpoint URL</Label>
+                    <Label for="mcp-endpoint">端点 URL</Label>
                     <Input
                         id="mcp-endpoint"
                         bind:value={endpointUrl}
                         placeholder="https://example.com/mcp" />
                 </div>
                 <div class="space-y-2">
-                    <Label for="mcp-slug">App/source slug</Label>
+                    <Label for="mcp-slug">应用或数据源标识</Label>
                     <Input id="mcp-slug" bind:value={sourceType} placeholder="acme" />
                     <p class="text-muted-foreground text-xs">
-                        Can't be changed later. Use 2-50 lowercase letters, numbers, hyphens, or
-                        underscores. Must start with a letter.
+                        保存后不可修改。使用 2 至 50 个小写字母、数字、连字符或下划线，并以字母开头。
                     </p>
                 </div>
                 <div class="space-y-2">
-                    <Label for="mcp-auth">Authentication</Label>
+                    <Label for="mcp-auth">登录认证</Label>
                     <Select.Root type="single" bind:value={authType}>
                         <Select.Trigger id="mcp-auth" class="w-full cursor-pointer">
                             {authType === AuthType.BEARER_TOKEN
-                                ? 'Shared bearer token'
+                                ? '共享 Bearer 令牌'
                                 : authType === AuthType.OAUTH
-                                  ? 'Per-user OAuth'
-                                  : 'Public / no credentials'}
+                                  ? '按用户进行 OAuth 授权'
+                                  : '公开，无需凭据'}
                         </Select.Trigger>
                         <Select.Content>
                             <Select.Item value="" class="cursor-pointer"
-                                >Public / no credentials</Select.Item>
+                                >公开，无需凭据</Select.Item>
                             <Select.Item value={AuthType.BEARER_TOKEN} class="cursor-pointer"
-                                >Shared bearer token</Select.Item>
+                                >共享 Bearer 令牌</Select.Item>
                             <Select.Item value={AuthType.OAUTH} class="cursor-pointer"
-                                >Per-user OAuth</Select.Item>
+                                >按用户进行 OAuth 授权</Select.Item>
                         </Select.Content>
                     </Select.Root>
                 </div>
                 {#if authType === AuthType.BEARER_TOKEN}
                     <div class="space-y-2">
-                        <Label for="mcp-token">Bearer token</Label>
+                        <Label for="mcp-token">Bearer 令牌</Label>
                         <Input
                             id="mcp-token"
                             type="password"
                             bind:value={bearerToken}
-                            placeholder="Paste token" />
+                            placeholder="粘贴令牌" />
                     </div>
                 {/if}
                 {#if authType === AuthType.OAUTH}
                     <p class="text-muted-foreground rounded-md border p-3 text-sm">
-                        After creation, configure OAuth and authorize admin access on the edit page.
+                        创建后，请在编辑页配置 OAuth 并授权管理员访问。
                     </p>
                 {/if}
                 <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" bind:checked={writeToolsEnabled} />
-                    Expose write-capable tools
+                    启用可写工具
                 </label>
 
                 {#if probe?.ok}
                     <div class="rounded-md border p-3 text-sm">
                         <div class="flex flex-wrap items-center gap-2">
-                            <Badge variant="secondary">Connected</Badge>
+                            <Badge variant="secondary">已连接</Badge>
                             {#if probe.serverName}<span>{probe.serverName}</span>{/if}
                             {#if probe.serverVersion}<span class="text-muted-foreground"
                                     >v{probe.serverVersion}</span
@@ -291,9 +289,9 @@
 
             <Dialog.Footer class="flex gap-2">
                 <Button variant="outline" onclick={testConnection} disabled={isTesting}
-                    >{isTesting ? 'Testing...' : 'Test connection'}</Button>
+                    >{isTesting ? '正在测试…' : '测试连接'}</Button>
                 <Button onclick={create} disabled={!canCreate || isCreating}
-                    >{isCreating ? 'Creating...' : 'Create'}</Button>
+                    >{isCreating ? '正在创建…' : '创建'}</Button>
             </Dialog.Footer>
         </Dialog.Content>
     </Dialog.Portal>

@@ -169,16 +169,16 @@
             })
             if (!response.ok) {
                 const body = await response.json().catch(() => null)
-                toast.error(body?.message || 'Failed to trigger sync')
+                toast.error(body?.message || '启动同步失败')
             } else {
                 toast.success(
-                    `${mode === 'full' ? 'Full sync' : 'Incremental sync'} triggered successfully`,
+                    `${mode === 'full' ? '全量同步' : '增量同步'} 已启动`,
                 )
                 await invalidateAll()
             }
         } catch (error) {
             console.error('Error triggering sync:', error)
-            toast.error('Failed to trigger sync')
+            toast.error('启动同步失败')
         }
     }
 
@@ -205,14 +205,14 @@
         try {
             await copyTextToClipboard(data.oauthRedirectUri)
             redirectUriCopied = true
-            toast.success('Redirect URI copied')
+            toast.success('回调地址已复制')
             if (copyResetTimer) clearTimeout(copyResetTimer)
             copyResetTimer = setTimeout(() => {
                 redirectUriCopied = false
                 copyResetTimer = null
             }, 2000)
         } catch {
-            toast.error('Failed to copy redirect URI')
+            toast.error('复制回调地址失败')
         }
     }
 
@@ -278,16 +278,16 @@
 </script>
 
 <svelte:head>
-    <title>Integrations - Settings</title>
+    <title>数据源集成 - Avatar</title>
 </svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <!-- Page Header -->
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Integrations</h1>
+            <h1 class="text-3xl font-bold tracking-tight">数据源集成</h1>
             <p class="text-muted-foreground mt-2">
-                Manage organization-level data source connections
+                管理组织级数据源连接
             </p>
         </div>
 
@@ -296,21 +296,21 @@
                 <Tabs.List
                     variant="line"
                     class="w-full max-w-md gap-6 p-0"
-                    aria-label="Integration settings">
+                    aria-label="集成设置">
                     <Tabs.Trigger
                         value="sources"
                         class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                        Sources
+                        数据源
                     </Tabs.Trigger>
                     <Tabs.Trigger
                         value="oauth"
                         class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                        OAuth Apps
+                        OAuth 应用
                     </Tabs.Trigger>
                     <Tabs.Trigger
                         value="mcp"
                         class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                        MCP
+                        MCP 服务
                     </Tabs.Trigger>
                 </Tabs.List>
             </div>
@@ -319,10 +319,10 @@
                 <!-- Connected Sources Section -->
                 <div class="space-y-4">
                     <div>
-                        <h2 class="text-xl font-semibold">Organization Integrations</h2>
+                        <h2 class="text-xl font-semibold">组织数据源</h2>
                         <p class="text-muted-foreground text-sm">
-                            Org-level sources connected to Avatar. Sync-enabled sources are indexed;
-                            MCP-only sources expose live agent actions without indexing data.
+                            已连接至 Avatar 的组织级数据源。启用同步后会建立索引，
+                            仅支持 MCP 的数据源可实时调用工具，不建立索引。
                         </p>
                     </div>
 
@@ -361,18 +361,18 @@
                                                     >{source.name}</span>
                                                 <span
                                                     class={`inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ${getStatusColor(source.isActive)}`}>
-                                                    {source.isActive ? 'Enabled' : 'Disabled'}
+                                                    {source.isActive ? '已启用' : '已停用'}
                                                 </span>
                                                 {#if !isSyncDisabled && health === 'unhealthy'}
                                                     <span
                                                         class="inline-flex items-center gap-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-900/20 dark:text-red-400">
                                                         <AlertTriangle class="h-3 w-3" />
-                                                        Unhealthy
+                                                        异常
                                                     </span>
                                                     <Popover.Root>
                                                         <Popover.Trigger
                                                             class="cursor-pointer border-0 bg-transparent p-0 text-xs font-medium text-red-600 underline-offset-2 hover:underline">
-                                                            View error
+                                                            查看错误详情
                                                         </Popover.Trigger>
                                                         <Popover.Content
                                                             align="start"
@@ -381,16 +381,15 @@
                                                                 class="border-0 bg-transparent p-0 text-red-900 dark:text-red-50">
                                                                 <AlertTriangle class="h-4 w-4" />
                                                                 <Alert.Title
-                                                                    >Source unhealthy</Alert.Title>
+                                                                    >数据源异常</Alert.Title>
                                                                 <Alert.Description class="min-w-0">
-                                                                    Scheduled syncs have been paused
-                                                                    after repeated failures.
+                                                                    同步连续失败，定时同步已暂停。
                                                                     {#if sync?.errorMessage}
                                                                         <div
                                                                             class="mt-3 max-w-full min-w-0 space-y-1">
                                                                             <div
                                                                                 class="text-xs font-medium">
-                                                                                Error message
+                                                                                错误详情
                                                                             </div>
                                                                             <code
                                                                                 class="block max-h-48 max-w-full overflow-auto font-mono text-xs break-all whitespace-pre-wrap">
@@ -406,7 +405,7 @@
                                             </div>
                                             {#if isSyncDisabled}
                                                 <div class="text-muted-foreground text-xs">
-                                                    MCP actions only · Source data is not synced
+                                                    仅提供 MCP 操作，数据源内容不参与同步
                                                 </div>
                                             {:else}
                                                 <div
@@ -414,22 +413,22 @@
                                                     {#if sync && normalizeStatus(sync.status) === 'running'}
                                                         {#if sync.documentsScanned && sync.documentsScanned > 0}
                                                             <span
-                                                                >Syncing... {sync.documentsScanned.toLocaleString()}
-                                                                {noun} scanned{#if sync.documentsUpdated && sync.documentsUpdated > 0},
+                                                                >正在同步… {sync.documentsScanned.toLocaleString()}
+                                                                {noun}已扫描{#if sync.documentsUpdated && sync.documentsUpdated > 0},
                                                                     {sync.documentsUpdated.toLocaleString()}
-                                                                    updated{/if}
+                                                                    项已更新{/if}
                                                                 {#if documentCounts[source.id]}
                                                                     ({documentCounts[
                                                                         source.id
-                                                                    ].toLocaleString()} indexed, scanned
-                                                                    includes duplicates across users)
+                                                                    ].toLocaleString()} 项已索引，扫描计数
+                                                                    可能包含跨用户的重复记录）
                                                                 {/if}</span>
                                                         {:else}
-                                                            <span>Syncing...</span>
+                                                            <span>正在同步…</span>
                                                         {/if}
                                                     {:else}
                                                         <span
-                                                            >Last sync: {formatDate(
+                                                            >最近同步： {formatDate(
                                                                 sync?.completedAt ?? null,
                                                                 page.data.user?.configuration,
                                                             )}</span>
@@ -442,7 +441,7 @@
                                                                 >{documentCounts[
                                                                     source.id
                                                                 ].toLocaleString()}
-                                                                {noun} indexed</span>
+                                                                {noun}已索引</span>
                                                         {/if}
                                                     {/if}
                                                 </div>
@@ -458,7 +457,7 @@
                                                     class="cursor-pointer"
                                                     disabled={isSyncRunning}
                                                     onclick={() => handleSync(source.id)}>
-                                                    Sync
+                                                    同步
                                                 </Button>
                                                 <DropdownMenu.Root>
                                                     <DropdownMenu.Trigger>
@@ -469,7 +468,7 @@
                                                                 size="sm"
                                                                 class="cursor-pointer px-2"
                                                                 disabled={isSyncRunning}
-                                                                aria-label="Choose sync mode">
+                                                                aria-label="选择同步方式">
                                                                 <ChevronDown class="h-4 w-4" />
                                                             </Button>
                                                         {/snippet}
@@ -486,10 +485,10 @@
                                                             <Check
                                                                 class="mt-0.5 h-4 w-4 text-green-600" />
                                                             <div class="flex flex-col gap-0.5">
-                                                                <span>Run incremental sync</span>
+                                                                <span>启动增量同步</span>
                                                                 <span
                                                                     class="text-muted-foreground text-xs">
-                                                                    Default / recommended
+                                                                    默认推荐
                                                                 </span>
                                                             </div>
                                                         </DropdownMenu.Item>
@@ -500,10 +499,10 @@
                                                             class="cursor-pointer items-start">
                                                             <div class="h-4 w-4 shrink-0"></div>
                                                             <div class="flex flex-col gap-0.5">
-                                                                <span>Run full sync</span>
+                                                                <span>启动全量同步</span>
                                                                 <span
                                                                     class="text-muted-foreground text-xs">
-                                                                    Re-scan all data
+                                                                    重新扫描全部数据
                                                                 </span>
                                                             </div>
                                                         </DropdownMenu.Item>
@@ -519,7 +518,7 @@
                                                 source.sourceType as SourceType,
                                                 source.id,
                                             )}>
-                                            Settings
+                                            设置
                                         </Button>
                                     </div>
                                 </div>
@@ -528,22 +527,19 @@
                     {:else}
                         <div class="py-12 text-center">
                             <p class="text-muted-foreground text-sm">
-                                No org-level integrations configured yet. Connect an integration
-                                below to get started.
+                                尚未配置组织级数据源。可在下方选择并连接数据源。
                             </p>
                         </div>
                     {/if}
                 </div>
 
-                <!-- Windshift server (personal OAuth source, server-level config) -->
+                <!-- Windshift 服务 (personal OAuth source, server-level config) -->
                 {#if data.windshiftRegistered}
                     <div class="space-y-4">
                         <div>
-                            <h2 class="text-xl font-semibold">Windshift server</h2>
+                            <h2 class="text-xl font-semibold">Windshift 服务</h2>
                             <p class="text-muted-foreground text-sm">
-                                Windshift is a personal OAuth source: users connect it from My
-                                Integrations. Configure the Windshift server URL here — no env vars
-                                required.
+                                用户可在「我的集成」中通过 OAuth 连接 Windshift。此处可直接配置服务 URL。
                             </p>
                         </div>
 
@@ -560,15 +556,13 @@
                                     Windshift
                                 </CardTitle>
                                 <CardDescription>
-                                    Base URL of the Windshift instance Avatar talks to. OAuth client
-                                    registration is automatic (DCR + PKCE); there is no client
-                                    secret to configure.
+                                    填写 Avatar 要连接的 Windshift 实例 Base URL。OAuth 客户端会通过 DCR 和 PKCE 自动注册，无需配置客户端密钥。
                                 </CardDescription>
                             </CardHeader>
                             <CardContent class="flex-1 space-y-2">
                                 {#if data.windshiftConfig.base_url}
                                     <div class="text-sm">
-                                        <span class="text-muted-foreground">Windshift URL:</span>
+                                        <span class="text-muted-foreground">Windshift 地址：</span>
                                         <code
                                             class="bg-muted ml-2 rounded px-1.5 py-0.5 text-xs break-all">
                                             {data.windshiftConfig.base_url}
@@ -577,14 +571,14 @@
                                 {:else if data.windshiftEffectiveBaseUrl}
                                     <div class="text-sm">
                                         <span class="text-muted-foreground"
-                                            >Serving via env fallback:</span>
+                                            >当前使用环境变量配置：</span>
                                         <code
                                             class="bg-muted ml-2 rounded px-1.5 py-0.5 text-xs break-all">
                                             {data.windshiftEffectiveBaseUrl}
                                         </code>
                                     </div>
                                 {:else}
-                                    <Badge variant="outline">Not configured</Badge>
+                                    <Badge variant="outline">未配置</Badge>
                                 {/if}
                             </CardContent>
                             <CardFooter>
@@ -593,19 +587,19 @@
                                     variant={data.windshiftConfig.base_url ? 'outline' : 'default'}
                                     class="cursor-pointer"
                                     onclick={() => (activeSetup = 'windshift')}>
-                                    {data.windshiftConfig.base_url ? 'Edit' : 'Configure'}
+                                    {data.windshiftConfig.base_url ? '编辑' : '配置'}
                                 </Button>
                             </CardFooter>
                         </Card>
                     </div>
                 {/if}
 
-                <!-- Available Integrations Section -->
+                <!-- 可用集成 Section -->
                 <div class="space-y-4">
                     <div>
-                        <h2 class="text-xl font-semibold">Available Integrations</h2>
+                        <h2 class="text-xl font-semibold">可用集成</h2>
                         <p class="text-muted-foreground text-sm">
-                            Connect apps at the organization level to sync shared data with Avatar
+                            连接组织级应用，将共享数据同步至 Avatar
                         </p>
                     </div>
 
@@ -648,9 +642,13 @@
                                                 <Cloud class="h-6 w-6 text-slate-700" />
                                             </div>
                                         {/if}
-                                        <span>{integration.name}</span>
+                                        <span>{integration.id === 'filesystem' ? '文件系统知识源' : integration.id === 'web' ? '网站知识源' : integration.name}</span>
                                     </CardTitle>
-                                    <CardDescription>{integration.description}</CardDescription>
+                                    <CardDescription>
+                                        {integration.id === 'filesystem' ? '为本地目录中的文件建立搜索索引。'
+                                            : integration.id === 'web' ? '抓取公开网页和文档并建立搜索索引。'
+                                            : integration.description}
+                                    </CardDescription>
                                 </CardHeader>
                                 <CardContent class="flex-1" />
                                 <CardFooter class="flex gap-2">
@@ -658,7 +656,7 @@
                                         size="sm"
                                         class="cursor-pointer"
                                         onclick={() => handleConnect(integration.id)}>
-                                        Connect
+                                        连接
                                     </Button>
                                 </CardFooter>
                             </Card>
@@ -669,11 +667,9 @@
 
             <Tabs.Content value="oauth" class="space-y-6">
                 <div>
-                    <h2 class="text-xl font-semibold">OAuth app clients</h2>
+                    <h2 class="text-xl font-semibold">OAuth 应用客户端</h2>
                     <p class="text-muted-foreground text-sm">
-                        Configure OAuth clients for your connected apps. These clients are used when
-                        users set up their own connections, or when users invoke API calls to
-                        connected apps.
+                        为已连接的应用配置 OAuth 客户端，供用户建立个人连接或调用应用 API。
                     </p>
                 </div>
 
@@ -682,9 +678,9 @@
                         <div class="overflow-hidden rounded-lg border">
                             <div
                                 class="bg-muted/50 text-muted-foreground grid grid-cols-[1.4fr_0.8fr_1fr_0.8fr] gap-4 px-4 py-3 text-sm font-medium">
-                                <div>Provider</div>
-                                <div>Status</div>
-                                <div>Last updated</div>
+                                <div>服务商</div>
+                                <div>状态</div>
+                                <div>最近更新</div>
                                 <div class="text-right"></div>
                             </div>
                             {#each data.oauthProviders as provider (provider.provider)}
@@ -706,9 +702,9 @@
                                     </div>
                                     <div>
                                         {#if provider.configured}
-                                            <Badge variant="secondary">Configured</Badge>
+                                            <Badge variant="secondary">已配置</Badge>
                                         {:else}
-                                            <Badge variant="outline">Not configured</Badge>
+                                            <Badge variant="outline">未配置</Badge>
                                         {/if}
                                     </div>
                                     <div class="text-muted-foreground">
@@ -723,17 +719,16 @@
                                             variant={provider.configured ? 'outline' : 'default'}
                                             class="cursor-pointer"
                                             onclick={() => (activeOAuthProvider = provider)}>
-                                            {provider.configured ? 'Edit' : 'Add client'}
+                                            {provider.configured ? '编辑' : '添加客户端'}
                                         </Button>
                                     </div>
                                 </div>
                             {/each}
                         </div>
                         <div class="space-y-2">
-                            <div class="text-sm font-medium">Shared redirect URI</div>
+                            <div class="text-sm font-medium">共用回调地址</div>
                             <p class="text-muted-foreground text-sm">
-                                Use this callback URL when creating OAuth clients for your
-                                providers.
+                                创建 OAuth 客户端时，请将此地址配置为回调 URL。
                             </p>
                             <div class="flex gap-2">
                                 <code
@@ -746,10 +741,10 @@
                                     onclick={copyRedirectUri}>
                                     {#if redirectUriCopied}
                                         <Check class="h-4 w-4 text-green-600" />
-                                        Copied
+                                        已复制
                                     {:else}
                                         <Copy class="h-4 w-4" />
-                                        Copy
+                                        复制
                                     {/if}
                                 </Button>
                             </div>
@@ -757,7 +752,7 @@
                     {:else}
                         <div class="py-12 text-center">
                             <p class="text-muted-foreground text-sm">
-                                No OAuth-capable connector manifests are currently registered.
+                                当前没有已注册且支持 OAuth 的连接器。
                             </p>
                         </div>
                     {/if}

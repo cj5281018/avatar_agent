@@ -74,37 +74,37 @@
     const providerMeta: Record<ProviderType, ProviderMeta> = {
         anthropic: {
             label: 'Anthropic Claude',
-            description: 'Claude models via the Anthropic API',
+            description: '通过 Anthropic API 使用 Claude 模型',
             icon: anthropicIcon,
         },
         openai: {
             label: 'OpenAI',
-            description: 'GPT and o-series models via the OpenAI API',
+            description: '通过 OpenAI API 使用 GPT 和 o 系列模型',
             icon: openaiIcon,
         },
         bedrock: {
             label: 'AWS Bedrock',
-            description: 'Access models through AWS Bedrock with IAM auth',
+            description: '通过 IAM 授权访问 AWS Bedrock 模型',
             icon: awsIcon,
         },
         openai_compatible: {
-            label: 'OpenAI Compatible',
-            description: 'Use Ollama, vLLM, or another OpenAI-compatible API.',
+            label: '兼容 OpenAI',
+            description: '使用 Ollama、vLLM 或其他兼容 OpenAI 的 API。',
             icon: null,
         },
         gemini: {
             label: 'Google Gemini',
-            description: 'Gemini models via the Google AI API',
+            description: '通过 Google AI API 使用 Gemini 模型',
             icon: geminiIcon,
         },
         azure_foundry: {
             label: 'Azure AI Foundry',
-            description: 'OpenAI and Claude models via Azure AI Foundry',
+            description: '通过 Azure AI Foundry 使用 OpenAI 和 Claude 模型',
             icon: azureIcon,
         },
         vertex_ai: {
             label: 'Google Cloud Vertex AI',
-            description: 'Claude and Gemini models via Google Cloud Vertex AI',
+            description: '通过 Google Cloud Vertex AI 使用 Claude 和 Gemini 模型',
             icon: googleIcon,
         },
     }
@@ -120,17 +120,17 @@
     ]
     const multiInstanceTypes: ProviderType[] = ['openai_compatible']
     const visionModeOptions = [
-        { value: 'auto', label: 'Auto-detect' },
-        { value: 'on', label: 'Always allow image input' },
-        { value: 'off', label: 'Never allow image input' },
+        { value: 'auto', label: '自动检测' },
+        { value: 'on', label: '始终允许图片输入' },
+        { value: 'off', label: '禁止图片输入' },
     ]
     const roleOptions: { value: ModelRole; label: string; hint: string }[] = [
-        { value: 'default', label: 'Default', hint: 'Chat and agent responses' },
-        { value: 'secondary', label: 'Secondary', hint: 'Quick, lightweight tasks' },
+        { value: 'default', label: '默认模型', hint: '用于对话和智能体回复' },
+        { value: 'secondary', label: '轻量模型', hint: '适用于快速、轻量的任务' },
         {
             value: 'unassigned',
-            label: 'Unassigned',
-            hint: 'Available when choosing a model in chat',
+            label: '未分配',
+            hint: '可在对话中手动选择此模型',
         },
     ]
 
@@ -347,18 +347,20 @@
     const showProjectId = (type: ProviderType) => type === 'vertex_ai'
 </script>
 
+<svelte:head><title>对话模型 - Avatar</title></svelte:head>
+
 <div class="bg-background min-h-full p-5 pb-24 sm:p-8 sm:pb-24">
     <div class="mx-auto max-w-[1160px] space-y-8">
         <header class="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <div>
-                <h1 class="text-3xl font-semibold tracking-tight">LLM Providers</h1>
+                <h1 class="text-3xl font-semibold tracking-tight">对话模型</h1>
                 <p class="text-muted-foreground mt-2 text-base">
-                    Manage the providers and models Avatar can use.
+                    管理 Avatar 可使用的模型及服务商。
                 </p>
             </div>
             <Button onclick={openProviderPicker} class="cursor-pointer gap-2 sm:mt-1">
                 <Plus class="h-4 w-4" />
-                Connect provider
+                连接服务商
             </Button>
         </header>
 
@@ -395,7 +397,7 @@
                                 <span
                                     class="text-muted-foreground hidden items-center gap-1.5 text-xs sm:inline-flex">
                                     <span class="h-1.5 w-1.5 rounded-full bg-green-600"></span>
-                                    Connected
+                                    已连接
                                 </span>
                                 <DropdownMenu.Root>
                                     <DropdownMenu.Trigger>
@@ -405,7 +407,7 @@
                                                 variant="ghost"
                                                 size="icon"
                                                 class="text-muted-foreground hover:text-foreground h-9 w-9 cursor-pointer"
-                                                aria-label={`Actions for ${provider.name}`}>
+                                                aria-label={`${provider.name} 的操作`}>
                                                 <MoreHorizontal class="h-5 w-5" />
                                             </Button>
                                         {/snippet}
@@ -415,18 +417,18 @@
                                             class="cursor-pointer"
                                             onclick={() => openEditDialog(provider)}>
                                             <Pencil class="mr-2 h-4 w-4" />
-                                            Edit connection
+                                            编辑连接
                                         </DropdownMenu.Item>
                                         <DropdownMenu.Item
                                             class="text-destructive hover:text-destructive focus:text-destructive cursor-pointer"
                                             onclick={() =>
                                                 requestConfirm(
-                                                    'Remove provider',
-                                                    `Are you sure you want to remove "${provider.name}" and all its models? This action cannot be undone.`,
+                                                    '移除服务商',
+                                                    `确定移除「${provider.name}」及其全部模型？此操作无法撤销。`,
                                                     providerDeleteForms[provider.id],
                                                 )}>
                                             <Trash2 class="mr-2 h-4 w-4" />
-                                            Remove provider
+                                            移除服务商
                                         </DropdownMenu.Item>
                                     </DropdownMenu.Content>
                                 </DropdownMenu.Root>
@@ -461,7 +463,7 @@
                                 </div>
                             {:else}
                                 <p class="text-muted-foreground px-5 py-6 text-sm">
-                                    No models configured yet.
+                                    尚未配置模型。
                                 </p>
                             {/if}
                             <div class="p-2">
@@ -471,7 +473,7 @@
                                     class="cursor-pointer gap-2"
                                     onclick={() => openAddModelDialog(provider.id)}>
                                     <Plus class="h-4 w-4" />
-                                    Add model
+                                    添加模型
                                 </Button>
                             </div>
                         </div>
@@ -485,14 +487,14 @@
                                 confirmDialogOpen = false
                                 if (result.type === 'success')
                                     toast.success(
-                                        actionMessage(result.data, 'message', 'Provider deleted'),
+                                        actionMessage(result.data, 'message', '服务商已删除'),
                                     )
                                 else if (result.type === 'failure')
                                     toast.error(
                                         actionMessage(
                                             result.data,
                                             'error',
-                                            'Could not remove provider',
+                                            '无法移除服务商',
                                         ),
                                     )
                             }}
@@ -505,12 +507,12 @@
         {:else}
             <div
                 class="border-muted-foreground/20 bg-card rounded-2xl border border-dashed px-6 py-12 text-center">
-                <h2 class="text-lg font-semibold">No providers connected</h2>
+                <h2 class="text-lg font-semibold">尚未连接服务商</h2>
                 <p class="text-muted-foreground mt-2 text-sm">
-                    Connect a provider to start using AI features.
+                    连接服务商后即可使用 AI 功能。
                 </p>
                 <Button onclick={openProviderPicker} class="mt-5 cursor-pointer gap-2">
-                    <Plus class="h-4 w-4" /> Connect provider
+                    <Plus class="h-4 w-4" /> 连接服务商
                 </Button>
             </div>
         {/if}
@@ -521,8 +523,8 @@
 <Dialog.Root bind:open={providerPickerOpen}>
     <Dialog.Content class="sm:max-w-xl">
         <Dialog.Header>
-            <Dialog.Title>Connect a provider</Dialog.Title>
-            <Dialog.Description>Choose a provider to configure.</Dialog.Description>
+            <Dialog.Title>连接服务商</Dialog.Title>
+            <Dialog.Description>选择要配置的服务商。</Dialog.Description>
         </Dialog.Header>
         <div class="grid auto-rows-fr gap-3 sm:grid-cols-2">
             {#each unconfiguredTypes as type (type)}
@@ -544,7 +546,7 @@
                 </button>
             {:else}
                 <p class="text-muted-foreground col-span-full py-4 text-sm">
-                    All built-in providers are already connected.
+                    所有内置服务商均已连接。
                 </p>
             {/each}
         </div>
@@ -556,11 +558,11 @@
     <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <Dialog.Header>
             <Dialog.Title
-                >{editMode ? 'Edit' : 'Connect'}
+                >{editMode ? '编辑' : '连接'}
                 {providerMeta[formState.providerType].label}</Dialog.Title>
             <Dialog.Description>
                 {editMode
-                    ? 'Update the connection configuration'
+                    ? '更新连接配置'
                     : providerMeta[formState.providerType].description}
             </Dialog.Description>
         </Dialog.Header>
@@ -580,23 +582,23 @@
                             actionMessage(
                                 result.data,
                                 'message',
-                                'Operation completed successfully',
+                                '操作成功',
                             ),
                         )
                     } else if (result.type === 'failure')
-                        setConnectionError(result.data, 'Connection failed')
-                    else setConnectionError(null, 'Connection failed')
+                        setConnectionError(result.data, '连接失败')
+                    else setConnectionError(null, '连接失败')
                 }
             }}
             class="space-y-4">
             {#if editMode}<input type="hidden" name="id" value={formState.id} />{/if}
             <input type="hidden" name="providerType" value={formState.providerType} />
             <div class="space-y-2">
-                <Label for="provider-name">Display Name *</Label><Input
+                <Label for="provider-name">显示名称 *</Label><Input
                     id="provider-name"
                     name="name"
                     bind:value={formState.name}
-                    placeholder="e.g., Production Claude"
+                    placeholder="例如：生产环境 Claude"
                     required />
             </div>
             {#if showApiKey(formState.providerType)}
@@ -614,7 +616,7 @@
                         bind:value={formState.apiKey}
                         oninput={resetTestResult}
                         placeholder={editingHasApiKey && editMode
-                            ? 'Leave empty to keep current key'
+                            ? '留空以保留现有密钥'
                             : formState.providerType === 'anthropic'
                               ? 'sk-ant-...'
                               : 'sk-...'}
@@ -624,7 +626,7 @@
             {#if showApiUrl(formState.providerType)}
                 <div class="space-y-2">
                     <Label for="provider-api-url"
-                        >{formState.providerType === 'azure_foundry' ? 'Endpoint URL' : 'Base URL'} *</Label>
+                        >{formState.providerType === 'azure_foundry' ? '端点 URL' : 'Base URL'} *</Label>
                     <Input
                         id="provider-api-url"
                         name="apiUrl"
@@ -636,7 +638,7 @@
                         required />
                     {#if formState.providerType === 'openai_compatible'}<p
                             class="text-muted-foreground text-xs">
-                            Running the bundled local-inference stack? Use <code
+                            如使用内置的本地推理服务，请填写 <code
                                 class="bg-muted rounded px-1 py-0.5 font-mono text-xs"
                                 >http://llama-cpp:8000</code
                             >.
@@ -646,19 +648,18 @@
             {#if formState.providerType === 'azure_foundry'}
                 <Alert.Root
                     ><Info class="h-4 w-4" /><Alert.Description
-                        >Authentication uses Azure Managed Identity. Ensure the VM or container has
-                        a managed identity with the Cognitive Services User role assigned.</Alert.Description
+                        >使用 Azure 托管身份进行认证。请为虚拟机或容器的托管身份授予 Cognitive Services User 角色。</Alert.Description
                     ></Alert.Root>
             {/if}
             {#if formState.providerType === 'openai_compatible' || formState.providerType === 'azure_foundry'}
                 <div class="space-y-2">
-                    <Label>Image input</Label>
+                    <Label>图片输入</Label>
                     <input type="hidden" name="visionMode" value={formState.visionMode} />
                     <Select.Root type="single" bind:value={formState.visionMode}>
                         <Select.Trigger class="w-full cursor-pointer"
                             >{visionModeOptions.find(
                                 (option) => option.value === formState.visionMode,
-                            )?.label ?? 'Auto-detect'}</Select.Trigger>
+                            )?.label ?? '自动检测'}</Select.Trigger>
                         <Select.Content
                             >{#each visionModeOptions as option (option.value)}<Select.Item
                                     value={option.value}
@@ -666,7 +667,7 @@
                                 >{/each}</Select.Content>
                     </Select.Root>
                     <p class="text-muted-foreground text-xs">
-                        This setting applies to every model on this connection.
+                        此设置适用于该连接下的所有模型。
                     </p>
                 </div>
             {/if}
@@ -674,8 +675,8 @@
                 <div class="space-y-2">
                     <Label for="provider-region"
                         >{formState.providerType === 'vertex_ai'
-                            ? 'GCP Region'
-                            : 'AWS Region'}{formState.providerType === 'vertex_ai'
+                            ? 'GCP 区域'
+                            : 'AWS 区域'}{formState.providerType === 'vertex_ai'
                             ? ' *'
                             : ''}</Label
                     ><Input
@@ -691,7 +692,7 @@
             {/if}
             {#if showProjectId(formState.providerType)}
                 <div class="space-y-2">
-                    <Label for="provider-project">GCP Project ID *</Label><Input
+                    <Label for="provider-project">GCP 项目 ID *</Label><Input
                         id="provider-project"
                         name="projectId"
                         bind:value={formState.projectId}
@@ -702,14 +703,12 @@
             {/if}
             {#if formState.providerType === 'vertex_ai'}<Alert.Root
                     ><Info class="h-4 w-4" /><Alert.Description
-                        >Authentication uses Application Default Credentials (ADC). Ensure the
-                        service account has Vertex AI permissions.</Alert.Description
+                        >使用应用默认凭据（ADC）认证。请确认服务账号具备 Vertex AI 权限。</Alert.Description
                     ></Alert.Root
                 >{/if}
             {#if formState.providerType === 'bedrock'}<Alert.Root
                     ><Info class="h-4 w-4" /><Alert.Description
-                        >Ensure your application has appropriate IAM permissions to invoke Bedrock
-                        models.</Alert.Description
+                        >请确认应用具备调用 Bedrock 模型所需的 IAM 权限。</Alert.Description
                     ></Alert.Root
                 >{/if}
             {#if testResult}
@@ -743,15 +742,15 @@
                 variant="outline"
                 type="button"
                 class="cursor-pointer"
-                onclick={() => (dialogOpen = false)}>Cancel</Button>
+                onclick={() => (dialogOpen = false)}>取消</Button>
             <Button
                 type="submit"
                 form="llm-provider-form"
                 disabled={isSubmitting}
                 class="cursor-pointer"
                 >{#if isSubmitting}<Loader2 class="mr-2 h-4 w-4 animate-spin" />{editMode
-                        ? 'Updating...'
-                        : 'Connecting...'}{:else}{editMode ? 'Update' : 'Connect'}{/if}</Button>
+                        ? '正在更新…'
+                        : '正在连接…'}{:else}{editMode ? '更新' : '连接'}{/if}</Button>
         </Dialog.Footer>
     </Dialog.Content>
 </Dialog.Root>
@@ -792,18 +791,18 @@
                             await update()
                             modelDetailOpen = false
                             toast.success(
-                                actionMessage(result.data, 'message', 'Model role updated'),
+                                actionMessage(result.data, 'message', '模型用途已更新'),
                             )
                         } else if (result.type === 'failure')
                             toast.error(
-                                actionMessage(result.data, 'error', 'Could not update model role'),
+                                actionMessage(result.data, 'error', '无法更新模型用途'),
                             )
                     }
                 }}>
                 <input type="hidden" name="id" value={selectedModel.id} />
                 <input type="hidden" name="role" value={selectedModelRole} />
                 <div class="px-6 py-6">
-                    <h3 class="mb-3 text-sm font-semibold">Model role</h3>
+                    <h3 class="mb-3 text-sm font-semibold">模型用途</h3>
                     <RadioGroup.Root bind:value={selectedModelRole} class="gap-0">
                         <div class="rounded-xl border">
                             {#each roleOptions as option, index (option.value)}
@@ -824,17 +823,17 @@
                     </RadioGroup.Root>
                     <div
                         class="text-muted-foreground mt-6 flex items-center justify-between text-sm">
-                        <span>Image input</span>
+                        <span>图片输入</span>
                         {#if data.visionByModelId?.[selectedModel.id]}
                             <span
                                 class="inline-flex items-center gap-2 text-green-700 dark:text-green-400">
                                 <Check class="h-4 w-4" />
-                                Supported
+                                支持
                             </span>
                         {:else}
                             <span class="inline-flex items-center gap-2">
                                 <X class="h-4 w-4" />
-                                Not supported
+                                不支持
                             </span>
                         {/if}
                     </div>
@@ -851,11 +850,11 @@
                             if (result.type === 'success') {
                                 modelDetailOpen = false
                                 toast.success(
-                                    actionMessage(result.data, 'message', 'Model deleted'),
+                                    actionMessage(result.data, 'message', '模型已删除'),
                                 )
                             } else if (result.type === 'failure')
                                 toast.error(
-                                    actionMessage(result.data, 'error', 'Could not remove model'),
+                                    actionMessage(result.data, 'error', '无法移除模型'),
                                 )
                         }}>
                     <input type="hidden" name="id" value={selectedModel.id} />
@@ -865,26 +864,26 @@
                         class="text-destructive hover:text-destructive -ml-4 cursor-pointer"
                         onclick={(event) =>
                             requestConfirm(
-                                'Remove model',
-                                `Are you sure you want to remove "${selectedModel?.displayName}"? Existing chats using this model will fall back to the default.`,
+                                '移除模型',
+                                `确定移除「${selectedModel?.displayName}」？使用此模型的会话将改用默认模型。`,
                                 (event.currentTarget as HTMLElement).closest(
                                     'form',
                                 ) as HTMLFormElement,
-                            )}>Remove model</Button>
+                            )}>移除模型</Button>
                 </form>
                 <div class="flex gap-3">
                     <Button
                         type="button"
                         variant="ghost"
                         class="cursor-pointer"
-                        onclick={() => (modelDetailOpen = false)}>Cancel</Button>
+                        onclick={() => (modelDetailOpen = false)}>取消</Button>
                     <Button
                         type="submit"
                         form="model-role-form"
                         disabled={isRoleSubmitting}
                         class="cursor-pointer"
                         >{#if isRoleSubmitting}<Loader2
-                                class="mr-2 h-4 w-4 animate-spin" />Saving...{:else}Save changes{/if}</Button>
+                                class="mr-2 h-4 w-4 animate-spin" />正在保存… {:else}保存更改{/if}</Button>
                 </div>
             </div>
         {/if}
@@ -895,8 +894,8 @@
 <Dialog.Root bind:open={modelDialogOpen}>
     <Dialog.Content class="sm:max-w-md">
         <Dialog.Header
-            ><Dialog.Title>Add model</Dialog.Title><Dialog.Description
-                >Add a model to this provider.</Dialog.Description
+            ><Dialog.Title>添加模型</Dialog.Title><Dialog.Description
+                >为此服务商添加模型。</Dialog.Description
             ></Dialog.Header>
         <form
             method="POST"
@@ -909,10 +908,10 @@
                     if (result.type === 'success') {
                         modelDialogOpen = false
                         toast.success(
-                            actionMessage(result.data, 'message', 'Model added successfully'),
+                            actionMessage(result.data, 'message', '模型已添加'),
                         )
                     } else if (result.type === 'failure')
-                        toast.error(actionMessage(result.data, 'error', 'Something went wrong'))
+                        toast.error(actionMessage(result.data, 'error', '操作失败，请重试'))
                 }
             }}
             class="space-y-4">
@@ -925,18 +924,18 @@
                         class="dark:bg-input/30 flex w-full cursor-pointer items-center justify-between gap-2 rounded-md border bg-transparent px-3 py-2 text-left text-sm">
                         {#if modelFormState.modelId}<span class="truncate font-mono text-sm"
                                 >{modelFormState.modelId}</span
-                            >{:else}<span class="text-muted-foreground">Select a model…</span
+                            >{:else}<span class="text-muted-foreground">选择模型…</span
                             >{/if}<ChevronsUpDown class="h-4 w-4 shrink-0 opacity-50" />
                     </Popover.Trigger>
                     <Popover.Content class="w-[var(--bits-popover-anchor-width)] p-0" align="start">
                         <Command.Root shouldFilter={false}
                             ><Command.Input
-                                placeholder="Search or enter a model ID…"
+                                placeholder="搜索或输入模型 ID…"
                                 bind:value={modelSearch} /><Command.List
                                 ><Command.Empty
                                     >{modelsLoading
-                                        ? 'Loading model list…'
-                                        : 'No models found.'}</Command.Empty
+                                        ? '正在读取模型…'
+                                        : '未找到模型。'}</Command.Empty
                                 ><Command.Group
                                     >{#each filteredModels as option (option.modelId)}<Command.Item
                                             value={`${option.displayName} ${option.modelId}`}
@@ -958,25 +957,25 @@
                                         onclick={() => {
                                             modelFormState.modelId = modelSearch.trim()
                                             modelPickerOpen = false
-                                        }}>Use custom model ID</Button>
+                                        }}>使用自定义模型 ID</Button>
                                 </div>{/if}</Command.Root>
                     </Popover.Content>
                 </Popover.Root>
                 <p class="text-muted-foreground text-xs">
-                    Search available models or enter any model ID to add it manually.
+                    搜索可用模型，或输入模型 ID 手动添加。
                 </p>
                 <input type="hidden" name="modelId" value={modelFormState.modelId} />
             </div>
             <div class="space-y-2">
-                <Label for="model-display-name">Display Name *</Label><Input
+                <Label for="model-display-name">显示名称 *</Label><Input
                     id="model-display-name"
                     name="displayName"
                     bind:value={modelFormState.displayName}
-                    placeholder="e.g., Claude Sonnet 4.5"
+                    placeholder="例如：Claude Sonnet 4.5"
                     required />
             </div>
             <div class="space-y-2">
-                <Label for="model-role">Role</Label><input
+                <Label for="model-role">角色</Label><input
                     type="hidden"
                     name="role"
                     value={modelFormState.role} /><Select.Root
@@ -996,13 +995,13 @@
                     variant="outline"
                     type="button"
                     class="cursor-pointer"
-                    onclick={() => (modelDialogOpen = false)}>Cancel</Button
+                    onclick={() => (modelDialogOpen = false)}>取消</Button
                 ><Button
                     type="submit"
                     disabled={isModelSubmitting || !modelFormState.modelId.trim()}
                     class="cursor-pointer"
                     >{#if isModelSubmitting}<Loader2
-                            class="mr-2 h-4 w-4 animate-spin" />Adding...{:else}Add model{/if}</Button
+                            class="mr-2 h-4 w-4 animate-spin" />Adding... {:else}添加模型{/if}</Button
                 ></Dialog.Footer>
         </form>
     </Dialog.Content>
@@ -1015,10 +1014,10 @@
                 >{confirmDescription}</AlertDialog.Description
             ></AlertDialog.Header>
         <AlertDialog.Footer
-            ><AlertDialog.Cancel class="cursor-pointer">Cancel</AlertDialog.Cancel
+            ><AlertDialog.Cancel class="cursor-pointer">取消</AlertDialog.Cancel
             ><AlertDialog.Action
                 class="bg-destructive text-destructive-foreground hover:bg-destructive/90 cursor-pointer"
-                onclick={() => confirmFormRef?.requestSubmit()}>Remove</AlertDialog.Action
+                onclick={() => confirmFormRef?.requestSubmit()}>移除</AlertDialog.Action
             ></AlertDialog.Footer>
     </AlertDialog.Content>
 </AlertDialog.Root>

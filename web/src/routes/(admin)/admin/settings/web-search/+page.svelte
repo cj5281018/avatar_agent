@@ -52,26 +52,26 @@
 
     const searchProviderMeta: Record<WebSearchProviderType, ProviderMeta> = {
         exa: {
-            description: 'AI-optimized semantic web search with strong source discovery.',
+            description: '提供适合 AI 使用的语义网页搜索与来源发现。',
             icon: exaIcon,
         },
         serper: {
-            description: 'Fast, cost-effective Google search results through Serper.dev.',
+            description: '通过 Serper.dev 快速获取 Google 搜索结果，调用成本较低。',
             icon: serperIcon,
         },
         brave: {
-            description: 'Independent web index with broad coverage through Brave Search API.',
+            description: '通过 Brave Search API 搜索覆盖广泛的独立网页索引。',
             icon: braveIcon,
         },
     }
 
     const fetchProviderMeta: Record<WebFetchProviderType, ProviderMeta> = {
         exa: {
-            description: 'Fetch page contents through Exa for teams already using Exa.',
+            description: '适合已使用 Exa 的团队，通过 Exa 获取网页内容。',
             icon: exaIcon,
         },
         firecrawl: {
-            description: 'High-quality page scraping with robust markdown extraction.',
+            description: '抓取网页内容并提取 Markdown。',
             icon: firecrawlIcon,
         },
     }
@@ -85,9 +85,9 @@
         return async ({ result, update }: { result: any; update: () => Promise<void> }) => {
             await update()
             if (result.type === 'success') {
-                toast.success(result.data?.message || 'Operation completed successfully')
+                toast.success(result.data?.message || '操作成功')
             } else if (result.type === 'failure') {
-                toast.error(result.data?.error || 'Something went wrong')
+                toast.error(result.data?.error || '操作失败，请重试')
             }
         }
     }
@@ -99,9 +99,9 @@
             isSubmitting = false
             if (result.type === 'success') {
                 dialogOpen = false
-                toast.success(result.data?.message || 'Operation completed successfully')
+                toast.success(result.data?.message || '操作成功')
             } else if (result.type === 'failure') {
-                toast.error(result.data?.error || 'Something went wrong')
+                toast.error(result.data?.error || '操作失败，请重试')
             }
         }
     }
@@ -172,17 +172,19 @@
     }
 </script>
 
+<svelte:head><title>联网搜索 - Avatar</title></svelte:head>
+
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Web Providers</h1>
+            <h1 class="text-3xl font-bold tracking-tight">联网搜索</h1>
             <p class="text-muted-foreground mt-2">
-                Configure public web search, page fetch providers, and URL access controls for agent tools.
+                配置智能体使用的网页搜索、网页读取服务及 URL 访问规则。
             </p>
         </div>
 
         <section class="space-y-4">
-            <h2 class="text-xl font-semibold">Search Providers</h2>
+            <h2 class="text-xl font-semibold">搜索服务商</h2>
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {#each WEB_SEARCH_PROVIDER_TYPES as type}
                     {@const provider = searchProviderByType[type]}
@@ -209,9 +211,9 @@
                                                 <span
                                                     class="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-green-500"
                                                 ></span>
-                                                Connected
+                                                已连接
                                             </Badge>
-                                            {#if provider.isCurrent}<Badge>Current</Badge>{/if}
+                                            {#if provider.isCurrent}<Badge>当前使用</Badge>{/if}
                                         {/if}
                                     </div>
                                 </div>
@@ -233,7 +235,7 @@
                                     variant="outline"
                                     class="cursor-pointer"
                                     onclick={() => openEditDialog('search', provider)}>
-                                    Edit
+                                    编辑
                                 </Button>
                                 {#if !provider.isCurrent}
                                     <form
@@ -242,7 +244,7 @@
                                         use:enhance={enhanceWithToast}>
                                         <input type="hidden" name="id" value={provider.id} />
                                         <Button type="submit" size="sm" class="cursor-pointer">
-                                            Set current
+                                            设为当前服务商
                                         </Button>
                                     </form>
                                 {/if}
@@ -256,7 +258,7 @@
                                         variant="ghost"
                                         size="sm"
                                         class="hover:text-destructive cursor-pointer">
-                                        Remove
+                                        移除
                                     </Button>
                                 </form>
                             {:else}
@@ -264,7 +266,7 @@
                                     size="sm"
                                     class="cursor-pointer"
                                     onclick={() => openSetupDialog('search', type)}>
-                                    Connect
+                                    连接
                                 </Button>
                             {/if}
                         </CardFooter>
@@ -274,7 +276,7 @@
         </section>
 
         <section class="space-y-4">
-            <h2 class="text-xl font-semibold">Fetch Providers</h2>
+            <h2 class="text-xl font-semibold">网页读取服务商</h2>
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {#each WEB_FETCH_PROVIDER_TYPES as type}
                     {@const provider = fetchProviderByType[type]}
@@ -301,9 +303,9 @@
                                                 <span
                                                     class="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-green-500"
                                                 ></span>
-                                                Connected
+                                                已连接
                                             </Badge>
-                                            {#if provider.isCurrent}<Badge>Current</Badge>{/if}
+                                            {#if provider.isCurrent}<Badge>当前使用</Badge>{/if}
                                         {/if}
                                     </div>
                                 </div>
@@ -325,7 +327,7 @@
                                     variant="outline"
                                     class="cursor-pointer"
                                     onclick={() => openEditDialog('fetch', provider)}>
-                                    Edit
+                                    编辑
                                 </Button>
                                 {#if !provider.isCurrent}
                                     <form
@@ -334,7 +336,7 @@
                                         use:enhance={enhanceWithToast}>
                                         <input type="hidden" name="id" value={provider.id} />
                                         <Button type="submit" size="sm" class="cursor-pointer">
-                                            Set current
+                                            设为当前服务商
                                         </Button>
                                     </form>
                                 {/if}
@@ -348,7 +350,7 @@
                                         variant="ghost"
                                         size="sm"
                                         class="hover:text-destructive cursor-pointer">
-                                        Remove
+                                        移除
                                     </Button>
                                 </form>
                             {:else}
@@ -356,7 +358,7 @@
                                     size="sm"
                                     class="cursor-pointer"
                                     onclick={() => openSetupDialog('fetch', type)}>
-                                    Connect
+                                    连接
                                 </Button>
                             {/if}
                         </CardFooter>
@@ -369,12 +371,12 @@
             <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
                 <Dialog.Header>
                     <Dialog.Title>
-                        {editMode ? 'Edit' : 'Connect'}
+                        {editMode ? '编辑' : '连接'}
                         {providerLabel(formState.kind, formState.providerType)}
                     </Dialog.Title>
                     <Dialog.Description>
                         {editMode
-                            ? `Update the ${formState.kind === 'search' ? 'search' : 'fetch'} provider configuration`
+                            ? `更新${formState.kind === 'search' ? '搜索' : '网页读取'}服务配置`
                             : providerDescription(formState.kind, formState.providerType)}
                     </Dialog.Description>
                 </Dialog.Header>
@@ -393,18 +395,18 @@
                             type="password"
                             bind:value={formState.apiKey}
                             placeholder={formState.hasApiKey && editMode
-                                ? 'Leave empty to keep current key'
-                                : 'Enter API key'}
+                                ? '留空以保留现有密钥'
+                                : '输入 API Key'}
                             required={!editMode} />
                     </div>
 
                     <div class="space-y-2">
-                        <Label for="baseUrl">Base URL (optional)</Label>
+                        <Label for="baseUrl">Base URL（选填）</Label>
                         <Input
                             id="baseUrl"
                             name="baseUrl"
                             bind:value={formState.baseUrl}
-                            placeholder="Provider default" />
+                            placeholder="服务商默认配置" />
                     </div>
 
                     <Dialog.Footer>
@@ -413,14 +415,14 @@
                             type="button"
                             class="cursor-pointer"
                             onclick={() => (dialogOpen = false)}>
-                            Cancel
+                            取消
                         </Button>
                         <Button type="submit" disabled={isSubmitting} class="cursor-pointer">
                             {#if isSubmitting}
                                 <Loader2 class="mr-2 h-4 w-4 animate-spin" />
-                                Saving...
+                                正在保存…
                             {:else}
-                                {editMode ? 'Update' : 'Connect'}
+                                {editMode ? '更新' : '连接'}
                             {/if}
                         </Button>
                     </Dialog.Footer>
@@ -430,19 +432,19 @@
 
         <section class="space-y-4">
             <div>
-                <h2 class="text-xl font-semibold">URL Blocklist</h2>
+                <h2 class="text-xl font-semibold">URL 阻止列表</h2>
             </div>
             <Card>
                 <CardHeader>
-                    <CardTitle>Web access policy</CardTitle>
+                    <CardTitle>网页访问策略</CardTitle>
                     <CardDescription>
-                        Block exact domains, wildcard domains like *.example.com, or exact http(s) URL prefixes.
+                        支持按完整域名、通配域名（如 *.example.com）或 HTTP(S) URL 前缀阻止访问。
                     </CardDescription>
                 </CardHeader>
                 <CardContent>
                     <form method="POST" action="?/savePolicy" use:enhance={enhanceWithToast} class="space-y-4">
                         <div class="space-y-1.5">
-                            <Label for="blocklist">Blocklist patterns</Label>
+                            <Label for="blocklist">阻止规则</Label>
                             <Textarea
                                 id="blocklist"
                                 name="blocklist"
@@ -450,7 +452,7 @@
                                 value={data.blocklist.join('\n')}
                                 placeholder={'example.com\n*.example.com\nhttps://example.com/private'} />
                         </div>
-                        <Button type="submit" class="cursor-pointer">Save policy</Button>
+                        <Button type="submit" class="cursor-pointer">保存策略</Button>
                     </form>
                 </CardContent>
             </Card>

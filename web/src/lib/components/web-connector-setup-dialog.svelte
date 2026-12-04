@@ -27,9 +27,9 @@
 <Dialog.Root {open} onOpenChange={(o) => !o && handleCancel()}>
     <Dialog.Content class="max-w-2xl">
         <Dialog.Header>
-            <Dialog.Title>Connect Web</Dialog.Title>
+            <Dialog.Title>连接网站</Dialog.Title>
             <Dialog.Description>
-                Configure your website crawler settings to index web content.
+                配置抓取范围并为网页内容建立索引。
             </Dialog.Description>
         </Dialog.Header>
 

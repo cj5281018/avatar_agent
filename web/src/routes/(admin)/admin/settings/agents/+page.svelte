@@ -10,7 +10,7 @@
     import * as AlertDialog from '$lib/components/ui/alert-dialog/index.js'
     import { Plus, Play, Bot, Trash2, MessageSquare } from '@lucide/svelte'
     import { invalidateAll, goto } from '$app/navigation'
-    import { formatSchedule } from '$lib/utils/schedule.js'
+    import { formatEmployeeSchedule } from '$lib/utils/schedule.js'
     import type { PageData } from './$types.js'
 
     let { data }: { data: PageData } = $props()
@@ -36,11 +36,11 @@
     let isEditing = $derived(editingAgentId !== null)
 
     const schedulePresets: Record<string, { type: string; value: string; label: string }> = {
-        hourly: { type: 'interval', value: '3600', label: 'Every hour' },
-        '6hours': { type: 'interval', value: '21600', label: 'Every 6 hours' },
-        daily: { type: 'cron', value: '0 9 * * *', label: 'Daily at 9am' },
-        weekly: { type: 'cron', value: '0 9 * * 1', label: 'Weekly Monday 9am' },
-        custom: { type: 'cron', value: '', label: 'Custom cron' },
+        hourly: { type: 'interval', value: '3600', label: '每小时' },
+        '6hours': { type: 'interval', value: '21600', label: '每 6 小时' },
+        daily: { type: 'cron', value: '0 9 * * *', label: '每天 9:00' },
+        weekly: { type: 'cron', value: '0 9 * * 1', label: '每周一 9:00' },
+        custom: { type: 'cron', value: '', label: '自定义 Cron' },
     }
 
     function openCreate() {
@@ -87,7 +87,7 @@
 
     async function handleSubmit() {
         if (!name.trim() || !instructions.trim()) {
-            error = 'Name and instructions are required'
+            error = '请填写名称和任务指令'
             return
         }
 
@@ -96,7 +96,7 @@
         const scheduleValue = schedulePreset === 'custom' ? customCron : preset.value
 
         if (!scheduleValue) {
-            error = 'Schedule is required'
+            error = '请设置运行计划'
             return
         }
 
@@ -125,7 +125,7 @@
                 })
                 if (!res.ok) {
                     const result = await res.json()
-                    error = result.error || 'Failed to update agent'
+                    error = result.error || '更新智能体失败'
                     return
                 }
             } else {
@@ -144,7 +144,7 @@
                 })
                 if (!res.ok) {
                     const result = await res.json()
-                    error = result.error || 'Failed to create agent'
+                    error = result.error || '创建智能体失败'
                     return
                 }
             }
@@ -152,7 +152,7 @@
             showDialog = false
             invalidateAll()
         } catch {
-            error = isEditing ? 'Failed to update agent' : 'Failed to create agent'
+            error = isEditing ? '更新智能体失败' : '创建智能体失败'
         } finally {
             submitting = false
         }
@@ -175,7 +175,7 @@
     function activeLabel(agentId: string): string | null {
         const run = data.activeRuns?.[agentId]
         if (!run) return null
-        return run.status === 'pending' ? 'Queued' : 'Running'
+        return run.status === 'pending' ? '排队中' : '运行中'
     }
 
     async function startChat(agentId: string) {
@@ -186,6 +186,8 @@
         }
     }
 </script>
+
+<svelte:head><title>定时智能体 - Avatar</title></svelte:head>
 
 <!-- Delete confirmation -->
 <AlertDialog.Root
@@ -198,14 +200,14 @@
     }}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>Delete org agent</AlertDialog.Title>
+            <AlertDialog.Title>删除组织智能体</AlertDialog.Title>
             <AlertDialog.Description>
-                This will permanently delete this agent. This action cannot be undone.
+                将永久删除此智能体，此操作无法撤销。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
-            <AlertDialog.Cancel>Cancel</AlertDialog.Cancel>
-            <AlertDialog.Action onclick={confirmDelete}>Delete</AlertDialog.Action>
+            <AlertDialog.Cancel>取消</AlertDialog.Cancel>
+            <AlertDialog.Action onclick={confirmDelete}>删除</AlertDialog.Action>
         </AlertDialog.Footer>
     </AlertDialog.Content>
 </AlertDialog.Root>
@@ -218,10 +220,9 @@
     }}>
     <Dialog.Content class="max-w-lg">
         <Dialog.Header>
-            <Dialog.Title>{isEditing ? 'Edit Org Agent' : 'Create Org Agent'}</Dialog.Title>
+            <Dialog.Title>{isEditing ? '编辑组织智能体' : '新建组织智能体'}</Dialog.Title>
             <Dialog.Description>
-                Org agents have read access to all data sources. Write actions are restricted to an
-                explicit whitelist.
+                组织智能体可读取所有数据源，仅可执行明确允许的写入操作。
             </Dialog.Description>
         </Dialog.Header>
         <form
@@ -231,20 +232,20 @@
             }}
             class="space-y-4">
             <div class="space-y-2">
-                <Label for="org-name">Name</Label>
-                <Input id="org-name" bind:value={name} placeholder="e.g., Weekly Company Summary" />
+                <Label for="org-name">名称</Label>
+                <Input id="org-name" bind:value={name} placeholder="例如：公司每周简报" />
             </div>
             <div class="space-y-2">
-                <Label for="org-instructions">Instructions</Label>
+                <Label for="org-instructions">指令</Label>
                 <Textarea
                     id="org-instructions"
                     bind:value={instructions}
                     class="max-h-96 overflow-y-auto"
                     rows={4}
-                    placeholder="Describe the task..." />
+                    placeholder="描述智能体要执行的任务…" />
             </div>
             <div class="space-y-2">
-                <Label>Schedule</Label>
+                <Label>运行计划</Label>
                 <Select.Root
                     type="single"
                     value={schedulePreset}
@@ -252,7 +253,7 @@
                         schedulePreset = v
                     }}>
                     <Select.Trigger class="cursor-pointer">
-                        {schedulePresets[schedulePreset]?.label || 'Select'}
+                        {schedulePresets[schedulePreset]?.label || '请选择'}
                     </Select.Trigger>
                     <Select.Content>
                         {#each Object.entries(schedulePresets) as [key, preset]}
@@ -266,7 +267,7 @@
                 {/if}
             </div>
             <div class="space-y-2">
-                <Label>Model</Label>
+                <Label>模型</Label>
                 <Select.Root
                     type="single"
                     value={selectedModelId}
@@ -275,7 +276,7 @@
                     }}>
                     <Select.Trigger class="cursor-pointer">
                         {data.models.find((m) => m.id === selectedModelId)?.displayName ||
-                            'Select model'}
+                            '选择模型'}
                     </Select.Trigger>
                     <Select.Content>
                         {#each data.models as model (model.id)}
@@ -286,25 +287,24 @@
                     </Select.Content>
                 </Select.Root>
                 <p class="text-muted-foreground text-xs">
-                    Preselected to your workspace's default model.
+                    默认使用工作区的模型。
                 </p>
             </div>
 
             <div class="space-y-2">
-                <Label for="org-actions">Allowed Write Actions</Label>
+                <Label for="org-actions">允许的写入操作</Label>
                 <Input
                     id="org-actions"
                     bind:value={allowedActions}
                     placeholder="gmail__send_email, slack__post_message" />
                 <p class="text-muted-foreground text-xs">
-                    Comma-separated list of tool names this agent can use for write operations. Read
-                    access to all sources is granted by default.
+                    用逗号分隔允许执行写入操作的工具名。默认可读取所有数据源。
                 </p>
             </div>
 
             {#if isEditing}
                 <div class="flex items-center justify-between">
-                    <Label>Enabled</Label>
+                    <Label>启用</Label>
                     <Switch.Root bind:checked={isEnabled} class="cursor-pointer" />
                 </div>
             {/if}
@@ -312,12 +312,10 @@
             <div
                 class="space-y-2 rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-300">
                 <p class="font-semibold">
-                    Exercise caution when creating org agents. They have read access to all data
-                    across the organization, including documents belonging to all users.
+                    创建前请核对任务范围。组织智能体可读取整个组织的数据，包括所有用户的文档。
                 </p>
                 <p>
-                    Execution logs are not visible to anyone, including admins. Only status, timing,
-                    and summary are shown.
+                    运行记录只展示状态、时间及摘要，执行日志对所有用户（包括管理员）均不可见。
                 </p>
             </div>
 
@@ -342,15 +340,15 @@
                     variant="outline"
                     onclick={() => {
                         showDialog = false
-                    }}>Cancel</Button>
+                    }}>取消</Button>
                 <Button type="submit" disabled={submitting} class="cursor-pointer">
                     {submitting
                         ? isEditing
-                            ? 'Saving...'
-                            : 'Creating...'
+                            ? '正在保存…'
+                            : '正在创建…'
                         : isEditing
-                          ? 'Save'
-                          : 'Create'}
+                          ? '保存'
+                          : '创建'}
                 </Button>
             </Dialog.Footer>
         </form>
@@ -360,14 +358,14 @@
 <div class="mx-auto max-w-4xl p-6">
     <div class="mb-6 flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold">Org Agents</h1>
+            <h1 class="text-2xl font-bold">定时智能体</h1>
             <p class="text-muted-foreground text-sm">
-                Organization-level agents with read access to all data sources
+                可读取所有数据源的组织级定时智能体
             </p>
         </div>
         <Button class="cursor-pointer" onclick={openCreate}>
             <Plus class="mr-2 h-4 w-4" />
-            New Org Agent
+            新建组织智能体
         </Button>
     </div>
 
@@ -375,9 +373,9 @@
         <div
             class="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
             <Bot class="text-muted-foreground mb-4 h-12 w-12" />
-            <h3 class="mb-2 text-lg font-medium">No org agents</h3>
+            <h3 class="mb-2 text-lg font-medium">暂无组织智能体</h3>
             <p class="text-muted-foreground mb-4 text-sm">
-                Create an org agent for cross-team automation tasks.
+                创建组织智能体，自动执行跨团队任务。
             </p>
         </div>
     {:else}
@@ -392,14 +390,14 @@
                         <div class="flex items-center gap-2">
                             <h3 class="font-medium">{agent.name}</h3>
                             <Badge variant={agent.isEnabled ? 'default' : 'secondary'}>
-                                {agent.isEnabled ? 'Active' : 'Paused'}
+                                {agent.isEnabled ? '已启用' : '已暂停'}
                             </Badge>
                         </div>
                         <p class="text-muted-foreground mt-1 truncate text-sm">
                             {agent.instructions}
                         </p>
                         <p class="text-muted-foreground mt-1 text-xs">
-                            Schedule: {formatSchedule(agent.scheduleType, agent.scheduleValue)}
+                            运行计划： {formatEmployeeSchedule(agent.scheduleType, agent.scheduleValue)}
                         </p>
                     </button>
                     <div class="ml-4 flex items-center gap-1">
@@ -407,7 +405,7 @@
                             variant="ghost"
                             size="icon"
                             class="cursor-pointer"
-                            title="Chat with agent"
+                            title="与智能体对话"
                             onclick={() => startChat(agent.id)}>
                             <MessageSquare class="h-4 w-4" />
                         </Button>
@@ -415,7 +413,7 @@
                             variant="ghost"
                             size={label ? 'sm' : 'icon'}
                             class="cursor-pointer"
-                            title={label ?? 'Run now'}
+                            title={label ?? '立即运行'}
                             disabled={!!label}
                             onclick={() => triggerAgent(agent.id)}>
                             {#if label}

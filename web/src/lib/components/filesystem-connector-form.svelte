@@ -55,33 +55,33 @@
 <div class="space-y-6">
     <!-- Name -->
     <div class="space-y-2">
-        <Label for="name">Name *</Label>
+        <Label for="name">名称 *</Label>
         <Input
             id="name"
             name="name"
             bind:value={name}
-            placeholder="My Local Files"
+            placeholder="企业制度知识库"
             {disabled}
             required />
-        <p class="text-muted-foreground text-sm">A friendly name to identify this source</p>
+        <p class="text-muted-foreground text-sm">便于辨识此数据源的显示名称</p>
     </div>
 
     <!-- Base Path -->
     <div class="space-y-2">
-        <Label for="basePath">Base Path *</Label>
+        <Label for="basePath">目录路径 *</Label>
         <Input
             id="basePath"
             name="basePath"
             bind:value={basePath}
-            placeholder="/data/documents"
+            placeholder="/knowledge"
             {disabled}
             required />
         <p class="text-muted-foreground text-sm">
-            Absolute path to the directory to index. Must be accessible from the server.
+            填写服务端可访问的绝对路径。容器内置试用知识目录为 /knowledge。
         </p>
     </div>
 
-    <!-- Advanced Settings -->
+    <!-- 高级设置 -->
     <Collapsible.Root bind:open={advancedOpen}>
         <Collapsible.Trigger
             class="flex w-full items-center gap-2 text-left text-sm font-medium hover:underline disabled:opacity-50"
@@ -91,22 +91,22 @@
             {:else}
                 <ChevronRight class="h-4 w-4" />
             {/if}
-            Advanced Settings
+            高级设置
         </Collapsible.Trigger>
 
         <Collapsible.Content>
             <div class="space-y-6 pt-4">
-                <!-- File Extensions -->
+                <!-- 文件扩展名 -->
                 <div class="space-y-3">
-                    <Label>File Extensions</Label>
+                    <Label>文件扩展名</Label>
                     <p class="text-muted-foreground text-sm">
-                        Only index files with these extensions. Leave empty to index all text files.
+                        仅索引指定扩展名的文件。留空时索引所有文本文件。
                     </p>
 
                     <div class="flex gap-2">
                         <Input
                             bind:value={extensionInput}
-                            placeholder="e.g., txt, md, json"
+                            placeholder="例如：txt、md、json"
                             {disabled}
                             class="flex-1"
                             onkeydown={(e) => {
@@ -120,7 +120,7 @@
                             variant="secondary"
                             onclick={addExtension}
                             disabled={disabled || !extensionInput.trim()}>
-                            Add
+                            添加
                         </Button>
                     </div>
 
@@ -134,7 +134,7 @@
                                         type="button"
                                         onclick={() => removeExtension(ext)}
                                         class="hover:bg-secondary-foreground/20 ml-1 rounded-full p-0.5 transition-colors"
-                                        aria-label="Remove {ext}">
+                                        aria-label="移除 {ext}">
                                         <X class="h-3 w-3" />
                                     </button>
                                 </div>
@@ -143,17 +143,17 @@
                     {/if}
                 </div>
 
-                <!-- Exclude Patterns -->
+                <!-- 排除规则 -->
                 <div class="space-y-3">
-                    <Label>Exclude Patterns</Label>
+                    <Label>排除规则</Label>
                     <p class="text-muted-foreground text-sm">
-                        Glob patterns for files/directories to exclude.
+                        用 Glob 通配模式排除文件或目录。
                     </p>
 
                     <div class="flex gap-2">
                         <Input
                             bind:value={patternInput}
-                            placeholder="e.g., node_modules, *.log, .git"
+                            placeholder="例如：node_modules、*.log、.git"
                             {disabled}
                             class="flex-1"
                             onkeydown={(e) => {
@@ -167,7 +167,7 @@
                             variant="secondary"
                             onclick={addPattern}
                             disabled={disabled || !patternInput.trim()}>
-                            Add
+                            添加
                         </Button>
                     </div>
 
@@ -181,7 +181,7 @@
                                         type="button"
                                         onclick={() => removePattern(pattern)}
                                         class="hover:bg-secondary-foreground/20 ml-1 rounded-full p-0.5 transition-colors"
-                                        aria-label="Remove {pattern}">
+                                        aria-label="移除 {pattern}">
                                         <X class="h-3 w-3" />
                                     </button>
                                 </div>
@@ -193,7 +193,7 @@
                 <!-- Max File Size and Scan Interval -->
                 <div class="grid grid-cols-2 gap-4">
                     <div class="space-y-2">
-                        <Label for="maxFileSizeMb">Max File Size (MB)</Label>
+                        <Label for="maxFileSizeMb">文件大小上限（MB）</Label>
                         <Input
                             id="maxFileSizeMb"
                             name="maxFileSizeMb"
@@ -202,7 +202,7 @@
                             bind:value={maxFileSizeMb}
                             {disabled}
                             placeholder="10" />
-                        <p class="text-muted-foreground text-sm">Skip files larger than this</p>
+                        <p class="text-muted-foreground text-sm">跳过超过此大小的文件</p>
                     </div>
                 </div>
             </div>

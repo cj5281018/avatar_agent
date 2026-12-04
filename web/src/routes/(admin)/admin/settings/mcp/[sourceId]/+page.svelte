@@ -72,14 +72,14 @@
                 body: JSON.stringify(payload(!!bearerToken)),
             })
             const body = await response.json().catch(() => null)
-            if (!response.ok || !body?.ok) throw new Error(body?.error || 'Probe failed')
+            if (!response.ok || !body?.ok) throw new Error(body?.error || '检测失败')
             probeSummary = `${body.toolCount ?? 0} tools · ${body.resourceCount ?? 0} resources`
-            toast.success('Remote MCP connection refreshed')
+            toast.success('MCP 连接已刷新')
             // Re-fetch page data to show the Connector Manager's updated manifest
             await invalidateAll()
             probeSummary = null
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Probe failed')
+            toast.error(error instanceof Error ? error.message : '检测失败')
         } finally {
             isTesting = false
         }
@@ -95,13 +95,13 @@
                 body: JSON.stringify(payload(!!bearerToken)),
             })
             const body = await response.json().catch(() => null)
-            if (!response.ok) throw new Error(body?.message || body?.error || 'Save failed')
+            if (!response.ok) throw new Error(body?.message || body?.error || '保存失败')
             bearerToken = ''
-            toast.success('Remote MCP server updated')
+            toast.success('MCP 服务已更新')
             await invalidateAll()
             probeSummary = null
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Save failed')
+            toast.error(error instanceof Error ? error.message : '保存失败')
         } finally {
             isSaving = false
         }
@@ -123,23 +123,23 @@
         try {
             const response = await fetch(`/api/remote-mcp/${source.id}`, { method: 'DELETE' })
             const body = await response.json().catch(() => null)
-            if (!response.ok) throw new Error(body?.message || body?.error || 'Delete failed')
-            toast.success('Remote MCP server deleted')
+            if (!response.ok) throw new Error(body?.message || body?.error || '删除失败')
+            toast.success('MCP 服务已删除')
             await goto('/admin/settings/mcp')
         } catch (error) {
-            toast.error(error instanceof Error ? error.message : 'Delete failed')
+            toast.error(error instanceof Error ? error.message : '删除失败')
         } finally {
             isDeleting = false
         }
     }
 </script>
 
-<svelte:head><title>{source.name} - Remote MCP</title></svelte:head>
+<svelte:head><title>{source.name} - 远程 MCP 服务 - Avatar</title></svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-md space-y-6">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Edit remote MCP server</h1>
+            <h1 class="text-3xl font-bold tracking-tight">编辑远程 MCP 服务</h1>
             <p class="text-muted-foreground mt-2">
                 {source.name} · <code>{source.sourceType}</code>
             </p>
@@ -149,18 +149,18 @@
             <CardHeader>
                 <div class="flex items-start justify-between gap-4">
                     <div>
-                        <CardTitle>Connection</CardTitle>
+                        <CardTitle>连接</CardTitle>
                     </div>
                     <div class="flex shrink-0 items-center gap-2 text-sm">
                         <Badge variant={data.manifest.available ? 'secondary' : 'outline'}>
-                            {data.manifest.available ? 'Available' : 'Unavailable'}
+                            {data.manifest.available ? '可用' : '不可用'}
                         </Badge>
                         {#if probeSummary}
                             <span class="text-muted-foreground">{probeSummary}</span>
                         {:else}
                             <span class="text-muted-foreground">
                                 {data.manifest.toolCount} tools · {data.manifest.resourceCount}{' '}
-                                resources
+                                项资源
                             </span>
                         {/if}
                         <Tooltip.Root>
@@ -175,71 +175,71 @@
                                         class="h-3.5 w-3.5 {isTesting ? 'animate-spin' : ''}" />
                                 </Button>
                             </Tooltip.Trigger>
-                            <Tooltip.Content side="bottom">Refresh</Tooltip.Content>
+                            <Tooltip.Content side="bottom">刷新</Tooltip.Content>
                         </Tooltip.Root>
                     </div>
                 </div>
             </CardHeader>
             <CardContent class="space-y-5">
                 <div class="space-y-2">
-                    <Label for="name">Display name</Label>
+                    <Label for="name">显示名称</Label>
                     <Input id="name" bind:value={name} />
                 </div>
                 <div class="space-y-2">
-                    <Label for="slug">App/source slug</Label>
+                    <Label for="slug">应用或数据源标识</Label>
                     <Input id="slug" value={source.sourceType} disabled />
                 </div>
                 <div class="space-y-2">
-                    <Label for="endpoint">Endpoint URL</Label>
+                    <Label for="endpoint">端点 URL</Label>
                     <Input id="endpoint" bind:value={endpointUrl} />
                 </div>
                 <div class="space-y-2">
-                    <Label for="auth">Authentication</Label>
+                    <Label for="auth">登录认证</Label>
                     <Select.Root type="single" bind:value={authType}>
                         <Select.Trigger id="auth" class="w-full cursor-pointer">
                             {authType === AuthType.BEARER_TOKEN
-                                ? 'Shared bearer token'
+                                ? '共享 Bearer 令牌'
                                 : authType === AuthType.OAUTH
-                                  ? 'Per-user OAuth'
-                                  : 'Public / no credentials'}
+                                  ? '按用户进行 OAuth 授权'
+                                  : '公开，无需凭据'}
                         </Select.Trigger>
                         <Select.Content>
                             <Select.Item value="" class="cursor-pointer"
-                                >Public / no credentials</Select.Item>
+                                >公开，无需凭据</Select.Item>
                             <Select.Item value={AuthType.BEARER_TOKEN} class="cursor-pointer"
-                                >Shared bearer token</Select.Item>
+                                >共享 Bearer 令牌</Select.Item>
                             <Select.Item value={AuthType.OAUTH} class="cursor-pointer"
-                                >Per-user OAuth</Select.Item>
+                                >按用户进行 OAuth 授权</Select.Item>
                         </Select.Content>
                     </Select.Root>
                 </div>
                 {#if authType === AuthType.BEARER_TOKEN}
                     <div class="space-y-2">
-                        <Label for="token">Replace bearer token</Label>
+                        <Label for="token">更换 Bearer 令牌</Label>
                         <Input
                             id="token"
                             type="password"
                             bind:value={bearerToken}
-                            placeholder="Leave blank to keep existing token" />
+                            placeholder="留空以保留现有令牌" />
                     </div>
                 {/if}
                 <label class="flex items-center gap-2 text-sm">
                     <input type="checkbox" bind:checked={writeToolsEnabled} />
-                    Expose write-capable tools
+                    启用可写工具
                 </label>
                 <div class="flex flex-wrap items-center gap-2">
                     <Button
                         onclick={save}
                         disabled={!hasChanges || isSaving}
                         class="cursor-pointer">
-                        {isSaving ? 'Saving...' : 'Save'}
+                        {isSaving ? '正在保存…' : '保存'}
                     </Button>
                     <Button
                         variant="destructive"
                         onclick={deleteSource}
                         disabled={isDeleting}
                         class="cursor-pointer">
-                        {isDeleting ? 'Deleting...' : 'Delete'}
+                        {isDeleting ? '正在删除…' : '删除'}
                     </Button>
                 </div>
             </CardContent>
@@ -250,24 +250,24 @@
                 <CardHeader>
                     <CardTitle>OAuth</CardTitle>
                     <CardDescription
-                        >OAuth settings for this connection: <code>{data.oauth.provider}</code
+                        >此连接的 OAuth 设置： <code>{data.oauth.provider}</code
                         >.</CardDescription>
                 </CardHeader>
                 <CardContent class="space-y-4">
                     <div class="flex flex-wrap items-center gap-2 text-sm">
                         <Badge variant={data.oauth.configured ? 'secondary' : 'outline'}
                             >{data.oauth.configured
-                                ? 'OAuth configured'
-                                : 'OAuth not configured'}</Badge>
-                        <span>Each user authorizes individually before using protected tools.</span>
+                                ? 'OAuth 已配置'
+                                : 'OAuth 未配置'}</Badge>
+                        <span>使用受保护的工具前，每位用户须单独授权。</span>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <Button variant="outline" onclick={() => (oauthDialogOpen = true)}
                             >{data.oauth.configured
-                                ? 'Edit OAuth settings'
-                                : 'Add OAuth settings'}</Button>
+                                ? '编辑 OAuth 设置'
+                                : '添加 OAuth 设置'}</Button>
                         <Button onclick={startOAuth} disabled={!data.oauth.configured}
-                            >Authorize admin access</Button>
+                            >授权管理员访问</Button>
                     </div>
                 </CardContent>
             </Card>

@@ -55,7 +55,7 @@
         formErrors = []
 
         if (webEnabled && !rootUrl.trim()) {
-            formErrors = [...formErrors, 'Root URL is required when web crawler is enabled']
+            formErrors = [...formErrors, '启用网页抓取后，必须填写起始 URL']
             return false
         }
 
@@ -63,18 +63,18 @@
             try {
                 new URL(rootUrl.trim())
             } catch {
-                formErrors = [...formErrors, 'Invalid root URL']
+                formErrors = [...formErrors, '起始 URL 无效']
                 return false
             }
         }
 
         if (maxDepth < 1) {
-            formErrors = [...formErrors, 'Max depth must be at least 1']
+            formErrors = [...formErrors, '抓取深度至少为 1']
             return false
         }
 
         if (maxPages < 1) {
-            formErrors = [...formErrors, 'Max pages must be at least 1']
+            formErrors = [...formErrors, '页面数上限至少为 1']
             return false
         }
 
@@ -101,7 +101,7 @@
     beforeNavigate(({ cancel }) => {
         if (hasUnsavedChanges && !skipUnsavedCheck) {
             const shouldLeave = confirm(
-                'You have unsaved changes. Are you sure you want to leave this page?',
+                '还有未保存的更改，确定离开此页吗？',
             )
             if (!shouldLeave) {
                 cancel()
@@ -127,12 +127,12 @@
 </script>
 
 <svelte:head>
-    <title>Configure Web Crawler - {data.source.name}</title>
+    <title>网站抓取配置 - {data.source.name} - Avatar</title>
 </svelte:head>
 {#if formErrors.length > 0}
     <Alert.Root variant="destructive" class="mb-6">
         <AlertCircle class="h-4 w-4" />
-        <Alert.Title>Configuration Error</Alert.Title>
+        <Alert.Title>配置错误</Alert.Title>
         <Alert.Description>
             <ul class="list-inside list-disc">
                 {#each formErrors as error}
@@ -174,11 +174,11 @@
                         {data.source.name}
                     </Card.Title>
                     <Card.Description class="mt-1">
-                        Index content from public websites and documentation
+                        索引公开网站和文档
                     </Card.Description>
                 </div>
                 <div class="flex items-center gap-2">
-                    <Label for="webEnabled" class="text-sm">Enabled</Label>
+                    <Label for="webEnabled" class="text-sm">启用</Label>
                     <Switch
                         id="webEnabled"
                         bind:checked={webEnabled}
@@ -207,7 +207,7 @@
                 {#if isSubmitting}
                     <Loader2 class="mr-2 h-4 w-4 animate-spin" />
                 {/if}
-                Save Configuration
+                保存配置
             </Button>
         </Card.Footer>
     </Card.Root>

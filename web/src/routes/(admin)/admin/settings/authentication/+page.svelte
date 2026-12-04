@@ -69,15 +69,15 @@
 </script>
 
 <svelte:head>
-    <title>Authentication - Settings - Avatar</title>
+    <title>登录认证 - Avatar</title>
 </svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Authentication</h1>
+            <h1 class="text-3xl font-bold tracking-tight">登录认证</h1>
             <p class="text-muted-foreground mt-2">
-                Configure how users sign in to your Avatar instance.
+                配置用户登录 Avatar 的方式。
             </p>
         </div>
 
@@ -95,7 +95,7 @@
                             <div>
                                 <div class="text-base leading-tight font-semibold">Okta</div>
                                 <p class="text-muted-foreground mt-0.5 text-sm">
-                                    Sign in with Okta SSO
+                                    通过 Okta 单点登录
                                 </p>
                             </div>
                         </div>
@@ -106,7 +106,7 @@
                                         variant="ghost"
                                         size="icon"
                                         class="h-8 w-8 cursor-pointer"
-                                        title="Edit"
+                                        title="编辑"
                                         onclick={() => (oktaShowForm = true)}>
                                         <Pencil class="h-4 w-4" />
                                     </Button>
@@ -124,12 +124,12 @@
                                             oktaEnabled = data.okta?.enabled
                                             if (result.type === 'success') {
                                                 toast.success(
-                                                    result.data?.message || 'Okta SSO disabled',
+                                                    result.data?.message || '已停用 Okta 单点登录',
                                                 )
                                                 oktaShowForm = false
                                             } else if (result.type === 'failure') {
                                                 toast.error(
-                                                    result.data?.error || 'Something went wrong',
+                                                    result.data?.error || '操作失败，请重试',
                                                 )
                                             }
                                         }
@@ -151,11 +151,11 @@
                         <Card.Content>
                             <div class="min-w-0 space-y-1 text-sm">
                                 <div class="flex gap-1">
-                                    <span class="text-muted-foreground shrink-0">Domain:</span>
+                                    <span class="text-muted-foreground shrink-0">域名：</span>
                                     <span class="truncate font-mono">{data.okta?.oktaDomain}</span>
                                 </div>
                                 <div class="flex gap-1">
-                                    <span class="text-muted-foreground shrink-0">Client ID:</span>
+                                    <span class="text-muted-foreground shrink-0">客户端 ID:</span>
                                     <span class="truncate font-mono">{data.okta?.clientId}</span>
                                 </div>
                             </div>
@@ -173,13 +173,13 @@
                                         oktaEnabled = data.okta?.enabled
                                         if (result.type === 'success') {
                                             toast.success(
-                                                result.data?.message || 'Okta SSO enabled',
+                                                result.data?.message || '已启用 Okta 单点登录',
                                             )
                                             oktaClientSecret = ''
                                             oktaShowForm = false
                                         } else if (result.type === 'failure') {
                                             toast.error(
-                                                result.data?.error || 'Something went wrong',
+                                                result.data?.error || '操作失败，请重试',
                                             )
                                         }
                                     }
@@ -190,15 +190,14 @@
                                 <Alert.Root>
                                     <Info class="h-4 w-4" />
                                     <Alert.Description>
-                                        Create an Okta application (Web, OIDC), and paste the
-                                        credentials here. Set the sign-in redirect URI to
+                                        在 Okta 中创建 Web 类型的 OIDC 应用，并将凭据填入下方。登录回调地址设为
                                         <code class="bg-muted rounded px-1 text-sm"
                                             >{'{app_url}'}/auth/okta/callback</code>
                                     </Alert.Description>
                                 </Alert.Root>
 
                                 <div class="space-y-2">
-                                    <Label for="oktaDomain">Okta Domain *</Label>
+                                    <Label for="oktaDomain">Okta 域名 *</Label>
                                     <Input
                                         id="oktaDomain"
                                         name="oktaDomain"
@@ -208,7 +207,7 @@
                                 </div>
 
                                 <div class="space-y-2">
-                                    <Label for="oktaClientId">Client ID *</Label>
+                                    <Label for="oktaClientId">客户端 ID *</Label>
                                     <Input
                                         id="oktaClientId"
                                         name="clientId"
@@ -219,7 +218,7 @@
 
                                 <div class="space-y-2">
                                     <Label for="oktaClientSecret">
-                                        Client Secret {data.okta?.hasClientSecret ? '' : '*'}
+                                        客户端密钥 {data.okta?.hasClientSecret ? '' : '*'}
                                     </Label>
                                     <Input
                                         id="oktaClientSecret"
@@ -227,8 +226,8 @@
                                         type="password"
                                         bind:value={oktaClientSecret}
                                         placeholder={data.okta?.hasClientSecret
-                                            ? 'Leave empty to keep current secret'
-                                            : 'Enter client secret'}
+                                            ? '留空以保留现有密钥'
+                                            : '输入客户端密钥'}
                                         required={!data.okta?.hasClientSecret} />
                                 </div>
 
@@ -241,7 +240,7 @@
                                             oktaShowForm = false
                                             if (!data.okta?.enabled) oktaEnabled = false
                                         }}>
-                                        Cancel
+                                        取消
                                     </Button>
                                     <Button
                                         type="submit"
@@ -249,9 +248,9 @@
                                         class="cursor-pointer">
                                         {#if oktaIsSubmitting}
                                             <Loader2 class="mr-2 h-4 w-4 animate-spin" />
-                                            Saving...
+                                            正在保存…
                                         {:else}
-                                            Save
+                                            保存
                                         {/if}
                                     </Button>
                                 </div>
@@ -281,7 +280,7 @@
                                     Microsoft Entra ID
                                 </div>
                                 <p class="text-muted-foreground mt-0.5 text-sm">
-                                    Sign in with Microsoft Entra ID
+                                    通过 Microsoft Entra ID 登录
                                 </p>
                             </div>
                         </div>
@@ -292,7 +291,7 @@
                                         variant="ghost"
                                         size="icon"
                                         class="h-8 w-8 cursor-pointer"
-                                        title="Edit"
+                                        title="编辑"
                                         onclick={() => (entraShowForm = true)}>
                                         <Pencil class="h-4 w-4" />
                                     </Button>
@@ -310,12 +309,12 @@
                                             entraEnabled = data.entra?.enabled
                                             if (result.type === 'success') {
                                                 toast.success(
-                                                    result.data?.message || 'Entra SSO disabled',
+                                                    result.data?.message || '已停用 Entra 单点登录',
                                                 )
                                                 entraShowForm = false
                                             } else if (result.type === 'failure') {
                                                 toast.error(
-                                                    result.data?.error || 'Something went wrong',
+                                                    result.data?.error || '操作失败，请重试',
                                                 )
                                             }
                                         }
@@ -337,11 +336,11 @@
                         <Card.Content>
                             <div class="min-w-0 space-y-1 text-sm">
                                 <div class="flex gap-1">
-                                    <span class="text-muted-foreground shrink-0">Tenant:</span>
+                                    <span class="text-muted-foreground shrink-0">租户：</span>
                                     <span class="truncate font-mono">{data.entra?.tenant}</span>
                                 </div>
                                 <div class="flex gap-1">
-                                    <span class="text-muted-foreground shrink-0">Client ID:</span>
+                                    <span class="text-muted-foreground shrink-0">客户端 ID:</span>
                                     <span class="truncate font-mono">{data.entra?.clientId}</span>
                                 </div>
                             </div>
@@ -359,13 +358,13 @@
                                         entraEnabled = data.entra?.enabled
                                         if (result.type === 'success') {
                                             toast.success(
-                                                result.data?.message || 'Entra SSO enabled',
+                                                result.data?.message || '已启用 Entra 单点登录',
                                             )
                                             entraClientSecret = ''
                                             entraShowForm = false
                                         } else if (result.type === 'failure') {
                                             toast.error(
-                                                result.data?.error || 'Something went wrong',
+                                                result.data?.error || '操作失败，请重试',
                                             )
                                         }
                                     }
@@ -376,16 +375,14 @@
                                 <Alert.Root>
                                     <Info class="h-4 w-4" />
                                     <Alert.Description>
-                                        Register an application in Microsoft Entra ID, create a
-                                        client secret, and paste the credentials here. Set the
-                                        redirect URI to
+                                        在 Microsoft Entra ID 注册应用并创建客户端密钥，将凭据填入下方。回调地址设为
                                         <code class="bg-muted rounded px-1 text-sm"
                                             >{'{app_url}'}/auth/entra/callback</code>
                                     </Alert.Description>
                                 </Alert.Root>
 
                                 <div class="space-y-2">
-                                    <Label for="entraTenant">Tenant ID *</Label>
+                                    <Label for="entraTenant">租户 ID *</Label>
                                     <Input
                                         id="entraTenant"
                                         name="tenant"
@@ -395,7 +392,7 @@
                                 </div>
 
                                 <div class="space-y-2">
-                                    <Label for="entraClientId">Client ID *</Label>
+                                    <Label for="entraClientId">客户端 ID *</Label>
                                     <Input
                                         id="entraClientId"
                                         name="clientId"
@@ -406,7 +403,7 @@
 
                                 <div class="space-y-2">
                                     <Label for="entraClientSecret">
-                                        Client Secret {data.entra?.hasClientSecret ? '' : '*'}
+                                        客户端密钥 {data.entra?.hasClientSecret ? '' : '*'}
                                     </Label>
                                     <Input
                                         id="entraClientSecret"
@@ -414,8 +411,8 @@
                                         type="password"
                                         bind:value={entraClientSecret}
                                         placeholder={data.entra?.hasClientSecret
-                                            ? 'Leave empty to keep current secret'
-                                            : 'Enter client secret'}
+                                            ? '留空以保留现有密钥'
+                                            : '输入客户端密钥'}
                                         required={!data.entra?.hasClientSecret} />
                                 </div>
 
@@ -428,7 +425,7 @@
                                             entraShowForm = false
                                             if (!data.entra?.enabled) entraEnabled = false
                                         }}>
-                                        Cancel
+                                        取消
                                     </Button>
                                     <Button
                                         type="submit"
@@ -436,9 +433,9 @@
                                         class="cursor-pointer">
                                         {#if entraIsSubmitting}
                                             <Loader2 class="mr-2 h-4 w-4 animate-spin" />
-                                            Saving...
+                                            正在保存…
                                         {:else}
-                                            Save
+                                            保存
                                         {/if}
                                     </Button>
                                 </div>
@@ -459,7 +456,7 @@
                         <div>
                             <div class="text-base leading-tight font-semibold">Google</div>
                             <p class="text-muted-foreground mt-0.5 text-sm">
-                                Sign in with Google Workspace
+                                通过 Google Workspace 登录
                             </p>
                         </div>
                     </div>
@@ -470,7 +467,7 @@
                                     variant="ghost"
                                     size="icon"
                                     class="h-8 w-8 cursor-pointer"
-                                    title="Edit"
+                                    title="编辑"
                                     onclick={() => (showForm = true)}>
                                     <Pencil class="h-4 w-4" />
                                 </Button>
@@ -488,12 +485,12 @@
                                         enabled = data.google.enabled
                                         if (result.type === 'success') {
                                             toast.success(
-                                                result.data?.message || 'Google Auth disabled',
+                                                result.data?.message || '已停用 Google 登录',
                                             )
                                             showForm = false
                                         } else if (result.type === 'failure') {
                                             toast.error(
-                                                result.data?.error || 'Something went wrong',
+                                                result.data?.error || '操作失败，请重试',
                                             )
                                         }
                                     }
@@ -514,7 +511,7 @@
                     <Card.Content>
                         <div class="min-w-0 space-y-1 text-sm">
                             <div class="flex gap-1">
-                                <span class="text-muted-foreground shrink-0">Client ID:</span>
+                                <span class="text-muted-foreground shrink-0">客户端 ID:</span>
                                 <span class="truncate font-mono">{data.google.clientId}</span>
                             </div>
                         </div>
@@ -531,11 +528,11 @@
                                     await update()
                                     enabled = data.google.enabled
                                     if (result.type === 'success') {
-                                        toast.success(result.data?.message || 'Google Auth enabled')
+                                        toast.success(result.data?.message || '已启用 Google 登录')
                                         clientSecret = ''
                                         showForm = false
                                     } else if (result.type === 'failure') {
-                                        toast.error(result.data?.error || 'Something went wrong')
+                                        toast.error(result.data?.error || '操作失败，请重试')
                                     }
                                 }
                             }}
@@ -545,16 +542,14 @@
                             <Alert.Root>
                                 <Info class="h-4 w-4" />
                                 <Alert.Description>
-                                    Create a Google Cloud project, configure the OAuth consent
-                                    screen as Internal, create OAuth 2.0 credentials, and paste them
-                                    here. Set the authorized redirect URI to
+                                    在 Google Cloud 创建项目，将 OAuth 同意页面设为内部使用，创建 OAuth 2.0 凭据并填入下方。授权回调地址设为
                                     <code class="bg-muted rounded px-1 text-sm"
                                         >{'{app_url}'}/auth/google/callback</code>
                                 </Alert.Description>
                             </Alert.Root>
 
                             <div class="space-y-2">
-                                <Label for="clientId">Client ID *</Label>
+                                <Label for="clientId">客户端 ID *</Label>
                                 <Input
                                     id="clientId"
                                     name="clientId"
@@ -565,7 +560,7 @@
 
                             <div class="space-y-2">
                                 <Label for="clientSecret">
-                                    Client Secret {data.google.hasClientSecret ? '' : '*'}
+                                    客户端密钥 {data.google.hasClientSecret ? '' : '*'}
                                 </Label>
                                 <Input
                                     id="clientSecret"
@@ -573,7 +568,7 @@
                                     type="password"
                                     bind:value={clientSecret}
                                     placeholder={data.google.hasClientSecret
-                                        ? 'Leave empty to keep current secret'
+                                        ? '留空以保留现有密钥'
                                         : 'GOCSPX-...'}
                                     required={!data.google.hasClientSecret} />
                             </div>
@@ -587,7 +582,7 @@
                                         showForm = false
                                         if (!data.google.enabled) enabled = false
                                     }}>
-                                    Cancel
+                                    取消
                                 </Button>
                                 <Button
                                     type="submit"
@@ -595,9 +590,9 @@
                                     class="cursor-pointer">
                                     {#if isSubmitting}
                                         <Loader2 class="mr-2 h-4 w-4 animate-spin" />
-                                        Saving...
+                                        正在保存…
                                     {:else}
-                                        Save
+                                        保存
                                     {/if}
                                 </Button>
                             </div>
@@ -615,9 +610,9 @@
                             <KeyRound class="h-6 w-6 text-slate-700" />
                         </div>
                         <div>
-                            <div class="text-base leading-tight font-semibold">Password</div>
+                            <div class="text-base leading-tight font-semibold">密码</div>
                             <p class="text-muted-foreground mt-0.5 text-sm">
-                                Allow users to sign in with email and password
+                                允许用户使用邮箱和密码登录
                             </p>
                         </div>
                     </div>
@@ -637,11 +632,11 @@
                                         toast.success(
                                             result.data?.message ||
                                                 (passwordEnabled
-                                                    ? 'Password auth enabled'
-                                                    : 'Password auth disabled'),
+                                                    ? '已启用密码登录'
+                                                    : '已停用密码登录'),
                                         )
                                     } else if (result.type === 'failure') {
-                                        toast.error(result.data?.error || 'Something went wrong')
+                                        toast.error(result.data?.error || '操作失败，请重试')
                                     }
                                 }
                             }}>

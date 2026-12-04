@@ -80,30 +80,30 @@
 
     const showApiKey = (p: EmbeddingProviderType) => ['jina', 'openai', 'cohere'].includes(p)
     const showApiUrl = (p: EmbeddingProviderType) => ['local', 'jina', 'openai', 'cohere'].includes(p)
-    const showDimensions = (p: EmbeddingProviderType) => ['openai', 'cohere'].includes(p)
+    const show向量维度 = (p: EmbeddingProviderType) => ['openai', 'cohere'].includes(p)
 
     const providerMeta: Record<
         EmbeddingProviderType,
         { description: string; icon: string | null }
     > = {
         local: {
-            description: 'Self-hosted embeddings via HuggingFace Text Embeddings Inference (TEI)',
+            description: '通过自部署的 Hugging Face TEI 服务生成向量',
             icon: null,
         },
         jina: {
-            description: 'High-quality multilingual embeddings via Jina API',
+            description: '通过 Jina API 生成多语言文本向量',
             icon: jinaIcon,
         },
         openai: {
-            description: 'Embedding models via the OpenAI API',
+            description: '通过 OpenAI API 使用向量模型',
             icon: openaiIcon,
         },
         cohere: {
-            description: 'Embed models via the Cohere API',
+            description: '通过 Cohere API 使用向量模型',
             icon: cohereIcon,
         },
         bedrock: {
-            description: 'Embedding models via AWS Bedrock with IAM auth',
+            description: '通过 IAM 授权访问 AWS Bedrock 向量模型',
             icon: awsIcon,
         },
     }
@@ -113,9 +113,9 @@
             await update()
             confirmDialogOpen = false
             if (result.type === 'success') {
-                toast.success(result.data?.message || 'Operation completed successfully')
+                toast.success(result.data?.message || '操作成功')
             } else if (result.type === 'failure') {
-                toast.error(result.data?.error || 'Something went wrong')
+                toast.error(result.data?.error || '操作失败，请重试')
             }
         }
     }
@@ -169,15 +169,19 @@
         }
         dialogOpen = true
     }
+    function providerLabel(type: EmbeddingProviderType): string {
+        return type === 'local' ? '本地模型（TEI）' : PROVIDER_LABELS[type]
+    }
 </script>
+
+<svelte:head><title>向量模型 - Avatar</title></svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Embedding Providers</h1>
+            <h1 class="text-3xl font-bold tracking-tight">向量模型</h1>
             <p class="text-muted-foreground mt-2">
-                Configure embedding providers for semantic search. Only one provider can be active
-                at a time.
+                为语义搜索配置向量模型服务。每次仅使用一个服务商。
             </p>
         </div>
 
@@ -193,7 +197,7 @@
                                         class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
                                         <img
                                             src={meta.icon}
-                                            alt={PROVIDER_LABELS[type]}
+                                            alt={providerLabel(type)}
                                             class="h-7 w-7 object-contain" />
                                     </div>
                                 {:else}
@@ -204,7 +208,7 @@
                                 {/if}
                                 <div>
                                     <div class="text-base leading-tight font-semibold">
-                                        {PROVIDER_LABELS[type]}
+                                        {providerLabel(type)}
                                     </div>
                                     <div class="mt-1 flex items-center gap-1.5">
                                         <Badge
@@ -213,10 +217,10 @@
                                             <span
                                                 class="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-slate-500"
                                             ></span>
-                                            Configured
+                                            已配置
                                         </Badge>
                                         {#if provider.isCurrent}
-                                            <Badge variant="default">Current</Badge>
+                                            <Badge variant="default">当前使用</Badge>
                                         {/if}
                                     </div>
                                 </div>
@@ -228,7 +232,7 @@
                                         variant="ghost"
                                         size="icon"
                                         class="h-8 w-8 cursor-pointer"
-                                        title="Edit provider"
+                                        title="编辑服务商"
                                         onclick={() => openEditDialog(provider)}>
                                         <Pencil class="h-4 w-4" />
                                     </Button>
@@ -241,14 +245,14 @@
                                             variant="ghost"
                                             size="icon"
                                             class="hover:text-destructive h-8 w-8 cursor-pointer"
-                                            title="Remove provider"
+                                            title="移除服务商"
                                             onclick={(e) => {
                                                 const form = (
                                                     e.currentTarget as HTMLElement
                                                 ).closest('form')!
                                                 requestConfirm(
-                                                    'Remove Provider',
-                                                    `Are you sure you want to remove "${PROVIDER_LABELS[type]}"?${provider.isCurrent ? ' This is the current provider — removing it will disable semantic search until another provider is set as current.' : ''}`,
+                                                    '移除服务商',
+                                                    `确定移除「${providerLabel(type)}」？${provider.isCurrent ? ' 此服务商正在使用，移除后语义搜索将暂停，直至启用其他服务商。' : ''}`,
                                                     form as HTMLFormElement,
                                                 )
                                             }}>
@@ -263,11 +267,11 @@
                             <div class="space-y-1">
                                 <span
                                     class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                                    Configuration
+                                    配置
                                 </span>
                                 <div class="text-sm">
-                                    <span class="text-muted-foreground">Model:</span>
-                                    {config.model || 'Not set'}
+                                    <span class="text-muted-foreground">模型：</span>
+                                    {config.model || '未设置'}
                                 </div>
                             </div>
 
@@ -288,15 +292,15 @@
                                                     e.currentTarget as HTMLElement
                                                 ).closest('form')!
                                                 requestConfirm(
-                                                    'Switch Embedding Provider',
-                                                    `This will switch the active embedding provider to "${PROVIDER_LABELS[type]}" and start re-indexing all documents with the new model. This may take a while depending on the number of documents. During re-indexing, semantic search will gradually transition to the new model.`,
+                                                    '切换向量模型服务商',
+                                                    `将切换至「${providerLabel(type)}」，并使用新模型重新索引全部文档。所需时间取决于文档数量，语义搜索将在重建期间逐步切换至新模型。`,
                                                     form as HTMLFormElement,
                                                     'Switch & Re-index',
                                                     false,
                                                 )
                                             }}>
                                             <Zap class="h-3 w-3" />
-                                            Set as Current
+                                            设为当前服务商
                                         </Button>
                                     </form>
                                 </div>
@@ -307,10 +311,10 @@
             </div>
         {/if}
 
-        <!-- Connect a Provider -->
+        <!-- 连接服务商 -->
         {#if unconfiguredTypes.length > 0}
             <div class="space-y-3">
-                <h2 class="text-lg font-semibold">Connect a Provider</h2>
+                <h2 class="text-lg font-semibold">连接服务商</h2>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {#each unconfiguredTypes as type}
                         {@const meta = providerMeta[type]}
@@ -327,7 +331,7 @@
                                                 class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
                                                 <img
                                                     src={meta.icon}
-                                                    alt={PROVIDER_LABELS[type]}
+                                                    alt={providerLabel(type)}
                                                     class="h-7 w-7 object-contain" />
                                             </div>
                                         {:else}
@@ -338,7 +342,7 @@
                                         {/if}
                                         <div>
                                             <Card.Title class="text-sm">
-                                                {PROVIDER_LABELS[type]}
+                                                {providerLabel(type)}
                                             </Card.Title>
                                             <Card.Description class="text-xs">
                                                 {meta.description}
@@ -358,12 +362,12 @@
             <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
                 <Dialog.Header>
                     <Dialog.Title>
-                        {editMode ? 'Edit' : 'Connect'}
-                        {PROVIDER_LABELS[formState.providerType]}
+                        {editMode ? '编辑' : '连接'}
+                        {providerLabel(formState.providerType)}
                     </Dialog.Title>
                     <Dialog.Description>
                         {editMode
-                            ? 'Update the embedding provider configuration'
+                            ? '更新向量模型配置'
                             : providerMeta[formState.providerType].description}
                     </Dialog.Description>
                 </Dialog.Header>
@@ -379,10 +383,10 @@
                             dialogOpen = false
                             if (result.type === 'success') {
                                 toast.success(
-                                    result.data?.message || 'Operation completed successfully',
+                                    result.data?.message || '操作成功',
                                 )
                             } else if (result.type === 'failure') {
-                                toast.error(result.data?.error || 'Something went wrong')
+                                toast.error(result.data?.error || '操作失败，请重试')
                             }
                         }
                     }}
@@ -394,7 +398,7 @@
 
                     <!-- Model -->
                     <div class="space-y-2">
-                        <Label for="model">Model *</Label>
+                        <Label for="model">模型 *</Label>
                         <Input
                             id="model"
                             name="model"
@@ -415,8 +419,8 @@
                                 type="password"
                                 bind:value={formState.apiKey}
                                 placeholder={editingHasApiKey && editMode
-                                    ? 'Leave empty to keep current key'
-                                    : 'Enter API key'}
+                                    ? '留空以保留现有密钥'
+                                    : '输入 API Key'}
                                 required={!editMode && showApiKey(formState.providerType)} />
                         </div>
                     {/if}
@@ -437,16 +441,16 @@
                         </div>
                     {/if}
 
-                    <!-- Dimensions -->
-                    {#if showDimensions(formState.providerType)}
+                    <!-- 向量维度 -->
+                    {#if show向量维度(formState.providerType)}
                         <div class="space-y-2">
-                            <Label for="dimensions">Dimensions</Label>
+                            <Label for="dimensions">向量维度</Label>
                             <Input
                                 id="dimensions"
                                 name="dimensions"
                                 type="number"
                                 bind:value={formState.dimensions}
-                                placeholder="Leave empty for model default"
+                                placeholder="留空以使用模型默认值"
                                 min="1"
                                 max="4096" />
                         </div>
@@ -454,16 +458,16 @@
 
                     <!-- Max Model Length -->
                     <div class="space-y-2">
-                        <Label for="maxModelLen">Max Token Length</Label>
+                        <Label for="maxModelLen">最大 Token 长度</Label>
                         <Input
                             id="maxModelLen"
                             name="maxModelLen"
                             type="number"
                             bind:value={formState.maxModelLen}
-                            placeholder="Default: 8192"
+                            placeholder="默认：8192"
                             min="1" />
                         <p class="text-muted-foreground text-sm">
-                            Maximum token length for text chunks sent to the embedding model
+                            发送给向量模型的文本分块所允许的最大 Token 数
                         </p>
                     </div>
 
@@ -472,8 +476,7 @@
                         <Alert.Root>
                             <Info class="h-4 w-4" />
                             <Alert.Description>
-                                Ensure your application has appropriate IAM permissions to invoke
-                                Bedrock embedding models
+                                请确认应用具备调用 Bedrock 向量模型所需的 IAM 权限。
                             </Alert.Description>
                         </Alert.Root>
                     {/if}
@@ -484,14 +487,14 @@
                             type="button"
                             class="cursor-pointer"
                             onclick={() => (dialogOpen = false)}>
-                            Cancel
+                            取消
                         </Button>
                         <Button type="submit" disabled={isSubmitting} class="cursor-pointer">
                             {#if isSubmitting}
                                 <Loader2 class="mr-2 h-4 w-4 animate-spin" />
-                                Saving...
+                                正在保存…
                             {:else}
-                                {editMode ? 'Update' : 'Connect'}
+                                {editMode ? '更新' : '连接'}
                             {/if}
                         </Button>
                     </Dialog.Footer>
@@ -507,7 +510,7 @@
                     <AlertDialog.Description>{confirmDescription}</AlertDialog.Description>
                 </AlertDialog.Header>
                 <AlertDialog.Footer>
-                    <AlertDialog.Cancel class="cursor-pointer">Cancel</AlertDialog.Cancel>
+                    <AlertDialog.Cancel class="cursor-pointer">取消</AlertDialog.Cancel>
                     <AlertDialog.Action
                         class="cursor-pointer {confirmDestructive
                             ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'

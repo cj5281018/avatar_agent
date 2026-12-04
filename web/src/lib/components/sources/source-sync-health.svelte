@@ -13,12 +13,12 @@
     <Alert.Root
         class="border-red-200 bg-red-50 text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-50">
         <AlertCircle class="h-4 w-4" />
-        <Alert.Title>Source unhealthy</Alert.Title>
+        <Alert.Title>数据源异常</Alert.Title>
         <Alert.Description>
-            Scheduled syncs have been paused after repeated failures.
+            同步连续失败，定时同步已暂停。
             {#if latestFailedRun?.errorMessage}
                 <div class="mt-3 space-y-1">
-                    <div class="text-xs font-medium">Error message</div>
+                    <div class="text-xs font-medium">错误详情</div>
                     <code
                         class="block max-h-48 overflow-y-auto font-mono text-xs break-words whitespace-pre-wrap">
                         {latestFailedRun.errorMessage}

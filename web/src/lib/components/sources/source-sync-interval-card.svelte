@@ -33,22 +33,22 @@
     let lastLoadedSeconds = $state<number | null | undefined>(undefined)
 
     const unitOptions: { value: SyncIntervalUnit; label: string }[] = [
-        { value: 'minutes', label: 'Minutes' },
-        { value: 'hours', label: 'Hours' },
-        { value: 'days', label: 'Days' },
+        { value: 'minutes', label: '分钟' },
+        { value: 'hours', label: '小时' },
+        { value: 'days', label: '天' },
     ]
 
     const selectedSeconds = $derived(getSelectedSeconds())
     const selectedIntervalLabel = $derived(
         selectedInterval === 'custom'
             ? selectedSeconds
-                ? `Custom: ${formatSyncInterval(selectedSeconds)}`
-                : 'Custom'
+                ? `自定义：${formatSyncInterval(selectedSeconds)}`
+                : '自定义'
             : SYNC_INTERVAL_PRESETS.find((option) => option.value === selectedInterval)?.label ||
-                  'Select interval',
+                  '选择同步间隔',
     )
     const customUnitLabel = $derived(
-        unitOptions.find((option) => option.value === customUnit)?.label || 'Unit',
+        unitOptions.find((option) => option.value === customUnit)?.label || '单位',
     )
     const validationMessage = $derived(getValidationMessage())
     const hasChanges = $derived(
@@ -105,11 +105,11 @@
         const seconds = getSelectedSeconds()
 
         if (selectedInterval === 'custom' && !/^\d+$/.test(customValue.trim())) {
-            return 'Custom interval must be a positive whole number.'
+            return '自定义间隔必须为正整数。'
         }
 
         if (seconds === null || !isValidSyncIntervalSeconds(seconds)) {
-            return `Sync interval must be between ${formatSyncInterval(MIN_SYNC_INTERVAL_SECONDS).toLowerCase()} and ${formatSyncInterval(MAX_SYNC_INTERVAL_SECONDS).toLowerCase()}.`
+            return `同步间隔须在 ${formatSyncInterval(MIN_SYNC_INTERVAL_SECONDS)} 至 ${formatSyncInterval(MAX_SYNC_INTERVAL_SECONDS)}之间。`
         }
 
         return ''
@@ -120,7 +120,7 @@
         const message = getValidationMessage()
 
         if (message || seconds === null) {
-            errorMessage = message || 'Choose a valid sync interval.'
+            errorMessage = message || '请选择有效的同步间隔。'
             toast.error(errorMessage)
             return
         }
@@ -138,16 +138,16 @@
             if (!response.ok) {
                 const result = await response.json().catch(() => null)
                 throw new Error(
-                    result?.message || result?.error || 'Failed to update sync interval',
+                    result?.message || result?.error || '更新同步间隔失败',
                 )
             }
 
             const result = (await response.json()) as { syncIntervalSeconds: number }
             applySeconds(result.syncIntervalSeconds)
-            toast.success('Sync interval updated')
+            toast.success('同步间隔已更新')
             await invalidateAll()
         } catch (err) {
-            errorMessage = err instanceof Error ? err.message : 'Failed to update sync interval'
+            errorMessage = err instanceof Error ? err.message : '更新同步间隔失败'
             toast.error(errorMessage)
         } finally {
             isSaving = false
@@ -157,8 +157,8 @@
 
 <Card.Root>
     <Card.Header>
-        <Card.Title>Sync Interval</Card.Title>
-        <Card.Description>Choose how often Avatar should sync this source</Card.Description>
+        <Card.Title>同步间隔</Card.Title>
+        <Card.Description>设置 Avatar 同步此数据源的频率</Card.Description>
     </Card.Header>
     <form
         onsubmit={(event) => {
@@ -167,7 +167,7 @@
         }}>
         <Card.Content class="space-y-4">
             <div class="space-y-2">
-                <Label for="sync-interval-preset">Interval</Label>
+                <Label for="sync-interval-preset">间隔</Label>
                 <Select.Root
                     type="single"
                     disabled={isSaving}
@@ -186,7 +186,7 @@
                                 {preset.label}
                             </Select.Item>
                         {/each}
-                        <Select.Item value="custom" class="cursor-pointer">Custom</Select.Item>
+                        <Select.Item value="custom" class="cursor-pointer">自定义</Select.Item>
                     </Select.Content>
                 </Select.Root>
             </div>
@@ -194,7 +194,7 @@
             {#if selectedInterval === 'custom'}
                 <div class="flex flex-col gap-3 sm:flex-row">
                     <div class="space-y-2">
-                        <Label for="custom-sync-interval-value">Custom interval</Label>
+                        <Label for="custom-sync-interval-value">自定义间隔</Label>
                         <Input
                             id="custom-sync-interval-value"
                             type="text"
@@ -206,7 +206,7 @@
                             aria-invalid={Boolean(validationMessage)} />
                     </div>
                     <div class="space-y-2">
-                        <Label for="custom-sync-interval-unit">Unit</Label>
+                        <Label for="custom-sync-interval-unit">单位</Label>
                         <Select.Root
                             type="single"
                             disabled={isSaving}
@@ -241,9 +241,9 @@
             <Button type="submit" disabled={isSaving || Boolean(validationMessage) || !hasChanges}>
                 {#if isSaving}
                     <Loader2 class="h-4 w-4 animate-spin" />
-                    Saving...
+                    正在保存…
                 {:else}
-                    Save interval
+                    保存同步间隔
                 {/if}
             </Button>
         </Card.Footer>

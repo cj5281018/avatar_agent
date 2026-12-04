@@ -10,17 +10,14 @@ export const SYNC_INTERVAL_UNIT_SECONDS: Record<SyncIntervalUnit, number> = {
 }
 
 export const SYNC_INTERVAL_PRESETS = [
-    { value: '1800', seconds: 30 * 60, label: 'Every 30 minutes' },
-    { value: '3600', seconds: 60 * 60, label: 'Every hour' },
-    { value: '21600', seconds: 6 * 60 * 60, label: 'Every 6 hours' },
-    { value: '43200', seconds: 12 * 60 * 60, label: 'Every 12 hours' },
-    { value: '86400', seconds: 24 * 60 * 60, label: 'Every day' },
-    { value: '604800', seconds: 7 * 24 * 60 * 60, label: 'Every week' },
+    { value: '1800', seconds: 30 * 60, label: '每 30 分钟' },
+    { value: '3600', seconds: 60 * 60, label: '每小时' },
+    { value: '21600', seconds: 6 * 60 * 60, label: '每 6 小时' },
+    { value: '43200', seconds: 12 * 60 * 60, label: '每 12 小时' },
+    { value: '86400', seconds: 24 * 60 * 60, label: '每天' },
+    { value: '604800', seconds: 7 * 24 * 60 * 60, label: '每周' },
 ] as const
 
-function pluralize(value: number, singular: string, plural = `${singular}s`) {
-    return value === 1 ? singular : plural
-}
 
 export function isValidSyncIntervalSeconds(seconds: unknown): seconds is number {
     return (
@@ -33,7 +30,7 @@ export function isValidSyncIntervalSeconds(seconds: unknown): seconds is number 
 
 export function formatSyncInterval(seconds: number | null | undefined): string {
     if (!seconds || seconds <= 0) {
-        return 'Not configured'
+        return '未配置'
     }
 
     const preset = SYNC_INTERVAL_PRESETS.find((option) => option.seconds === seconds)
@@ -44,25 +41,25 @@ export function formatSyncInterval(seconds: number | null | undefined): string {
     const weekSeconds = 7 * SYNC_INTERVAL_UNIT_SECONDS.days
     if (seconds % weekSeconds === 0) {
         const weeks = seconds / weekSeconds
-        return `Every ${weeks} ${pluralize(weeks, 'week')}`
+        return `每 ${weeks} 周`
     }
 
     if (seconds % SYNC_INTERVAL_UNIT_SECONDS.days === 0) {
         const days = seconds / SYNC_INTERVAL_UNIT_SECONDS.days
-        return `Every ${days} ${pluralize(days, 'day')}`
+        return `每 ${days} 天`
     }
 
     if (seconds % SYNC_INTERVAL_UNIT_SECONDS.hours === 0) {
         const hours = seconds / SYNC_INTERVAL_UNIT_SECONDS.hours
-        return `Every ${hours} ${pluralize(hours, 'hour')}`
+        return `每 ${hours} 小时`
     }
 
     if (seconds % SYNC_INTERVAL_UNIT_SECONDS.minutes === 0) {
         const minutes = seconds / SYNC_INTERVAL_UNIT_SECONDS.minutes
-        return `Every ${minutes} ${pluralize(minutes, 'minute')}`
+        return `每 ${minutes} 分钟`
     }
 
-    return `Every ${seconds} ${pluralize(seconds, 'second')}`
+    return `每 ${seconds} 秒`
 }
 
 export function deriveCustomSyncInterval(seconds: number | null | undefined): {

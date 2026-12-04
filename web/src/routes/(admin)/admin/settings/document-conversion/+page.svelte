@@ -23,19 +23,19 @@
     const presets = [
         {
             value: 'fast',
-            label: 'Fast',
-            description: 'Text-heavy docs. Basic tables.',
+            label: '快速',
+            description: '适合以文本为主、表格较简单的文档。',
         },
         {
             value: 'balanced',
-            label: 'Balanced',
-            description: 'Accurate tables + image classification.',
+            label: '均衡',
+            description: '精确识别表格并对图片分类。',
             isDefault: true,
         },
         {
             value: 'quality',
-            label: 'Quality',
-            description: 'High-res with table and figure images.',
+            label: '高质量',
+            description: '以高分辨率提取表格与插图。',
         },
     ]
 
@@ -45,15 +45,15 @@
 </script>
 
 <svelte:head>
-    <title>Document Conversion - Settings - Avatar</title>
+    <title>文档解析 - Avatar</title>
 </svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Document conversion</h1>
+            <h1 class="text-3xl font-bold tracking-tight">文档解析</h1>
             <p class="text-muted-foreground mt-1 text-sm">
-                How uploaded files are parsed into searchable text.
+                配置如何从上传的文件中提取可搜索文本。
             </p>
         </div>
 
@@ -67,10 +67,9 @@
                     <div class="min-w-0 flex-1">
                         <div class="flex items-center justify-between gap-3">
                             <div>
-                                <p class="text-base font-medium">AI-powered extraction</p>
+                                <p class="text-base font-medium">智能内容提取</p>
                                 <p class="text-muted-foreground mt-0.5 text-sm">
-                                    Docling &middot; layout-aware OCR for PDFs, Office files, and
-                                    images
+                                    Docling · 针对 PDF、Office 文件及图片的版面感知 OCR
                                 </p>
                             </div>
                             <form
@@ -90,10 +89,10 @@
                                         pendingDoclingEnabled = null
                                         await update()
                                         if (result.type === 'success') {
-                                            toast.success(result.data?.message || 'Setting updated')
+                                            toast.success(result.data?.message || '设置已更新')
                                         } else if (result.type === 'failure') {
                                             toast.error(
-                                                result.data?.error || 'Something went wrong',
+                                                result.data?.error || '操作失败，请重试',
                                             )
                                             doclingEnabled = data.doclingEnabled
                                         }
@@ -115,13 +114,13 @@
                             <div
                                 class="mt-2.5 inline-flex items-center gap-1.5 text-sm text-green-600 dark:text-green-400">
                                 <span class="h-1.5 w-1.5 rounded-full bg-current"></span>
-                                Service healthy
+                                服务正常
                             </div>
                         {:else}
                             <div
                                 class="mt-2.5 inline-flex items-center gap-1.5 text-sm text-red-600 dark:text-red-400">
                                 <AlertTriangle class="h-3.5 w-3.5" />
-                                Service unreachable &mdash; check
+                                无法连接服务，请检查
                                 <code class="bg-muted rounded px-1.5 py-0.5 text-xs"
                                     >docker compose logs docling</code>
                             </div>
@@ -135,8 +134,8 @@
                     <Separator class="mb-5" />
 
                     <div class="mb-3 flex items-baseline justify-between">
-                        <Label class="text-sm font-medium">Extraction quality</Label>
-                        <span class="text-muted-foreground text-sm">Quality vs. speed</span>
+                        <Label class="text-sm font-medium">提取质量</Label>
+                        <span class="text-muted-foreground text-sm">质量与速度</span>
                     </div>
 
                     <form
@@ -151,10 +150,10 @@
                                 await update()
                                 if (result.type === 'success') {
                                     toast.success(
-                                        `Quality preset updated to "${presetLabels[qualityPreset] ?? qualityPreset}"`,
+                                        `提取质量已切换为 "${presetLabels[qualityPreset] ?? qualityPreset}"`,
                                     )
                                 } else if (result.type === 'failure') {
-                                    toast.error(result.data?.error || 'Something went wrong')
+                                    toast.error(result.data?.error || '操作失败，请重试')
                                     qualityPreset = data.qualityPreset
                                 }
                             }
@@ -183,7 +182,7 @@
                                         <Badge
                                             variant="secondary"
                                             class="absolute top-2 right-2 text-xs">
-                                            Default
+                                            默认
                                         </Badge>
                                     {/if}
                                     <div class="mb-1">

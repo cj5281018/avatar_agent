@@ -73,15 +73,15 @@
 
     const providerMeta: Record<EmailProviderType, { description: string; icon: string | null }> = {
         acs: {
-            description: 'Send emails via Azure Communication Services',
+            description: '通过 Azure Communication Services 发送邮件',
             icon: azureIcon,
         },
         resend: {
-            description: 'Send emails via the Resend API',
+            description: '通过 Resend API 发送邮件',
             icon: null,
         },
         smtp: {
-            description: 'Send emails via any SMTP server',
+            description: '通过 SMTP 服务器发送邮件',
             icon: null,
         },
     }
@@ -91,9 +91,9 @@
             await update()
             confirmDialogOpen = false
             if (result.type === 'success') {
-                toast.success(result.data?.message || 'Operation completed successfully')
+                toast.success(result.data?.message || '操作成功')
             } else if (result.type === 'failure') {
-                toast.error(result.data?.error || 'Something went wrong')
+                toast.error(result.data?.error || '操作失败，请重试')
             }
         }
     }
@@ -150,13 +150,14 @@
     let isSendingTest = $state(false)
 </script>
 
+<svelte:head><title>邮件服务 - Avatar</title></svelte:head>
+
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Email Provider</h1>
+            <h1 class="text-3xl font-bold tracking-tight">邮件服务</h1>
             <p class="text-muted-foreground mt-2">
-                Configure an email provider to enable transactional emails (login links,
-                notifications). Only one provider can be active at a time.
+                配置登录链接、通知等系统邮件的发送服务。每次仅使用一个服务商。
             </p>
         </div>
 
@@ -197,10 +198,10 @@
                                             <span
                                                 class="mr-1 inline-block h-1.5 w-1.5 rounded-full bg-green-500"
                                             ></span>
-                                            Connected
+                                            已连接
                                         </Badge>
                                         {#if provider.isCurrent}
-                                            <Badge variant="default">Current</Badge>
+                                            <Badge variant="default">当前使用</Badge>
                                         {/if}
                                     </div>
                                 </div>
@@ -212,7 +213,7 @@
                                         variant="ghost"
                                         size="icon"
                                         class="h-8 w-8 cursor-pointer"
-                                        title="Edit provider"
+                                        title="编辑服务商"
                                         onclick={() => openEditDialog(provider)}>
                                         <Pencil class="h-4 w-4" />
                                     </Button>
@@ -225,14 +226,14 @@
                                             variant="ghost"
                                             size="icon"
                                             class="hover:text-destructive h-8 w-8 cursor-pointer"
-                                            title="Remove provider"
+                                            title="移除服务商"
                                             onclick={(e) => {
                                                 const form = (
                                                     e.currentTarget as HTMLElement
                                                 ).closest('form')!
                                                 requestConfirm(
-                                                    'Remove Provider',
-                                                    `Are you sure you want to remove "${EMAIL_PROVIDER_LABELS[type]}"?${provider.isCurrent ? ' This is the current provider — removing it will disable email sending until another provider is configured.' : ''}`,
+                                                    '移除服务商',
+                                                    `确定移除「${EMAIL_PROVIDER_LABELS[type]}」？${provider.isCurrent ? ' 移除当前服务后将暂停发送邮件，直至配置其他服务。' : ''}`,
                                                     form as HTMLFormElement,
                                                 )
                                             }}>
@@ -247,26 +248,26 @@
                             <div class="space-y-1">
                                 <span
                                     class="text-muted-foreground text-xs font-semibold tracking-wider uppercase">
-                                    Configuration
+                                    配置
                                 </span>
                                 {#if type === 'acs'}
                                     <div class="text-sm">
-                                        <span class="text-muted-foreground">Sender:</span>
-                                        {config.senderAddress || 'Not set'}
+                                        <span class="text-muted-foreground">发件人：</span>
+                                        {config.senderAddress || '未设置'}
                                     </div>
                                 {:else if type === 'resend'}
                                     <div class="text-sm">
-                                        <span class="text-muted-foreground">From:</span>
-                                        {config.fromEmail || 'Not set'}
+                                        <span class="text-muted-foreground">发件地址：</span>
+                                        {config.fromEmail || '未设置'}
                                     </div>
                                 {:else}
                                     <div class="text-sm">
-                                        <span class="text-muted-foreground">Host:</span>
-                                        {config.host || 'Not set'}
+                                        <span class="text-muted-foreground">服务器：</span>
+                                        {config.host || '未设置'}
                                     </div>
                                     <div class="text-sm">
-                                        <span class="text-muted-foreground">From:</span>
-                                        {config.fromEmail || 'Not set'}
+                                        <span class="text-muted-foreground">发件地址：</span>
+                                        {config.fromEmail || '未设置'}
                                     </div>
                                 {/if}
                             </div>
@@ -288,15 +289,15 @@
                                                     e.currentTarget as HTMLElement
                                                 ).closest('form')!
                                                 requestConfirm(
-                                                    'Switch Email Provider',
-                                                    `This will switch the active email provider to "${EMAIL_PROVIDER_LABELS[type]}". All future emails will be sent through this provider.`,
+                                                    'Switch 邮件服务',
+                                                    `将切换至「${EMAIL_PROVIDER_LABELS[type]}」，之后的邮件均由此服务发送。`,
                                                     form as HTMLFormElement,
                                                     'Switch',
                                                     false,
                                                 )
                                             }}>
                                             <Zap class="h-3 w-3" />
-                                            Set as Current
+                                            设为当前服务商
                                         </Button>
                                     </form>
                                 {/if}
@@ -310,12 +311,12 @@
                                                 isSendingTest = false
                                                 if (result.type === 'success') {
                                                     toast.success(
-                                                        result.data?.message || 'Test email sent',
+                                                        result.data?.message || '测试邮件已发送',
                                                     )
                                                 } else if (result.type === 'failure') {
                                                     toast.error(
                                                         result.data?.error ||
-                                                            'Failed to send test email',
+                                                            '发送测试邮件失败',
                                                     )
                                                 }
                                             }
@@ -331,7 +332,7 @@
                                                 Sending...
                                             {:else}
                                                 <Send class="h-3 w-3" />
-                                                Send Test Email
+                                                发送测试邮件
                                             {/if}
                                         </Button>
                                     </form>
@@ -343,10 +344,10 @@
             </div>
         {/if}
 
-        <!-- Connect a Provider -->
+        <!-- 连接服务商 -->
         {#if unconfiguredTypes.length > 0}
             <div class="space-y-3">
-                <h2 class="text-lg font-semibold">Connect a Provider</h2>
+                <h2 class="text-lg font-semibold">连接服务商</h2>
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {#each unconfiguredTypes as type}
                         {@const meta = providerMeta[type]}
@@ -399,12 +400,12 @@
             <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-lg">
                 <Dialog.Header>
                     <Dialog.Title>
-                        {editMode ? 'Edit' : 'Connect'}
+                        {editMode ? '编辑' : '连接'}
                         {EMAIL_PROVIDER_LABELS[formState.providerType]}
                     </Dialog.Title>
                     <Dialog.Description>
                         {editMode
-                            ? 'Update the email provider configuration'
+                            ? '更新邮件服务配置'
                             : providerMeta[formState.providerType].description}
                     </Dialog.Description>
                 </Dialog.Header>
@@ -420,10 +421,10 @@
                             dialogOpen = false
                             if (result.type === 'success') {
                                 toast.success(
-                                    result.data?.message || 'Operation completed successfully',
+                                    result.data?.message || '操作成功',
                                 )
                             } else if (result.type === 'failure') {
-                                toast.error(result.data?.error || 'Something went wrong')
+                                toast.error(result.data?.error || '操作失败，请重试')
                             }
                         }
                     }}
@@ -437,7 +438,7 @@
                     {#if formState.providerType === 'acs'}
                         <div class="space-y-2">
                             <Label for="connectionString">
-                                Connection String {editingHasSecret && editMode ? '' : '*'}
+                                连接字符串 {editingHasSecret && editMode ? '' : '*'}
                             </Label>
                             <Input
                                 id="connectionString"
@@ -445,18 +446,18 @@
                                 type="password"
                                 bind:value={formState.connectionString}
                                 placeholder={editingHasSecret && editMode
-                                    ? 'Leave empty to keep current'
+                                    ? '留空以保留当前配置'
                                     : 'endpoint=https://...;accesskey=...'}
                                 required={!editMode} />
                         </div>
                         <div class="space-y-2">
-                            <Label for="senderAddress">Sender Address *</Label>
+                            <Label for="senderAddress">发件地址 *</Label>
                             <Input
                                 id="senderAddress"
                                 name="senderAddress"
                                 type="email"
                                 bind:value={formState.senderAddress}
-                                placeholder="omni@mail.yourdomain.com"
+                                placeholder="avatar@mail.yourdomain.com"
                                 required />
                         </div>
                     {/if}
@@ -473,12 +474,12 @@
                                 type="password"
                                 bind:value={formState.apiKey}
                                 placeholder={editingHasSecret && editMode
-                                    ? 'Leave empty to keep current key'
+                                    ? '留空以保留现有密钥'
                                     : 're_...'}
                                 required={!editMode} />
                         </div>
                         <div class="space-y-2">
-                            <Label for="fromEmail">From Email *</Label>
+                            <Label for="fromEmail">发件邮箱 *</Label>
                             <Input
                                 id="fromEmail"
                                 name="fromEmail"
@@ -491,7 +492,7 @@
                     <!-- SMTP fields -->
                     {#if formState.providerType === 'smtp'}
                         <div class="space-y-2">
-                            <Label for="host">SMTP Host *</Label>
+                            <Label for="host">SMTP 主机 *</Label>
                             <Input
                                 id="host"
                                 name="host"
@@ -500,7 +501,7 @@
                                 required />
                         </div>
                         <div class="space-y-2">
-                            <Label for="port">Port</Label>
+                            <Label for="port">端口</Label>
                             <Input
                                 id="port"
                                 name="port"
@@ -517,7 +518,7 @@
                                 name="user"
                                 bind:value={formState.user}
                                 placeholder={editingHasSecret && editMode
-                                    ? 'Leave empty to keep current'
+                                    ? '留空以保留当前配置'
                                     : 'username'}
                                 required={!editMode} />
                         </div>
@@ -531,7 +532,7 @@
                                 type="password"
                                 bind:value={formState.password}
                                 placeholder={editingHasSecret && editMode
-                                    ? 'Leave empty to keep current'
+                                    ? '留空以保留当前配置'
                                     : 'password'}
                                 required={!editMode} />
                         </div>
@@ -542,10 +543,10 @@
                                 value="true"
                                 checked={formState.secure}
                                 onCheckedChange={(v) => (formState.secure = v === true)} />
-                            <Label for="secure" class="font-normal">Use TLS/SSL</Label>
+                            <Label for="secure" class="font-normal">使用 TLS/SSL</Label>
                         </div>
                         <div class="space-y-2">
-                            <Label for="fromEmail">From Email *</Label>
+                            <Label for="fromEmail">发件邮箱 *</Label>
                             <Input
                                 id="fromEmail"
                                 name="fromEmail"
@@ -561,14 +562,14 @@
                             type="button"
                             class="cursor-pointer"
                             onclick={() => (dialogOpen = false)}>
-                            Cancel
+                            取消
                         </Button>
                         <Button type="submit" disabled={isSubmitting} class="cursor-pointer">
                             {#if isSubmitting}
                                 <Loader2 class="mr-2 h-4 w-4 animate-spin" />
-                                Saving...
+                                正在保存…
                             {:else}
-                                {editMode ? 'Update' : 'Connect'}
+                                {editMode ? '更新' : '连接'}
                             {/if}
                         </Button>
                     </Dialog.Footer>
@@ -584,7 +585,7 @@
                     <AlertDialog.Description>{confirmDescription}</AlertDialog.Description>
                 </AlertDialog.Header>
                 <AlertDialog.Footer>
-                    <AlertDialog.Cancel class="cursor-pointer">Cancel</AlertDialog.Cancel>
+                    <AlertDialog.Cancel class="cursor-pointer">取消</AlertDialog.Cancel>
                     <AlertDialog.Action
                         class="cursor-pointer {confirmDestructive
                             ? 'bg-destructive text-destructive-foreground hover:bg-destructive/90'

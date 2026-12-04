@@ -27,9 +27,9 @@
 <Dialog.Root {open} onOpenChange={(o) => !o && handleCancel()}>
     <Dialog.Content class="max-w-2xl">
         <Dialog.Header>
-            <Dialog.Title>Connect Filesystem</Dialog.Title>
+            <Dialog.Title>连接本地目录</Dialog.Title>
             <Dialog.Description>
-                Configure a local directory to index its files and make them searchable.
+                选择要建立索引的本地目录，接入后即可搜索其中的文件。
             </Dialog.Description>
         </Dialog.Header>
 

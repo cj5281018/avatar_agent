@@ -31,22 +31,22 @@
 
     async function handleSubmit() {
         if (!rootUrl.trim()) {
-            toast.error('Root URL is required')
+            toast.error('请填写起始 URL')
             return
         }
 
         if (!validateUrl(rootUrl)) {
-            toast.error('Please enter a valid HTTP or HTTPS URL')
+            toast.error('请输入有效的 HTTP 或 HTTPS URL')
             return
         }
 
         if (maxDepth < 1) {
-            toast.error('Max depth must be at least 1')
+            toast.error('抓取深度至少为 1')
             return
         }
 
         if (maxPages < 1) {
-            toast.error('Max pages must be at least 1')
+            toast.error('页面数上限至少为 1')
             return
         }
 
@@ -78,7 +78,7 @@
 
             if (!sourceResponse.ok) {
                 const error = await sourceResponse.text()
-                throw new Error(error || 'Failed to create web source')
+                throw new Error(error || '创建网站数据源失败')
             }
 
             const source = await sourceResponse.json()
@@ -91,14 +91,14 @@
             })
 
             if (!syncResponse.ok) {
-                console.warn('Failed to start initial sync, but source was created')
+                console.warn('数据源已创建，但首次同步未能启动')
             }
 
-            toast.success('Web source connected successfully!')
+            toast.success('网站数据源已连接')
             onSuccess?.()
         } catch (error: any) {
             console.error('Error setting up web connector:', error)
-            toast.error(error.message || 'Failed to set up web connector')
+            toast.error(error.message || '配置网站连接失败')
         } finally {
             isSubmitting = false
         }
@@ -123,10 +123,10 @@
             onclick={() => onCancel?.()}
             disabled={isSubmitting}
             class="cursor-pointer">
-            Cancel
+            取消
         </Button>
         <Button onclick={handleSubmit} disabled={isSubmitting} class="cursor-pointer">
-            {isSubmitting ? 'Connecting...' : 'Connect'}
+            {isSubmitting ? '正在连接…' : '连接'}
         </Button>
     </div>
 </div>

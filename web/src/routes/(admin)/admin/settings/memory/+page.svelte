@@ -48,7 +48,7 @@
     beforeNavigate(({ cancel }) => {
         if (hasUnsavedChanges && !skipUnsavedCheck) {
             const ok = confirm(
-                'You have unsaved changes. Are you sure you want to leave this page?',
+                '还有未保存的更改，确定离开此页吗？',
             )
             if (!ok) cancel()
         }
@@ -57,22 +57,22 @@
     const modeOptions = [
         {
             value: 'off' as Mode,
-            label: 'Off',
-            description: 'Memory is disabled by default for all users.',
+            label: '关闭',
+            description: '默认不启用记忆功能。',
             icon: PowerOff,
             accent: 'text-muted-foreground',
         },
         {
             value: 'chat' as Mode,
-            label: 'Chat memory',
-            description: 'All users get chat memory by default.',
+            label: '对话记忆',
+            description: '默认对所有用户启用对话记忆。',
             icon: MessageSquare,
             accent: 'text-blue-600 dark:text-blue-400',
         },
         {
             value: 'full' as Mode,
-            label: 'Full memory',
-            description: 'Chat memory plus agent run context for all users by default.',
+            label: '完整记忆',
+            description: '默认保留对话记忆和智能体运行上下文。',
             icon: Sparkles,
             accent: 'text-indigo-600 dark:text-indigo-400',
         },
@@ -90,13 +90,13 @@
 
     let savedModelLabel = $derived(
         savedLlmId
-            ? (data.models.find((m) => m.id === savedLlmId)?.displayName ?? 'Unknown model')
-            : 'Default model',
+            ? (data.models.find((m) => m.id === savedLlmId)?.displayName ?? '未知模型')
+            : '默认模型',
     )
     let selectedModelLabel = $derived(
         selectedLlmId
-            ? (data.models.find((m) => m.id === selectedLlmId)?.displayName ?? 'Unknown model')
-            : 'Default model',
+            ? (data.models.find((m) => m.id === selectedLlmId)?.displayName ?? '未知模型')
+            : '默认模型',
     )
 
     let selectedModeOption = $derived(
@@ -106,16 +106,15 @@
 </script>
 
 <svelte:head>
-    <title>Memory - Settings - Admin</title>
+    <title>记忆设置 - Avatar</title>
 </svelte:head>
 
 <div class="h-full overflow-y-auto p-6 py-8 pb-24">
     <div class="mx-auto max-w-screen-lg space-y-8">
         <div>
-            <h1 class="text-3xl font-bold tracking-tight">Memory</h1>
+            <h1 class="text-3xl font-bold tracking-tight">记忆设置</h1>
             <p class="text-muted-foreground mt-2">
-                Set the organization-wide default memory mode. Users can override this in their
-                personal preferences.
+                设置组织的默认记忆模式，用户可在个人偏好中调整。
             </p>
         </div>
 
@@ -130,10 +129,10 @@
                     if (result.type === 'success') {
                         savedMode = selectedMode
                         savedLlmId = selectedLlmId
-                        toast.success('Settings saved')
+                        toast.success('设置已保存')
                     } else if (result.type === 'failure') {
                         toast.error(
-                            (result.data?.error as string | undefined) || 'Something went wrong',
+                            (result.data?.error as string | undefined) || '操作失败，请重试',
                         )
                     }
                 }
@@ -151,15 +150,15 @@
                             </div>
                             <div class="min-w-0">
                                 <p class="text-muted-foreground text-xs tracking-wide uppercase">
-                                    Status
+                                    状态
                                 </p>
-                                <p class="text-sm font-medium">Memory unavailable</p>
+                                <p class="text-sm font-medium">记忆功能暂不可用</p>
                                 <p class="text-muted-foreground mt-1 text-sm">
-                                    Memory requires an active embedding provider. Configure one in
+                                    启用记忆需要可用的向量模型服务。请前往
                                     <a
                                         href="/admin/settings/embeddings"
-                                        class="underline underline-offset-2">Admin → Embeddings</a>
-                                    to enable memory for your organization.
+                                        class="underline underline-offset-2"> Embeddings→系统设置 → 向量模型→ Embeddings</a>
+                                    完成配置。
                                 </p>
                             </div>
                         </div>
@@ -190,9 +189,9 @@
                     <div
                         class="grid px-2 md:grid-cols-[16rem_1fr] [&>*:last-child]:justify-self-end">
                         <div>
-                            <p class="text-sm font-medium">Default mode</p>
+                            <p class="text-sm font-medium">默认模式</p>
                             <p class="text-muted-foreground mt-1 text-sm">
-                                Applies to all users who have not set a personal preference.
+                                适用于尚未设置个人偏好的用户。
                             </p>
                         </div>
                         <div class="flex flex-col">
@@ -234,10 +233,9 @@
 
                         <div class="grid gap-4 px-2 md:grid-cols-[16rem_1fr]">
                             <div>
-                                <p class="text-sm font-medium">Memory model</p>
+                                <p class="text-sm font-medium">记忆模型</p>
                                 <p class="text-muted-foreground mt-1 text-sm">
-                                    LLM used to extract and recall memories. Embeddings are handled
-                                    automatically by a compatible installed provider.
+                                    用于提取和召回记忆的对话模型。向量化由已配置的兼容服务自动完成。
                                 </p>
                             </div>
                             <div class="justify-self-end">
@@ -253,7 +251,7 @@
                                     </Select.Trigger>
                                     <Select.Content>
                                         <Select.Item value="__default__" class="cursor-pointer">
-                                            Default model
+                                            默认模型
                                         </Select.Item>
                                         <Select.Separator />
                                         {#each groupedModels as [provider, providerModels]}
@@ -283,9 +281,9 @@
                         class="cursor-pointer">
                         {#if isSubmitting}
                             <Loader2 class="mr-2 h-4 w-4 animate-spin" />
-                            Saving...
+                            正在保存…
                         {:else}
-                            Save settings
+                            保存设置
                         {/if}
                     </Button>
                 </Card.Footer>

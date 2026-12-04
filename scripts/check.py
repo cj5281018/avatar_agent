@@ -24,6 +24,7 @@ def main():
             ("Web metrics", ["node", "--test", "web/src/lib/server/trace/metrics.test.ts"]),
             ("Web action card", ["node", "--test", "web/src/lib/utils/action-card-protocol.test.ts"]),
             ("Web trace visuals", ["node", "--test", "web/src/lib/utils/trace-visual.test.ts"]),
+            ("Web localization", ["node", "--test", "web/src/lib/utils/i18n-check.test.ts"]),
         ]
         environment = {**os.environ, "PYTHONDONTWRITEBYTECODE": "1", "PYTHONIOENCODING": "utf-8"}
         for name, command in checks:

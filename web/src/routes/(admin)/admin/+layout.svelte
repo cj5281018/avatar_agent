@@ -43,7 +43,7 @@
                         <div class="group relative">
                             <button
                                 class="text-muted-foreground hover:text-foreground flex items-center space-x-1">
-                                <span>Admin</span>
+                                <span>管理后台</span>
                                 <svg
                                     class="h-4 w-4"
                                     fill="none"
@@ -62,12 +62,12 @@
                                     <a
                                         href="/admin/users"
                                         class="text-foreground hover:bg-muted block px-4 py-2 text-sm">
-                                        User Management
+                                        用户管理
                                     </a>
                                     <a
                                         href="/admin/integrations"
                                         class="text-foreground hover:bg-muted block px-4 py-2 text-sm">
-                                        Integrations
+                                        数据源集成
                                     </a>
                                 </div>
                             </div>
@@ -79,7 +79,7 @@
                     <span class="text-muted-foreground/80 text-xs">({data.user.role})</span>
                 </span>
                 <Button variant="outline" size="sm" onclick={logout} class="cursor-pointer"
-                    >Sign out</Button>
+                    >退出登录</Button>
             </div>
         </div>
     </header>

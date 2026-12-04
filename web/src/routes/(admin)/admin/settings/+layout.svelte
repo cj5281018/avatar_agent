@@ -40,12 +40,12 @@
                 href="/"
                 class="text-muted-foreground flex w-fit cursor-pointer justify-start text-sm">
                 <ArrowLeft class="h-4 w-4" />
-                Back
+                返回工作台
             </Button>
         </Sidebar.Header>
         <Sidebar.Content>
             <Sidebar.Group>
-                <Sidebar.GroupLabel>Account</Sidebar.GroupLabel>
+                <Sidebar.GroupLabel>系统管理</Sidebar.GroupLabel>
                 <Sidebar.GroupContent>
                     <Sidebar.Menu>
                         <Sidebar.MenuItem>
@@ -57,7 +57,7 @@
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/integrations" {...props}>
                                         <Cable class="h-4 w-4" />
-                                        <span>Integrations</span>
+                                        <span>数据源集成</span>
                                     </a>
                                 {/snippet}
                             </Sidebar.MenuButton>
@@ -71,7 +71,7 @@
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/user-management" {...props}>
                                         <Users class="h-4 w-4" />
-                                        <span>User Management</span>
+                                        <span>用户管理</span>
                                     </a>
                                 {/snippet}
                             </Sidebar.MenuButton>
@@ -85,7 +85,7 @@
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/authentication" {...props}>
                                         <Shield class="h-4 w-4" />
-                                        <span>Authentication</span>
+                                        <span>登录认证</span>
                                     </a>
                                 {/snippet}
                             </Sidebar.MenuButton>
@@ -99,7 +99,7 @@
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/llm" {...props}>
                                         <Cpu class="h-4 w-4" />
-                                        <span>LLM Providers</span>
+                                        <span>对话模型</span>
                                     </a>
                                 {/snippet}
                             </Sidebar.MenuButton>
@@ -113,7 +113,7 @@
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/embeddings" {...props}>
                                         <ArrowUpRight class="h-4 w-4" />
-                                        <span>Embedding Providers</span>
+                                        <span>向量模型</span>
                                     </a>
                                 {/snippet}
                             </Sidebar.MenuButton>
@@ -127,7 +127,7 @@
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/email" {...props}>
                                         <Mail class="h-4 w-4" />
-                                        <span>Email</span>
+                                        <span>邮件服务</span>
                                     </a>
                                 {/snippet}
                             </Sidebar.MenuButton>
@@ -141,7 +141,7 @@
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/web-search" {...props}>
                                         <Globe class="h-4 w-4" />
-                                        <span>Web Providers</span>
+                                        <span>联网搜索</span>
                                     </a>
                                 {/snippet}
                             </Sidebar.MenuButton>
@@ -157,7 +157,7 @@
                                     {#snippet child({ props })}
                                         <a href="/admin/settings/document-conversion" {...props}>
                                             <FileText class="h-4 w-4" />
-                                            <span>Document Conversion</span>
+                                            <span>文档解析</span>
                                         </a>
                                     {/snippet}
                                 </Sidebar.MenuButton>
@@ -173,7 +173,7 @@
                                     {#snippet child({ props })}
                                         <a href="/admin/settings/memory" {...props}>
                                             <Brain class="h-4 w-4" />
-                                            <span>Memory</span>
+                                            <span>记忆设置</span>
                                         </a>
                                     {/snippet}
                                 </Sidebar.MenuButton>
@@ -189,12 +189,18 @@
                                     {#snippet child({ props })}
                                         <a href="/admin/settings/agents" {...props}>
                                             <Bot class="h-4 w-4" />
-                                            <span>Org Agents</span>
+                                            <span>定时智能体</span>
                                         </a>
                                     {/snippet}
                                 </Sidebar.MenuButton>
                             </Sidebar.MenuItem>
                         {/if}
+                        <Sidebar.MenuItem>
+                            <Sidebar.MenuButton href="/admin/settings/mcp">
+                                <Cable class="h-4 w-4" />
+                                MCP 服务
+                            </Sidebar.MenuButton>
+                        </Sidebar.MenuItem>
                         <Sidebar.MenuItem>
                             <Sidebar.MenuButton href="/admin/settings/hr-directory">
                                 HR 身份关联
@@ -217,7 +223,7 @@
         <header
             class="bg-background sticky top-0 z-50 flex h-14 items-center border-b px-4 md:hidden">
             <Sidebar.Trigger class="size-11 cursor-pointer" />
-            <span class="ml-2 text-sm font-medium">Admin Settings</span>
+            <span class="ml-2 text-sm font-medium">系统设置</span>
         </header>
         <main class="min-h-0 flex-1 overflow-y-auto">
             {@render children()}

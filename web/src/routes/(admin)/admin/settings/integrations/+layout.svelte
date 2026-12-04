@@ -28,7 +28,7 @@
                 href="/admin/settings/integrations"
                 class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm transition-colors">
                 <ArrowLeft class="h-4 w-4" />
-                Back to Integrations
+                返回数据源集成
             </a>
 
             {#if !isSyncDisabled}
@@ -48,14 +48,12 @@
             <Card.Root>
                 <Card.Content class="flex items-center justify-between">
                     <div>
-                        <Card.Title>Delete Source</Card.Title>
+                        <Card.Title>删除数据源</Card.Title>
                         <Card.Description>
                             {#if isSyncDisabled}
-                                Permanently delete this source and its credentials. This source does
-                                not sync or index data.
+                                永久删除此数据源及其凭据。此数据源未同步或索引内容。
                             {:else}
-                                Permanently delete this source and all its synced data, credentials,
-                                and sync history
+                                永久删除此数据源及其已同步数据、凭据和同步记录。
                             {/if}
                         </Card.Description>
                     </div>
@@ -63,7 +61,7 @@
                         variant="destructive"
                         class="cursor-pointer"
                         onclick={() => (showRemoveDialog = true)}>
-                        Delete Permanently
+                        永久删除
                     </Button>
                 </Card.Content>
             </Card.Root>

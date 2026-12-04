@@ -26,14 +26,14 @@
 
             if (!response.ok) {
                 const data = await response.json().catch(() => null)
-                throw new Error(data?.message || 'Failed to remove source')
+                throw new Error(data?.message || '删除数据源失败')
             }
 
             toast.success(`${sourceName} has been removed`)
             open = false
             goto('/admin/settings/integrations')
         } catch (err) {
-            toast.error(err instanceof Error ? err.message : 'Failed to remove source')
+            toast.error(err instanceof Error ? err.message : '删除数据源失败')
         } finally {
             isRemoving = false
         }
@@ -45,13 +45,12 @@
         <AlertDialog.Header>
             <AlertDialog.Title>Remove {sourceName}?</AlertDialog.Title>
             <AlertDialog.Description>
-                This will permanently delete this connector and all its synced data, including
-                documents, search index entries, and sync history. This action cannot be undone.
+                将永久删除此连接及关联的同步数据，包括文档、搜索索引条目和同步记录。此操作无法撤销。
             </AlertDialog.Description>
         </AlertDialog.Header>
         <AlertDialog.Footer>
             <AlertDialog.Cancel disabled={isRemoving} class="cursor-pointer"
-                >Cancel</AlertDialog.Cancel>
+                >取消</AlertDialog.Cancel>
             <Button
                 variant="destructive"
                 class="cursor-pointer"
@@ -60,7 +59,7 @@
                 {#if isRemoving}
                     <Loader2 class="mr-2 h-4 w-4 animate-spin" />
                 {/if}
-                Remove
+                移除
             </Button>
         </AlertDialog.Footer>
     </AlertDialog.Content>

@@ -58,18 +58,18 @@
         if (filesystemEnabled && !basePath.trim()) {
             formErrors = [
                 ...formErrors,
-                'Base path is required when filesystem indexing is enabled',
+                '启用文件系统索引后，必须填写目录路径',
             ]
             return false
         }
 
         if (filesystemEnabled && !basePath.startsWith('/')) {
-            formErrors = [...formErrors, 'Base path must be an absolute path (starting with /)']
+            formErrors = [...formErrors, '目录路径必须是以 / 开头的绝对路径']
             return false
         }
 
         if (maxFileSizeMb < 1) {
-            formErrors = [...formErrors, 'Max file size must be at least 1 MB']
+            formErrors = [...formErrors, '文件大小上限不能小于 1 MB']
             return false
         }
 
@@ -96,7 +96,7 @@
     beforeNavigate(({ cancel }) => {
         if (hasUnsavedChanges && !skipUnsavedCheck) {
             const shouldLeave = confirm(
-                'You have unsaved changes. Are you sure you want to leave this page?',
+                '还有未保存的更改，确定离开此页吗？',
             )
             if (!shouldLeave) {
                 cancel()
@@ -122,12 +122,12 @@
 </script>
 
 <svelte:head>
-    <title>Configure Filesystem - {data.source.name}</title>
+    <title>文件系统配置 - {data.source.name} - Avatar</title>
 </svelte:head>
 {#if formErrors.length > 0}
     <Alert.Root variant="destructive" class="mb-6">
         <AlertCircle class="h-4 w-4" />
-        <Alert.Title>Configuration Error</Alert.Title>
+        <Alert.Title>配置错误</Alert.Title>
         <Alert.Description>
             <ul class="list-inside list-disc">
                 {#each formErrors as error}
@@ -169,11 +169,11 @@
                         {data.source.name}
                     </Card.Title>
                     <Card.Description class="mt-1">
-                        Index files from local directories
+                        索引本地目录中的文件
                     </Card.Description>
                 </div>
                 <div class="flex items-center gap-2">
-                    <Label for="filesystemEnabled" class="text-sm">Enabled</Label>
+                    <Label for="filesystemEnabled" class="text-sm">启用</Label>
                     <Switch
                         id="filesystemEnabled"
                         bind:checked={filesystemEnabled}
@@ -200,7 +200,7 @@
                 {#if isSubmitting}
                     <Loader2 class="mr-2 h-4 w-4 animate-spin" />
                 {/if}
-                Save Configuration
+                保存配置
             </Button>
         </Card.Footer>
     </Card.Root>

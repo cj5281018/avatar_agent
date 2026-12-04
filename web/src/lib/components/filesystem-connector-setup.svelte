@@ -24,22 +24,22 @@
 
     async function handleSubmit() {
         if (!name.trim()) {
-            toast.error('Name is required')
+            toast.error('请填写名称')
             return
         }
 
         if (!basePath.trim()) {
-            toast.error('Base path is required')
+            toast.error('请填写目录路径')
             return
         }
 
         if (!validatePath(basePath)) {
-            toast.error('Base path must be an absolute path (starting with /)')
+            toast.error('目录路径必须是以 / 开头的绝对路径')
             return
         }
 
         if (maxFileSizeMb < 1) {
-            toast.error('Max file size must be at least 1 MB')
+            toast.error('文件大小上限不能小于 1 MB')
             return
         }
 
@@ -65,7 +65,7 @@
 
             if (!sourceResponse.ok) {
                 const error = await sourceResponse.text()
-                throw new Error(error || 'Failed to create filesystem source')
+                throw new Error(error || '创建文件系统数据源失败')
             }
 
             const source = await sourceResponse.json()
@@ -78,14 +78,14 @@
             })
 
             if (!syncResponse.ok) {
-                console.warn('Failed to start initial sync, but source was created')
+                console.warn('数据源已创建，但首次同步未能启动')
             }
 
-            toast.success('Filesystem source connected successfully!')
+            toast.success('文件系统数据源已连接')
             onSuccess?.()
         } catch (error: any) {
             console.error('Error setting up filesystem connector:', error)
-            toast.error(error.message || 'Failed to set up filesystem connector')
+            toast.error(error.message || '配置文件系统连接失败')
         } finally {
             isSubmitting = false
         }
@@ -108,10 +108,10 @@
             onclick={() => onCancel?.()}
             disabled={isSubmitting}
             class="cursor-pointer">
-            Cancel
+            取消
         </Button>
         <Button onclick={handleSubmit} disabled={isSubmitting} class="cursor-pointer">
-            {isSubmitting ? 'Connecting...' : 'Connect'}
+            {isSubmitting ? '正在连接…' : '连接'}
         </Button>
     </div>
 </div>
