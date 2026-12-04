@@ -36,7 +36,7 @@ class ToolRequest(EmployeeRequest):
     chat_id: WorkbenchUser
 
 
-def install_actions(app, bridge, catalog, dispatch, tools, record=None):
+def install_actions(app, bridge, catalog, dispatch, record=None):
     def authorize(request: Request, authorization: str = Header(default="")):
         secret = os.environ.get("AVATAR2_INTERNAL_TOKEN", "")
         if not secret or not compare_digest(authorization.encode(), ("Bearer " + secret).encode()):
@@ -97,8 +97,8 @@ def install_actions(app, bridge, catalog, dispatch, tools, record=None):
 
     @app.post("/internal/tools/list")
     def list_tools(body: EmployeeRequest, bindings=Depends(authorize)):
-        bindings.resolve(body.user_id)
-        return {"tools": tools}
+        employee, _ = bindings.resolve(body.user_id)
+        return {"tools": catalog.protocol_tools(role=employee["role"])}
 
     @app.post("/internal/tools/call")
     async def call_tool(body: ToolRequest, bindings=Depends(authorize)):
@@ -141,6 +141,8 @@ def install_actions(app, bridge, catalog, dispatch, tools, record=None):
         if handler is None:
             raise HTTPException(404, "操作不存在")
         employee, key = bindings.resolve(body.user_id)
+        if not route[1].allows_role(employee["role"]):
+            raise HTTPException(403, "当前角色无权执行该动作")
         ctx = ActionContext(bridge, bridge.store, body.user_id, key, session, employee, record)
         try:
             return await handler(ctx, operation, session)

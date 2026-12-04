@@ -68,6 +68,18 @@ class PluginAction:
     # public descriptor entry has no department branches.
     describe: DescribeHandler | None = None
     card_actions: Mapping[str, DescribeHandler] | None = None
+    roles: tuple[str, ...] = ()
+
+    def allows_role(self, role: str | None) -> bool:
+        return not self.roles or role in self.roles
+
+
+@dataclass(frozen=True)
+class PluginSkill:
+    id: str
+    title: str
+    description: str
+    instructions: str
 
 
 @dataclass(frozen=True)
@@ -77,6 +89,7 @@ class DepartmentPlugin:
     version: str
     actions: tuple[PluginAction, ...]
     web_entry: str | None = None
+    skills: tuple[PluginSkill, ...] = ()
 
 
 @dataclass
@@ -103,6 +116,14 @@ class Catalog:
             if not callable(action.handler):
                 raise CatalogError(f"action {action.tool!r} has no executable handler")
             staged[action.tool] = (plugin, action)
+        skill_ids = {skill.id for registered in self.plugins.values() for skill in registered.skills}
+        for skill in plugin.skills:
+            if not all(isinstance(value, str) and value.strip()
+                       for value in (skill.id, skill.title, skill.instructions)):
+                raise CatalogError(f"incomplete skill in department {plugin.id!r}")
+            if skill.id in skill_ids:
+                raise CatalogError(f"duplicate skill id: {skill.id!r}")
+            skill_ids.add(skill.id)
         # Commit only after the whole plugin validated.
         self._by_tool.update(staged)
         self.plugins[plugin.id] = plugin
@@ -119,7 +140,7 @@ class Catalog:
                 return plugin, action
         return None
 
-    def protocol_tools(self) -> list[dict[str, Any]]:
+    def protocol_tools(self, role: str | None = None, *, public_only: bool = False) -> list[dict[str, Any]]:
         """Standards-shaped tools for MCP clients; no vendor metadata."""
         return [
             {
@@ -129,6 +150,7 @@ class Catalog:
                 "annotations": {"readOnlyHint": action.policy == "read"},
             }
             for _, action in self._by_tool.values()
+            if (not public_only or not action.roles) and (role is None or action.allows_role(role))
         ]
 
     def metadata(self) -> dict[str, dict[str, Any]]:
@@ -140,11 +162,22 @@ class Catalog:
                 "pluginVersion": plugin.version,
                 "action": action.id,
                 "policy": action.policy,
+                "roles": list(action.roles),
                 "summaryFields": list(action.summary_fields),
                 "webEntry": plugin.web_entry,
             }
             for plugin, action in self._by_tool.values()
         }
+
+    def skills(self) -> list[dict[str, str]]:
+        return [
+            {
+                "id": skill.id, "department": plugin.id, "departmentName": plugin.display_name,
+                "title": skill.title, "description": skill.description, "instructions": skill.instructions,
+            }
+            for plugin in self.plugins.values()
+            for skill in plugin.skills
+        ]
 
     def describe(self) -> list[dict[str, Any]]:
         return [
@@ -153,11 +186,16 @@ class Catalog:
                 "displayName": plugin.display_name,
                 "version": plugin.version,
                 "webEntry": plugin.web_entry,
+                "skills": [
+                    {"id": skill.id, "title": skill.title, "description": skill.description}
+                    for skill in plugin.skills
+                ],
                 "actions": [
                     {
                         "id": action.id,
                         "tool": action.tool,
                         "policy": action.policy,
+                        "roles": list(action.roles),
                     }
                     for action in plugin.actions
                 ],

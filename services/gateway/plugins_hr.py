@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from pathlib import Path
+
 from fastapi import Depends, HTTPException
 from pydantic import BaseModel, ConfigDict
 
@@ -7,7 +9,7 @@ from avatar_service.db import now, uid
 from avatar_service.leave_confirmation import LEAVE_TYPES, validate_leave, view
 from avatar_service.stream import Turn
 
-from .plugins import ActionContext, ActionError, DepartmentPlugin, PluginAction
+from .plugins import ActionContext, ActionError, DepartmentPlugin, PluginAction, PluginSkill
 
 class LeaveInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
@@ -136,6 +138,14 @@ HR_PLUGIN = DepartmentPlugin(
     display_name="人力资源",
     version="1.0.0",
     web_entry="/web/me",
+    skills=(
+        PluginSkill(
+            id="hr_leave_sop",
+            title="HR 请假办理规范",
+            description="检索休假规定，核对年假等请假材料并起草确认卡。",
+            instructions=(Path(__file__).parent / "skills/hr_leave_sop/SKILL.md").read_text(encoding="utf-8"),
+        ),
+    ),
     actions=(
         PluginAction(
             id="preview_leave",

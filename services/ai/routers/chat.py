@@ -221,24 +221,20 @@ def _loaded_tools_from_history(
 
     for message in messages:
         for block in message_content_blocks(message):
-            match block["type"]:
-                case "tool_use":
-                    tool_use = cast(ToolUseBlockParam, block)
-                    tool_calls[tool_use["id"]] = tool_use
-                case "tool_result":
-                    tool_result = cast(ToolResultBlockParam, block)
-                    if tool_result.get("is_error", False):
-                        continue
-                    call = tool_calls.get(tool_result["tool_use_id"])
-                    if call is None:
-                        continue
+            if block["type"] == "tool_use":
+                tool_use = cast(ToolUseBlockParam, block)
+                tool_calls[tool_use["id"]] = tool_use
+            elif block["type"] == "tool_result":
+                tool_result = cast(ToolResultBlockParam, block)
+                if tool_result.get("is_error", False):
+                    continue
+                call = tool_calls.get(tool_result["tool_use_id"])
+                if call is not None:
                     loaded.update(
                         _loaded_tools_from_meta_call(
                             call["name"], call["input"], connector_handler
                         )
                     )
-                case _:
-                    continue
 
     return loaded
 
@@ -370,6 +366,7 @@ async def _build_registry(
     is_admin: bool,
     loaded_toolsets: set[str],
     on_load: OnLoad | None = None,
+    messages: list[MessageParam] | None = None,
 ) -> RegistryResult:
     """为普通（非 agent）会话装配完整的工具注册表。
 
@@ -383,6 +380,7 @@ async def _build_registry(
 
     avatar2_handler = await Avatar2ToolHandler.discover(chat.user_id)
     if avatar2_handler is not None:
+        avatar2_handler.restore_loaded_departments(messages or [])
         # 记录工具调用起点与耗时；注册表与主循环不感知追踪。
         traced_avatar2_handler = TracedToolHandler(avatar2_handler)
         registry.register(traced_avatar2_handler)
@@ -498,6 +496,7 @@ async def _build_registry(
         connector_manager_url=CONNECTOR_MANAGER_URL,
         skills_repository=SkillsRepository(),
         skill_user_id=chat.user_id,
+        department_skills=avatar2_handler.get_skills() if avatar2_handler else None,
         allowed_source_ids={
             source.id for source in sources if source.is_active and not source.is_deleted
         },
@@ -1060,6 +1059,7 @@ class StreamChatHandler:
                 chat,
                 is_admin=is_admin,
                 loaded_toolsets=loaded_toolsets,
+                messages=messages,
             )
             if build_result.connector_handler is not None:
                 loaded_toolsets.update(

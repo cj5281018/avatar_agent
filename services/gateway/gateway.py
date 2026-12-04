@@ -60,6 +60,8 @@ async def execute_action(
     if not isinstance(arguments, dict):
         raise ActionError("invalid_arguments", "参数格式不正确")
     _plugin, action = route
+    if not action.allows_role(dict(ctx.employee or {}).get("role")):
+        raise ActionError("forbidden", "当前角色无权执行该动作", 403)
     if surface == "tool" and action.policy not in ("read", "draft"):
         raise ActionError("approval_required", "该动作需要人工确认后执行", 403)
     try:
@@ -181,7 +183,9 @@ def create_app(directory=None):
         elif method == "tools/list":
             # Protocol-shaped definitions only; trace metadata is served by the
             # internal catalog endpoint.
-            result = {"tools": CATALOG.protocol_tools()}
+            result = {"tools": CATALOG.protocol_tools(
+                role=auth[0]["role"] if auth else None, public_only=auth is None,
+            )}
         elif method in ("resources/list", "resources/templates/list", "prompts/list"):
             result = {{"resources/list": "resources", "resources/templates/list": "resourceTemplates",
                        "prompts/list": "prompts"}[method]: []}
@@ -214,7 +218,7 @@ def create_app(directory=None):
 
     from .cards import install_cards
     install_cards(app, bridge, authenticate)
-    install_actions(app, bridge, CATALOG, execute_action, CATALOG.protocol_tools(), recorder)
+    install_actions(app, bridge, CATALOG, execute_action, recorder)
 
     @app.post("/internal/hr/web-ticket")
     def web_ticket(
@@ -373,6 +377,8 @@ def create_app(directory=None):
         if bindings is None:
             raise HTTPException(503, "员工绑定未配置")
         employee, key = bindings.resolve(user_id)
+        if not plugin_action.allows_role(employee["role"]):
+            raise HTTPException(403, "当前角色无权执行该动作")
         ctx = ActionContext(
             bridge=bridge,
             store=app.state.store,
@@ -388,6 +394,6 @@ def create_app(directory=None):
     def catalog(authorization: str = Header(default="")):
         if not _service_allowed(authorization):
             raise HTTPException(401, "服务凭据无效")
-        return {"tools": CATALOG.metadata(), "plugins": CATALOG.describe()}
+        return {"tools": CATALOG.metadata(), "plugins": CATALOG.describe(), "skills": CATALOG.skills()}
 
     return app

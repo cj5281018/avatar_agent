@@ -13,6 +13,7 @@ import httpx
 from tools.registry import ToolResult
 
 logger = logging.getLogger(__name__)
+_LOAD_DEPARTMENT = "load_department_tools"
 
 
 class Avatar2ToolHandler:
@@ -38,6 +39,9 @@ class Avatar2ToolHandler:
         cls._catalog_cache.clear()
 
     async def catalog(self):
+        return (await self.catalog_metadata()).get("tools", {})
+
+    async def catalog_metadata(self):
         try:
             ttl = float(os.getenv("AVATAR2_CATALOG_CACHE_TTL", "30"))
         except ValueError:
@@ -48,18 +52,21 @@ class Avatar2ToolHandler:
         reply = await self.shared_client().get(self.endpoint + "/internal/catalog", headers=self.headers)
         reply.raise_for_status()
         payload = reply.json()
-        tools = payload.get("tools") if isinstance(payload, dict) else None
-        if not isinstance(tools, dict):
+        if not isinstance(payload, dict) or not isinstance(payload.get("tools"), dict):
             return {}
         if ttl > 0:
-            self._catalog_cache[self.endpoint] = (time.monotonic(), tools)
-        return tools
+            self._catalog_cache[self.endpoint] = (time.monotonic(), payload)
+        return payload
 
     def __init__(self, endpoint, secret, user_id):
         self.endpoint = endpoint.rstrip("/")
         self.headers = {"Authorization": "Bearer " + secret}
         self.user_id = user_id
         self.tools = {}
+        self.departments = {}
+        self._skills = []
+        self.loaded_departments: set[str] = set()
+        self.lazy_tools = os.getenv("AVATAR2_LAZY_TOOLS", "1") != "0"
 
     async def request(self, path, body):
         return await self.shared_client().post(
@@ -80,26 +87,123 @@ class Avatar2ToolHandler:
                 return None
             reply.raise_for_status()
             try:
-                catalog = await handler.catalog()
+                metadata = await handler.catalog_metadata()
+                catalog = metadata.get("tools", {})
             except (httpx.HTTPError, ValueError):
-                catalog = {}
+                metadata, catalog = {}, {}
             for tool in reply.json()["tools"]:
-                metadata = catalog.get(tool["name"]) if isinstance(catalog, dict) else None
+                tool_meta = catalog.get(tool["name"]) if isinstance(catalog, dict) else None
                 handler.tools[tool["name"]] = {
                     "name": tool["name"], "description": tool["description"],
                     "input_schema": tool["inputSchema"],
-                    "trace": metadata if isinstance(metadata, dict) else {},
+                    "trace": dict(tool_meta) if isinstance(tool_meta, dict) else {},
                 }
         except (httpx.HTTPError, ValueError, KeyError, TypeError):
             logger.warning("Avatar2 tool discovery failed")
             return None
+        handler._configure_departments(metadata)
         return handler
 
+    def _configure_departments(self, metadata):
+        plugins = {
+            plugin["id"]: plugin for plugin in metadata.get("plugins", [])
+            if isinstance(plugin, dict) and isinstance(plugin.get("id"), str)
+        }
+        # The tool list is filtered by the gateway for this employee.
+        # Plugin action metadata can supply grouping when trace metadata is absent.
+        for department, plugin in plugins.items():
+            for action in plugin.get("actions", []):
+                tool = self.tools.get(action.get("tool"))
+                if tool is not None:
+                    tool["trace"].setdefault("department", department)
+        for tool in self.tools.values():
+            trace = tool["trace"]
+            department = trace.get("department")
+            if department:
+                title = plugins.get(department, {}).get("displayName") or trace.get("departmentName") or department
+                group = self.departments.setdefault(department, {"title": title, "tools": [], "skills": []})
+                group["tools"].append(tool)
+        for skill in metadata.get("skills", []):
+            group = self.departments.get(skill.get("department"))
+            if group is not None:
+                self._skills.append(skill)
+                group["skills"].append(skill["id"])
+
+    def get_skills(self):
+        return list(self._skills)
+
     def get_tools(self):
-        return list(self.tools.values())
+        if not self.lazy_tools:
+            return list(self.tools.values())
+        tools = [
+            tool for tool in self.tools.values()
+            if tool["trace"].get("department") in self.loaded_departments
+        ]
+        if self.departments:
+            descriptions = []
+            for department, group in self.departments.items():
+                overview = "；".join(tool["description"] for tool in group["tools"])
+                skills = "、".join(group["skills"]) or "无"
+                descriptions.append(f"{department}（{group['title']}）：{overview}。Skill ID：{skills}")
+            tools.append({
+                "name": _LOAD_DEPARTMENT,
+                "description": "按需加载部门业务工具。可访问部门：" + "；".join(descriptions),
+                "input_schema": {
+                    "type": "object",
+                    "properties": {"department": {"type": "string"}},
+                    "required": ["department"],
+                    "additionalProperties": False,
+                },
+            })
+        return tools
+
+    def restore_loaded_departments(self, messages):
+        if not self.lazy_tools:
+            return
+        pending = {}
+        for message in messages:
+            content = message.get("content")
+            if not isinstance(content, list):
+                continue
+            for block in content:
+                if not isinstance(block, dict):
+                    continue
+                if block.get("type") == "tool_use" and block.get("name") == _LOAD_DEPARTMENT:
+                    inputs = block.get("input")
+                    department = inputs.get("department") if isinstance(inputs, dict) else None
+                    if isinstance(department, str) and department in self.departments:
+                        pending[block.get("id")] = department
+                elif block.get("type") == "tool_result":
+                    department = pending.pop(block.get("tool_use_id"), None)
+                    if department and not block.get("is_error"):
+                        self.loaded_departments.add(department)
 
     def can_handle(self, name):
-        return name in self.tools
+        if name == _LOAD_DEPARTMENT:
+            return self.lazy_tools and bool(self.departments)
+        tool = self.tools.get(name)
+        return tool is not None and (
+            not self.lazy_tools or tool["trace"].get("department") in self.loaded_departments
+        )
+
+    def _load_department(self, arguments):
+        department = arguments.get("department")
+        if not isinstance(department, str) or department not in self.departments:
+            return self.error("该部门未知或当前员工无权访问", code="unknown_department")
+        group = self.departments[department]
+        self.loaded_departments.add(department)
+        payload = {
+            "department": department,
+            "title": group["title"],
+            "tools": [
+                {"name": tool["name"], "description": tool["description"]}
+                for tool in group["tools"]
+            ],
+            "skills": group["skills"],
+            "guidance": "如任务涉及关联 SOP，请先用 load_skill 加载对应 Skill。"
+            if group["skills"] else "可在下一轮调用部门业务工具。",
+        }
+        return ToolResult(content=[{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}])
 
     def trace_metadata(self, name):
         tool = self.tools.get(name) or {}
@@ -112,6 +216,8 @@ class Avatar2ToolHandler:
         return allowed
 
     def requires_approval(self, name):
+        if name == _LOAD_DEPARTMENT:
+            return False
         policy = (self.tools.get(name) or {}).get("trace", {}).get("policy")
         if policy == "read":
             return False
@@ -125,12 +231,12 @@ class Avatar2ToolHandler:
     async def execute(self, name, arguments, context):
         if context.user_id != self.user_id or not self.can_handle(name):
             return self.error("工具或员工身份不匹配")
+        if name == _LOAD_DEPARTMENT:
+            return self._load_department(arguments)
         try:
             response = await self.request(
                 "/internal/tools/call", {"name": name, "arguments": arguments, "chat_id": context.chat_id}
             )
-            if response.status_code == 403:
-                return self.error("员工绑定不可用，请检查绑定状态", code="binding_required")
             if not response.is_success:
                 code, message = "tool_error", "工具执行失败"
                 try:
@@ -139,8 +245,11 @@ class Avatar2ToolHandler:
                         code = detail["errorCode"][:40]
                         if isinstance(detail.get("message"), str):
                             message = detail["message"][:120]
+                        return self.error(message, code=code)
                 except ValueError:
                     pass
+                if response.status_code == 403:
+                    return self.error("员工绑定不可用，请检查绑定状态", code="binding_required")
                 return self.error(message, code=code)
             data = response.json()
             card = data.get("uiCard") if isinstance(data, dict) else None

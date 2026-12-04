@@ -30,7 +30,7 @@ _SKILL_FILENAME = "SKILL.md"
 _DEFAULT_LIMIT = 10
 _MAX_LIMIT = 25
 _BUILTIN_SKILLS_PUBLISHER_ID = "omni:skills"
-_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_TOKEN_RE = re.compile(r"[a-z0-9]+|[\u4e00-\u9fff]+")
 
 
 @dataclass(frozen=True)
@@ -67,6 +67,7 @@ class SkillHandler:
         skills_repository: SkillsRepository | None = None,
         skill_user_id: str | None = None,
         allowed_source_ids: set[str] | None = None,
+        department_skills: list[dict[str, str]] | None = None,
     ) -> None:
         self._skills_dir = skills_dir
         self._searcher_client = searcher_client
@@ -74,6 +75,7 @@ class SkillHandler:
             connector_manager_url.rstrip("/") if connector_manager_url else None
         )
         self._available: dict[str, Path] = {}
+        self._department_skills = {skill["id"]: skill for skill in department_skills or []}
         self._connector_skills: dict[str, ConnectorSkill] = {}
         self._connector_skills_loaded = False
         self._library_skills: dict[str, Skill] = {}
@@ -163,7 +165,7 @@ class SkillHandler:
             self._library_skills = {}
 
     def has_skills(self) -> bool:
-        return bool(self._available or self._connector_skills or self._library_skills)
+        return bool(self._department_skills or self._available or self._connector_skills or self._library_skills)
 
     def get_tools(self) -> list[ToolParam]:
         return [
@@ -242,6 +244,10 @@ class SkillHandler:
                 is_error=True,
             )
         await self.refresh_connector_skills()
+        department_skill = self._department_skills.get(skill)
+        if department_skill is not None:
+            return ToolResult(content=[{"type": "text", "text": department_skill["instructions"]}])
+
         path = self._available.get(skill)
         if path:
             content = path.read_text(encoding="utf-8")
@@ -383,6 +389,7 @@ class SkillHandler:
     def _all_skill_ids(self) -> set[str]:
         return (
             set(self._available)
+            | set(self._department_skills)
             | set(self._connector_skills)
             | set(self._library_skills)
         )
@@ -505,7 +512,20 @@ class SkillHandler:
 
     async def _skill_capabilities(self) -> list[CapabilityUpsert]:
         capabilities: list[CapabilityUpsert] = []
+        for skill_id, skill in self._department_skills.items():
+            title, description, body = skill["title"], skill["description"], skill["instructions"]
+            capabilities.append(CapabilityUpsert(
+                id=f"skill:{skill_id}",
+                capability_type="skill",
+                name=skill_id,
+                description=description,
+                publisher_id=f"avatar2:department:{skill['department']}",
+                search_text=f"{skill_id} {title} {description}\n{body}",
+                data={"skill_id": skill_id, "title": title, "description": description, "body": body},
+            ))
         for skill_id, path in self._available.items():
+            if skill_id in self._department_skills:
+                continue
             content = path.read_text()
             title = self._title(skill_id, content)
             capabilities.append(
@@ -526,6 +546,8 @@ class SkillHandler:
                 )
             )
         for skill_id, skill in self._connector_skills.items():
+            if skill_id in self._department_skills:
+                continue
             content = await self._connector_skill_content(skill_id)
             body = content or skill.description
             capabilities.append(
