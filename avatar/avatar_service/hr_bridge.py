@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 import logging
 import re
@@ -165,28 +167,7 @@ class HrBridge:
         @router.post("/v1/sessions/{session}/hr/leave-confirmations/{operation}/confirm")
         async def confirm_leave(session: str, operation: str, auth=Depends(current)):
             owner, key = auth[0]["id"], auth[1]
-            item = self.confirmations.confirm(owner, session, operation)
-            if item["status"] == "submitted":
-                return item
-            self.publish_confirmation(owner, session, item)
-            action = item["action"]
-            result = await self.invoke(action, item["input"], key, session, operation)
-            payload = result.get("data", {})
-            request = payload.get("request", {})
-            leave_id = request.get("id")
-            if not isinstance(leave_id, str) or not leave_id:
-                raise HTTPException(502, "HR 未返回正式单号，请用同一确认卡片重试")
-            review_result = None
-            if action == "review_leave":
-                status, applied = request.get("status"), payload.get("decisionApplied")
-                if (leave_id != item["input"]["requestId"]
-                        or status not in ("pending", "approved", "rejected", "cancelled")
-                        or not isinstance(applied, bool)):
-                    raise HTTPException(502, "HR 未返回有效审批结果，请用同一确认卡片重试")
-                review_result = {"status": status, "applied": applied}
-            item = self.confirmations.complete(owner, session, operation, leave_id, review_result)
-            self.publish_confirmation(owner, session, item)
-            return item
+            return await self.confirm_operation(owner, key, session, operation)
 
         @router.post("/internal/hr/tool")
         async def call_tool(body: dict):
@@ -214,6 +195,30 @@ class HrBridge:
                 raise
 
         return router
+
+    async def confirm_operation(self, owner, key, session, operation):
+        item = self.confirmations.confirm(owner, session, operation)
+        if item["status"] == "submitted":
+            return item
+        self.publish_confirmation(owner, session, item)
+        action = item["action"]
+        result = await self.invoke(action, item["input"], key, session, operation)
+        payload = result.get("data", {})
+        request = payload.get("request", {})
+        leave_id = request.get("id")
+        if not isinstance(leave_id, str) or not leave_id:
+            raise HTTPException(502, "HR 未返回正式单号，请用同一确认卡片重试")
+        review_result = None
+        if action == "review_leave":
+            status, applied = request.get("status"), payload.get("decisionApplied")
+            if (leave_id != item["input"]["requestId"]
+                    or status not in ("pending", "approved", "rejected", "cancelled")
+                    or not isinstance(applied, bool)):
+                raise HTTPException(502, "HR 未返回有效审批结果，请用同一确认卡片重试")
+            review_result = {"status": status, "applied": applied}
+        item = self.confirmations.complete(owner, session, operation, leave_id, review_result)
+        self.publish_confirmation(owner, session, item)
+        return item
 
     async def execute_tool(self, turn, key, action, args, mcp_id, title, details):
         if action in ("request_leave", "review_leave"):

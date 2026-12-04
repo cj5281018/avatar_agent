@@ -14,7 +14,7 @@ from __future__ import annotations
 
 import logging
 from dataclasses import dataclass, field
-from typing import Any, Awaitable, Callable, Literal
+from typing import Mapping, Any, Awaitable, Callable, Literal
 
 logger = logging.getLogger(__name__)
 
@@ -67,6 +67,7 @@ class PluginAction:
     # Optional department describe adapter, registered with the action so the
     # public descriptor entry has no department branches.
     describe: DescribeHandler | None = None
+    card_actions: Mapping[str, DescribeHandler] | None = None
 
 
 @dataclass(frozen=True)

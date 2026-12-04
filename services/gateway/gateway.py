@@ -12,43 +12,21 @@ from secrets import compare_digest
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
-from pydantic import BaseModel, ConfigDict, ValidationError
+from pydantic import ValidationError
 
 from .actions import install_actions
 from .bindings import EmployeeBindings
 from .plugins import (
     ActionContext,
     ActionError,
-    DepartmentPlugin,
-    PluginAction,
     build_catalog,
 )
-from .plugins_sample import SAMPLE_PLUGIN
+from .plugin_loader import load_plugins
+from .plugins_hr import install_legacy_drafts
 from avatar_service.db import Store, digest, now, uid
 from avatar_service.hr_bridge import HrBridge
-from avatar_service.leave_confirmation import LEAVE_TYPES, validate_leave
-from avatar_service.stream import Turn
 
 logger = logging.getLogger("uvicorn.error")
-
-
-class LeaveInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    startDate: str
-    endDate: str
-    leaveType: str
-    reason: str
-
-
-leave_schema = LeaveInput.model_json_schema()
-leave_schema["properties"]["leaveType"]["enum"] = sorted(LEAVE_TYPES)
-leave_schema["properties"]["leaveType"]["description"] = "Use annual for 年假."
-
-
-# ---------------------------------------------------------------------------
-# Department handlers. They receive a trusted ActionContext; identity never
-# comes from arguments.
-# ---------------------------------------------------------------------------
 
 
 def _record_operation(
@@ -63,243 +41,8 @@ def _record_operation(
         )
 
 
-async def hr_describe(ctx: ActionContext, operation_id: str, chat_id: str) -> dict:
-    from avatar_service.leave_confirmation import view
 
-    with ctx.store.open() as db:
-        card = view(ctx.bridge.confirmations.owned(db, ctx.employee["id"], chat_id, operation_id))
-    fields = card.get("input", {})
-    submitted = bool(card.get("leaveId"))
-    pending = card.get("status") in ("pending", "confirmed")
-    hr_status = None
-    if submitted:
-        try:
-            history = await ctx.bridge.invoke("list_my_requests", {}, ctx.login_key, "", uid("srq"))
-            entry = next(
-                (record for record in history["data"]["requests"] if record["id"] == card["leaveId"]),
-                None,
-            )
-            hr_status = entry["status"] if entry else None
-        except Exception:
-            hr_status = None
-    allowed = (
-        ["status", "open_hr"]
-        if submitted
-        else ["confirm", "status", "open_hr"]
-        if pending
-        else ["status", "open_hr"]
-    )
-    return {
-        "department": "hr",
-        "departmentName": "人力资源",
-        "action": "leave",
-        "pluginVersion": "1.0.0",
-        "operationId": operation_id,
-        "title": "请假申请",
-        "label": "请假确认卡",
-        "rows": [
-            {"label": "开始日期", "value": fields.get("startDate", "—")},
-            {"label": "结束日期", "value": fields.get("endDate", "—")},
-            {"label": "假别", "value": fields.get("leaveType", "—")},
-            {"label": "事由", "value": fields.get("reason", "—")},
-            {"label": "HR 单号", "value": card.get("leaveId") or "尚未提交"},
-            {"label": "状态", "value": hr_status or card.get("status", "—")},
-        ],
-        "allowed": allowed,
-    }
-
-
-async def testkit_describe(ctx: ActionContext, operation_id: str, chat_id: str) -> dict:
-    return {
-        "department": "testkit",
-        "action": "note",
-        "operationId": operation_id,
-        "title": "测试便签",
-        "label": "测试动作卡",
-        "rows": [
-            {"label": "部门", "value": "testkit"},
-            {"label": "动作", "value": "note"},
-            {"label": "说明", "value": "只读夹具，未写业务"},
-        ],
-        "allowed": [],
-    }
-
-
-async def testkit_prepare_note(ctx: ActionContext, arguments: dict) -> dict:
-    operation = "note_" + __import__("secrets").token_urlsafe(12).replace("-", "_")
-    if ctx.record:
-        ctx.record(operation, "testkit", "note", ctx.user_id, ctx.chat_id)
-    return {
-        "type": "note_preview",
-        "operationId": operation,
-        "summary": {"title": "测试便签", "body": "只读夹具，不写业务"},
-    }
-
-
-async def hr_preview(ctx: ActionContext, arguments: dict) -> dict:
-    fields = validate_leave(arguments)
-    if not ctx.chat_id:
-        # MCP clients without a chat session get a read-only preview.
-        return {"type": "leave_preview", "input": fields, "persisted": False}
-    with ctx.store.open() as db:
-        db.execute(
-            "INSERT OR IGNORE INTO sessions(id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)",
-            (ctx.chat_id, ctx.employee["id"], "工作台请假", now(), now()),
-        )
-    item = ctx.bridge.confirmations.propose(
-        Turn(ctx.chat_id, ctx.employee["id"], ctx.login_key), fields
-    )
-    if ctx.record:
-        ctx.record(item["operationId"], "hr", "preview_leave", ctx.user_id, ctx.chat_id)
-    return {"type": "leave_preview", **item}
-
-
-async def hr_list_my_requests(ctx: ActionContext, arguments: dict) -> dict:
-    if arguments:
-        raise ActionError("invalid_arguments", "该动作不接受参数")
-    data = await ctx.bridge.invoke("list_my_requests", {}, ctx.login_key, "", uid("srq"))
-    return data["data"]
-
-
-async def testkit_write(ctx: ActionContext, arguments: dict) -> dict:
-    """A write action that must never run through an ordinary tool entry."""
-    with ctx.store.open() as db:
-        db.execute("CREATE TABLE IF NOT EXISTS testkit_writes(id INTEGER PRIMARY KEY)")
-        db.execute("INSERT INTO testkit_writes DEFAULT VALUES")
-    return {"type": "testkit_write", "written": True}
-
-
-async def testkit_fail(ctx: ActionContext, arguments: dict) -> dict:
-    """A registered read action that always fails, for isolation tests."""
-    raise ActionError("tool_error", "测试插件执行失败")
-
-
-async def testkit_counter(ctx: ActionContext, arguments: dict) -> dict:
-    with ctx.store.open() as db:
-        db.execute("CREATE TABLE IF NOT EXISTS testkit_writes(id INTEGER PRIMARY KEY)")
-        count = db.execute("SELECT count(*) FROM testkit_writes").fetchone()[0]
-    return {"type": "testkit_counter", "writes": count}
-
-
-async def testkit_preview(ctx: ActionContext, arguments: dict) -> dict:
-    # Deliberately reuses the action id "preview_leave" under another
-    # department: routing is by tool name, not by action id alone.
-    return {"type": "echo", "department": "testkit", "action": "preview_leave", "pluginVersion": "0.0.1"}
-
-
-async def testkit_echo(ctx: ActionContext, arguments: dict) -> dict:
-    message = arguments.get("message", "")
-    if not isinstance(message, str):
-        raise ActionError("invalid_arguments", "参数不正确")
-    return {
-        "type": "echo",
-        "department": "testkit",
-        "action": "echo",
-        "pluginVersion": "0.0.1",
-        "message": message[:100],
-    }
-
-
-HR_PLUGIN = DepartmentPlugin(
-    id="hr",
-    display_name="人力资源",
-    version="1.0.0",
-    web_entry="/web/me",
-    actions=(
-        PluginAction(
-            id="preview_leave",
-            tool="hr_preview_leave",
-            description="预览请假日期、假别和事由，返回待员工核对的内容",
-            input_schema=leave_schema,
-            handler=hr_preview,
-            policy="draft",
-            describe=hr_describe,
-            summary_fields=("startDate", "endDate", "leaveType"),
-        ),
-        PluginAction(
-            id="list_my_requests",
-            tool="hr_list_my_requests",
-            description="查询当前员工的请假申请",
-            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
-            handler=hr_list_my_requests,
-            policy="read",
-            summary_fields=("id", "status"),
-        ),
-    ),
-)
-
-TEST_PLUGIN = DepartmentPlugin(
-    id="testkit",
-    display_name="接入测试",
-    version="0.0.1",
-    actions=(
-        PluginAction(
-            id="preview_leave",
-            tool="testkit_preview_leave",
-            description="仅用于接入测试的同名动作，只读",
-            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
-            handler=testkit_preview,
-            policy="read",
-        ),
-        PluginAction(
-            id="write",
-            tool="testkit_write",
-            description="仅用于策略测试的写动作，普通工具入口必须拒绝",
-            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
-            handler=testkit_write,
-            policy="write",
-        ),
-        PluginAction(
-            id="note",
-            tool="testkit_prepare_note",
-            description="创建一个受控的测试操作记录，供通用卡描述验证",
-            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
-            handler=testkit_prepare_note,
-            policy="draft",
-            describe=testkit_describe,
-        ),
-        PluginAction(
-            id="fail",
-            tool="testkit_fail",
-            description="仅用于故障隔离测试的只读动作，执行时必定失败",
-            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
-            handler=testkit_fail,
-            policy="read",
-        ),
-        PluginAction(
-            id="counter",
-            tool="testkit_counter",
-            description="读取测试写动作的调用次数",
-            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
-            handler=testkit_counter,
-            policy="read",
-        ),
-        PluginAction(
-            id="echo",
-            tool="testkit_echo",
-            description="仅用于接入测试的只读回显，不返回任何业务数据",
-            input_schema={
-                "type": "object",
-                "properties": {"message": {"type": "string", "description": "回显文本"}},
-                "additionalProperties": False,
-            },
-            handler=testkit_echo,
-            policy="read",
-        ),
-    ),
-)
-
-
-def _catalog():
-    plugins = [HR_PLUGIN]
-    if os.environ.get("AVATAR2_ENABLE_TEST_PLUGIN", "").strip() == "1":
-        plugins.append(TEST_PLUGIN)
-    if os.environ.get("AVATAR2_ENABLE_SAMPLE_PLUGIN", "").strip() == "1":
-        plugins.append(SAMPLE_PLUGIN)
-    return build_catalog(plugins)
-
-
-CATALOG = _catalog()
+CATALOG = build_catalog(load_plugins())
 
 
 async def execute_action(
@@ -410,17 +153,7 @@ def create_app(directory=None):
             )
         return {"sessionId": session}
 
-    @app.post("/sessions/{session}/leave-drafts", status_code=201)
-    def draft(session: str, body: LeaveInput, auth=Depends(authenticate)):
-        user, key = auth
-        return bridge.confirmations.propose(Turn(session, user["id"], key), body.model_dump())
-
-    @app.get("/sessions/{session}/leave-drafts/{operation}")
-    def status(session: str, operation: str, auth=Depends(authenticate)):
-        from avatar_service.leave_confirmation import view
-
-        with bridge.store.open() as db:
-            return view(bridge.confirmations.owned(db, auth[0]["id"], session, operation))
+    install_legacy_drafts(app, bridge, authenticate)
 
     @app.post("/mcp")
     async def mcp(request: Request, authorization: str = Header(default="")):

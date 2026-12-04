@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import asyncio
 from dataclasses import replace
 from unittest.mock import AsyncMock
@@ -6,7 +8,7 @@ import pytest
 
 from services.gateway import gateway
 from services.gateway.plugins import (
-    ActionContext, ActionError, Catalog, CatalogError, DepartmentPlugin,
+    ActionContext, ActionError, CatalogError, DepartmentPlugin,
     PluginAction, build_catalog,
 )
 

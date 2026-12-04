@@ -1,7 +1,12 @@
 """Ordinary chat integration with the private department tool gateway."""
+from __future__ import annotations
+
 import json
 import logging
 import os
+import time
+import asyncio
+import weakref
 
 import httpx
 
@@ -11,6 +16,45 @@ logger = logging.getLogger(__name__)
 
 
 class Avatar2ToolHandler:
+    _clients = weakref.WeakKeyDictionary()
+    _catalog_cache = {}
+
+    @classmethod
+    def shared_client(cls):
+        loop = asyncio.get_running_loop()
+        client = cls._clients.get(loop)
+        if client is None or client.is_closed:
+            client = cls._clients[loop] = httpx.AsyncClient(timeout=20, trust_env=False)
+        return client
+
+    @classmethod
+    async def close_client(cls):
+        client = cls._clients.pop(asyncio.get_running_loop(), None)
+        if client is not None:
+            await client.aclose()
+
+    @classmethod
+    def clear_catalog_cache(cls):
+        cls._catalog_cache.clear()
+
+    async def catalog(self):
+        try:
+            ttl = float(os.getenv("AVATAR2_CATALOG_CACHE_TTL", "30"))
+        except ValueError:
+            ttl = 30
+        cached = self._catalog_cache.get(self.endpoint)
+        if ttl > 0 and cached is not None and time.monotonic() - cached[0] < ttl:
+            return cached[1]
+        reply = await self.shared_client().get(self.endpoint + "/internal/catalog", headers=self.headers)
+        reply.raise_for_status()
+        payload = reply.json()
+        tools = payload.get("tools") if isinstance(payload, dict) else None
+        if not isinstance(tools, dict):
+            return {}
+        if ttl > 0:
+            self._catalog_cache[self.endpoint] = (time.monotonic(), tools)
+        return tools
+
     def __init__(self, endpoint, secret, user_id):
         self.endpoint = endpoint.rstrip("/")
         self.headers = {"Authorization": "Bearer " + secret}
@@ -18,11 +62,10 @@ class Avatar2ToolHandler:
         self.tools = {}
 
     async def request(self, path, body):
-        async with httpx.AsyncClient(timeout=20, trust_env=False) as client:
-            return await client.post(
-                self.endpoint + path, headers=self.headers,
-                json={"user_id": self.user_id, **body},
-            )
+        return await self.shared_client().post(
+            self.endpoint + path, headers=self.headers,
+            json={"user_id": self.user_id, **body},
+        )
 
     @classmethod
     async def discover(cls, user_id):
@@ -36,19 +79,9 @@ class Avatar2ToolHandler:
             if reply.status_code == 403:
                 return None
             reply.raise_for_status()
-            catalog = {}
             try:
-                # The catalog is a GET with service credentials; it carries
-                # trace/approval metadata, not tool protocol definitions.
-                async with httpx.AsyncClient(timeout=20, trust_env=False) as client:
-                    meta_reply = await client.get(
-                        handler.endpoint + "/internal/catalog", headers=handler.headers
-                    )
-                if meta_reply.is_success:
-                    catalog = meta_reply.json().get("tools", {})
+                catalog = await handler.catalog()
             except (httpx.HTTPError, ValueError):
-                # Without metadata the tools still work; the trace loses the
-                # department attribution and approval falls back to deny.
                 catalog = {}
             for tool in reply.json()["tools"]:
                 metadata = catalog.get(tool["name"]) if isinstance(catalog, dict) else None
@@ -110,10 +143,12 @@ class Avatar2ToolHandler:
                     pass
                 return self.error(message, code=code)
             data = response.json()
-            if isinstance(data, dict) and data.get("type") == "leave_preview" and data.get("operationId"):
+            card = data.get("uiCard") if isinstance(data, dict) else None
+            if isinstance(card, dict) and isinstance(card.get("operationId"), str) and card["operationId"].strip():
+                guidance = card.get("guidance")
                 data["responseGuidance"] = (
-                    "工作台已渲染可操作的请假确认卡。只简短提示用户核对卡片并手动确认。"
-                    "不要重复草稿字段，不要绘制表格、文本框或代码块，不要声称已经提交。"
+                    guidance if isinstance(guidance, str) and guidance.strip()
+                    else "请提示用户核对业务确认卡并手动确认。不要声称操作已经提交。"
                 )
             return ToolResult(content=[{"type": "text", "text": json.dumps(data, ensure_ascii=False)}])
         except (httpx.HTTPError, ValueError):

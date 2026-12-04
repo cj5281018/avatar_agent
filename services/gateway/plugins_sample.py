@@ -3,7 +3,7 @@
 It exists only to prove that a brand-new department can be discovered, called,
 rendered by the generic card and fail safely through the shared gateway, with no
 change to the dispatcher, the AI tool handler or the workbench. Registration
-lives in ``gateway._catalog`` (two lines); this file is the whole plugin.
+lives in the plugin registry.
 """
 
 from __future__ import annotations
@@ -28,6 +28,12 @@ async def prepare(ctx: ActionContext, arguments: dict) -> dict:
     if ctx.record:
         ctx.record(operation, "sample", "prepare", ctx.user_id, ctx.chat_id)
     return {
+        "uiCard": {
+            "operationId": operation,
+            "department": "sample",
+            "action": "prepare",
+            "guidance": "请核对示例动作卡。",
+        },
         "type": "sample_preview",
         "operationId": operation,
         "department": "sample",
@@ -52,6 +58,10 @@ async def describe_adapter(ctx: ActionContext, operation_id: str, chat_id: str) 
         ],
         "allowed": [],
     }
+
+
+async def status(ctx: ActionContext, operation_id: str, chat_id: str) -> dict:
+    return {"operationId": operation_id, "status": "prepared"}
 
 
 async def explode(ctx: ActionContext, arguments: dict) -> dict:
@@ -79,6 +89,7 @@ SAMPLE_PLUGIN = DepartmentPlugin(
             handler=prepare,
             policy="draft",
             describe=describe_adapter,
+            card_actions={"status": status},
         ),
         PluginAction(
             id="explode",

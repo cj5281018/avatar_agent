@@ -1,4 +1,7 @@
+from __future__ import annotations
+
 import os
+import re
 from secrets import compare_digest
 from typing import Annotated
 
@@ -117,27 +120,29 @@ def install_actions(app, bridge, catalog, dispatch, tools, record=None):
     @app.post("/internal/cards/{session}/{operation}/{action}")
     async def card(session: WorkbenchUser, operation: str, action: str, body: EmployeeRequest,
                    bindings=Depends(authorize)):
-        _, token = bindings.credential(body.user_id)
-        if not operation.startswith("lop_") or not operation[4:].replace("-", "").replace("_", "").isalnum():
+        if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{1,79}", operation):
             raise HTTPException(400, "操作编号无效")
-        async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://local") as client:
-            headers = {"Authorization": "Bearer " + token}
-            if action == "confirm":
-                response = await client.post(
-                    f"/v1/sessions/{session}/hr/leave-confirmations/{operation}/confirm", headers=headers)
-            elif action == "status":
-                response = await client.get(f"/sessions/{session}/leave-drafts/{operation}", headers=headers)
-            else:
-                raise HTTPException(404, "操作不存在")
-        if response.is_error:
-            raise HTTPException(response.status_code, response.json().get("detail", "操作失败"))
-        item = response.json()
-        if action == "status" and item.get("leaveId"):
-            history = await bridge.invoke("list_my_requests", {}, digest(token), "", uid("srq"))
-            entry = next((record for record in history["data"]["requests"]
-                          if record["id"] == item["leaveId"]), None)
-            if entry is None:
-                raise HTTPException(502, "HR 暂未查到此申请")
-            item["hrStatus"] = entry["status"]
-        return item
+        with bridge.store.open() as db:
+            entry = db.execute(
+                "SELECT department,action,user_id,chat_id FROM action_operations WHERE operation_id=?",
+                (operation,),
+            ).fetchone()
+        if entry is not None:
+            if entry["user_id"] != body.user_id or entry["chat_id"] != session:
+                raise HTTPException(403, "操作与调用身份不匹配")
+            department, lookup_action = entry["department"], entry["action"]
+        elif operation.startswith("lop_"):
+            department, lookup_action = "hr", "preview_leave"
+        else:
+            raise HTTPException(404, "操作不存在")
 
+        route = catalog.action(department, lookup_action)
+        handler = (route[1].card_actions or {}).get(action) if route else None
+        if handler is None:
+            raise HTTPException(404, "操作不存在")
+        employee, key = bindings.resolve(body.user_id)
+        ctx = ActionContext(bridge, bridge.store, body.user_id, key, session, employee, record)
+        try:
+            return await handler(ctx, operation, session)
+        except ActionError as exc:
+            raise HTTPException(exc.status, detail={"errorCode": exc.code, "message": exc.message})
