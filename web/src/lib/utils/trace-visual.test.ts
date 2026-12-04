@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { computeWaterfallBars, extractRunSummary, formatTraceDuration, formatTraceTokens } from './trace-visual.ts'
+import { groupRunsBySession, computeWaterfallBars, extractRunSummary, formatTraceDuration, formatTraceTokens } from './trace-visual.ts'
 
 const stamp = (ms: number) => new Date(ms).toISOString()
 
@@ -22,7 +22,7 @@ test('handles zero duration, missing timestamps and clipped spans', () => {
     ]
     const [cover, outside, missing, inferred] = computeWaterfallBars(items, 1000, stamp(1000))
     assert.deepEqual([cover.left, cover.width], [0, 100])
-    assert.deepEqual([outside.left, outside.width, outside.label, outside.phase], [98.5, 1.5, '技能', 'error'])
+    assert.deepEqual([outside.left, outside.width, outside.label, outside.phase], [98.5, 1.5, 'Skill', 'error'])
     assert.deepEqual([missing.left, missing.width, missing.label], [0, 1.5, '发现'])
     assert.deepEqual([inferred.left, inferred.width], [15, 10])
     assert.equal(computeWaterfallBars([items[2]], 0)[0].width, 1.5)
@@ -50,4 +50,19 @@ test('extracts only measured values from the last terminal summary', () => {
         durationMs: 1000, firstTextMs: 100, totalInputTokens: 120, totalOutputTokens: 0, modelDurationMs: 500,
     })
     assert.equal(extractRunSummary([]).firstTextMs, null)
+})
+
+
+test('groups by session and sorts sessions and runs by recent activity', () => {
+    const runs = [
+        { chatId: 'a', chatTitle: '会话 A', startedAt: stamp(100) },
+        { chatId: 'b', chatTitle: ' ', startedAt: stamp(200) },
+        { chatId: 'a', chatTitle: null, startedAt: stamp(500) },
+    ]
+    const [first, second] = groupRunsBySession(runs)
+    assert.equal(first.chatId, 'a')
+    assert.equal(first.title, '会话 A')
+    assert.deepEqual(first.runs.map(run => run.startedAt), [stamp(500), stamp(100)])
+    assert.equal(second.title, '未命名会话')
+    assert.deepEqual(groupRunsBySession([]), [])
 })

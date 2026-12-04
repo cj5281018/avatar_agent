@@ -43,8 +43,8 @@ export type SpanNode = {
 
 const TOOL_LABELS: Record<string, string> = {
     search: '知识检索',
-    skill_search: '搜索技能',
-    load_skill: '加载技能',
+    skill_search: '搜索 Skill',
+    load_skill: '加载 Skill',
     load_department_tools: '加载部门工具',
     hr_preview_leave: 'HR · 起草请假',
     hr_list_my_requests: 'HR · 查询本人申请',
@@ -140,7 +140,7 @@ export function buildTraceTree(events: TraceEventInput[]): SpanNode[] {
             subtitle: text(payload.model),
             status,
             durationMs: number(payload.durationMs),
-            startedAt: group.started?.ts ?? null,
+            startedAt: text(group.started?.payload.startedAt) || (group.started?.ts ?? null),
             endedAt: group.finished?.ts ?? null,
             firstSeq: group.firstSeq,
             orphan: false,

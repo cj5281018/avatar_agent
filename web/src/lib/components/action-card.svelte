@@ -22,10 +22,15 @@
     } = $props()
 
     const businessStatus = $derived(formatBusinessStatus(status))
+    const statusAccent = {
+        green: 'bg-emerald-500', indigo: 'bg-indigo-500', amber: 'bg-amber-500',
+        red: 'bg-rose-500', neutral: 'bg-border',
+    }
 </script>
 
 <section class="border-border bg-card my-3 overflow-hidden rounded-xl border shadow-sm"
     aria-label={label} data-testid="generic-action-card">
+    <div class={'h-[3px] ' + statusAccent[businessStatus.tone]} aria-hidden="true"></div>
     <header class="border-border bg-muted/35 flex flex-wrap items-start justify-between gap-3 border-b px-4 py-3">
         <div class="flex min-w-0 items-start gap-3">
             <div class="bg-primary/10 text-primary rounded-lg p-2"><Building2 class="size-4" /></div>
@@ -49,7 +54,7 @@
         </div>
     </header>
     <div class="space-y-3 px-4 py-3">
-        <dl class="grid grid-cols-[minmax(4rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-2 text-sm">
+        <dl class="grid grid-cols-[minmax(4rem,auto)_minmax(0,1fr)] gap-x-4 gap-y-2 rounded-xl bg-muted/45 p-3 text-sm">
             {#each rows as row}
                 <dt class="text-muted-foreground">{row.label}</dt>
                 <dd class="text-foreground break-words">{row.value}</dd>
@@ -61,7 +66,7 @@
                     <button
                         type="button"
                         class={'rounded-lg border px-3 py-1.5 text-xs font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ' +
-                            (button.id === 'confirm' ? 'border-primary bg-primary text-primary-foreground hover:bg-primary/90'
+                            (button.id === 'confirm' ? 'border-indigo-600 bg-indigo-600 text-white hover:bg-indigo-700'
                                 : 'border-border bg-background text-foreground hover:bg-accent')}
                         disabled={button.disabled}
                         data-action={button.id}

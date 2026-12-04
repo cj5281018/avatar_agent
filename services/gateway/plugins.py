@@ -13,7 +13,8 @@ approval policy makes ``build_catalog`` raise before anything is exposed.
 from __future__ import annotations
 
 import logging
-from dataclasses import dataclass, field
+from dataclasses import dataclass
+from threading import RLock
 from typing import Mapping, Any, Awaitable, Callable, Literal
 
 logger = logging.getLogger(__name__)
@@ -92,13 +93,46 @@ class DepartmentPlugin:
     skills: tuple[PluginSkill, ...] = ()
 
 
-@dataclass
 class Catalog:
-    plugins: dict[str, DepartmentPlugin] = field(default_factory=dict)
-    _by_tool: dict[str, tuple[DepartmentPlugin, PluginAction]] = field(default_factory=dict)
+    def __init__(self) -> None:
+        self._state = ({}, {})
+        self._lock = RLock()
+
+    @property
+    def plugins(self) -> Mapping[str, DepartmentPlugin]:
+        return self._state[0]
+
+    @property
+    def _by_tool(self) -> Mapping[str, tuple[DepartmentPlugin, PluginAction]]:
+        return self._state[1]
 
     def add(self, plugin: DepartmentPlugin) -> None:
-        if not plugin.id or plugin.id in self.plugins:
+        with self._lock:
+            if plugin.id in self.plugins:
+                raise CatalogError(f"duplicate department id: {plugin.id!r}")
+            self.upsert(plugin)
+
+    def upsert(self, plugin: DepartmentPlugin, *, before_publish=None) -> None:
+        with self._lock:
+            plugins, tools = self._without(plugin.id)
+            self._validate(plugin, plugins, tools)
+            if before_publish is not None:
+                before_publish()
+            self._state = plugins, tools
+
+    def remove(self, department_id: str) -> None:
+        with self._lock:
+            self._state = self._without(department_id)
+
+    def _without(self, department_id: str):
+        return (
+            {key: value for key, value in self.plugins.items() if key != department_id},
+            {key: value for key, value in self._by_tool.items() if value[0].id != department_id},
+        )
+
+    @staticmethod
+    def _validate(plugin, plugins, tools) -> None:
+        if not plugin.id:
             raise CatalogError(f"duplicate department id: {plugin.id!r}")
         if not plugin.actions:
             raise CatalogError(f"department {plugin.id!r} has no actions")
@@ -108,15 +142,15 @@ class Catalog:
             if not action.id or action.id in seen_actions:
                 raise CatalogError(f"duplicate action {action.id!r} in department {plugin.id!r}")
             seen_actions.add(action.id)
-            if action.tool in self._by_tool or action.tool in staged:
-                owner = (self._by_tool.get(action.tool) or staged[action.tool])[0].id
+            if action.tool in tools or action.tool in staged:
+                owner = (tools.get(action.tool) or staged[action.tool])[0].id
                 raise CatalogError(f"tool {action.tool!r} already owned by department {owner!r}")
             if action.policy not in POLICIES:
                 raise CatalogError(f"unknown approval policy {action.policy!r} for {action.tool!r}")
             if not callable(action.handler):
                 raise CatalogError(f"action {action.tool!r} has no executable handler")
             staged[action.tool] = (plugin, action)
-        skill_ids = {skill.id for registered in self.plugins.values() for skill in registered.skills}
+        skill_ids = {skill.id for registered in plugins.values() for skill in registered.skills}
         for skill in plugin.skills:
             if not all(isinstance(value, str) and value.strip()
                        for value in (skill.id, skill.title, skill.instructions)):
@@ -125,8 +159,8 @@ class Catalog:
                 raise CatalogError(f"duplicate skill id: {skill.id!r}")
             skill_ids.add(skill.id)
         # Commit only after the whole plugin validated.
-        self._by_tool.update(staged)
-        self.plugins[plugin.id] = plugin
+        tools.update(staged)
+        plugins[plugin.id] = plugin
 
     def route(self, tool_name: str) -> tuple[DepartmentPlugin, PluginAction] | None:
         return self._by_tool.get(tool_name)

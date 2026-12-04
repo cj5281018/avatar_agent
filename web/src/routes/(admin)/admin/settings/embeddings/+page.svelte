@@ -189,7 +189,7 @@
         {#if connectedProviders.length > 0}
             <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 {#each connectedProviders as { type, provider, meta } (provider.id)}
-                    <Card.Root class="group/card">
+                    <Card.Root class={'group/card ' + (provider.isCurrent ? 'border-emerald-500/65' : '')}>
                         <Card.Header class="pb-2">
                             <div class="flex items-center gap-3">
                                 {#if meta.icon}
@@ -220,7 +220,7 @@
                                             已配置
                                         </Badge>
                                         {#if provider.isCurrent}
-                                            <Badge variant="default">当前使用</Badge>
+                                            <Badge class="bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300">当前生效</Badge>
                                         {/if}
                                     </div>
                                 </div>

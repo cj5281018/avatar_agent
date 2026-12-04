@@ -389,7 +389,7 @@
                 class="mb-2 flex w-full cursor-pointer items-center justify-start has-[>svg]:px-2"
                 variant="ghost">
                 <BookOpen />
-                <span class="group-data-[collapsible=icon]:hidden">技能库</span>
+                <span class="group-data-[collapsible=icon]:hidden">Skill 库</span>
             </Button>
             <Button
                 href="/projects"
@@ -521,7 +521,7 @@
                                 {:else if page.url.pathname.startsWith('/agents')}
                                     智能体
                                 {:else if page.url.pathname.startsWith('/skills')}
-                                    技能库
+                                    Skill 库
                                 {:else}
                                     <!-- empty -->
                                 {/if}

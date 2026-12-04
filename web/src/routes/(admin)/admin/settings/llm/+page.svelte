@@ -442,17 +442,19 @@
                                         <button
                                             type="button"
                                             class="group hover:bg-sidebar-accent hover:text-sidebar-accent-foreground dark:hover:bg-sidebar-accent/50 focus-visible:bg-sidebar-accent focus-visible:text-sidebar-accent-foreground focus-visible:ring-sidebar-ring flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-4 text-left transition-colors focus-visible:ring-2"
+                                            class:border={role === 'default'}
+                                            class:border-emerald-500={role === 'default'}
                                             onclick={() => openModelDetail(provider, model)}>
                                             <span
                                                 class="min-w-0 flex-1 truncate text-sm font-medium"
                                                 >{model.displayName}</span>
                                             {#if role !== 'unassigned'}
                                                 <span
-                                                    class={`inline-flex shrink-0 items-center gap-1.5 text-xs ${role === 'default' ? 'text-amber-700 dark:text-amber-400' : 'text-blue-700 dark:text-blue-400'}`}>
+                                                    class={`inline-flex shrink-0 items-center gap-1.5 text-xs ${role === 'default' ? 'rounded-full bg-emerald-100 px-2 py-0.5 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-300' : 'text-blue-700 dark:text-blue-400'}`}>
                                                     <span
-                                                        class={`h-1.5 w-1.5 rounded-full ${role === 'default' ? 'bg-amber-600' : 'bg-blue-600'}`}
+                                                        class={`h-1.5 w-1.5 rounded-full ${role === 'default' ? 'bg-emerald-600' : 'bg-blue-600'}`}
                                                     ></span>
-                                                    {roleLabel(role)}
+                                                    {role === 'default' ? '当前生效' : roleLabel(role)}
                                                 </span>
                                             {/if}
                                             <span

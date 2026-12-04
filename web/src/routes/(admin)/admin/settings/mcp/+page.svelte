@@ -239,18 +239,18 @@
                         bind:value={authType}
                         class="border-input bg-background w-full rounded-md border px-3 py-2 text-sm">
                         <option value="">公开，无需凭据</option>
-                        <option value={AuthType.BEARER_TOKEN}>共享 Bearer 令牌</option>
+                        <option value={AuthType.BEARER_TOKEN}>共享 Bearer Token</option>
                         <option value={AuthType.OAUTH}>按用户进行 OAuth 授权</option>
                     </select>
                 </div>
                 {#if authType === AuthType.BEARER_TOKEN}
                     <div class="space-y-2">
-                        <Label for="token">Bearer 令牌</Label>
+                        <Label for="token">Bearer Token</Label>
                         <Input
                             id="token"
                             type="password"
                             bind:value={bearerToken}
-                            placeholder="粘贴令牌" />
+                            placeholder="粘贴Token" />
                     </div>
                 {/if}
                 {#if authType === AuthType.OAUTH}

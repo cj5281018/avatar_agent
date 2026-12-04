@@ -1,7 +1,7 @@
 const PHASES = {
     model: { label: '模型', color: 'bg-indigo-400/75 dark:bg-indigo-400/80', badge: 'bg-indigo-100 text-indigo-800 dark:bg-indigo-500/15 dark:text-indigo-200' },
     retrieval: { label: '检索', color: 'bg-sky-400/75 dark:bg-sky-400/80', badge: 'bg-sky-100 text-sky-800 dark:bg-sky-500/15 dark:text-sky-200' },
-    skill: { label: '技能', color: 'bg-violet-400/75 dark:bg-violet-400/80', badge: 'bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200' },
+    skill: { label: 'Skill', color: 'bg-violet-400/75 dark:bg-violet-400/80', badge: 'bg-violet-100 text-violet-800 dark:bg-violet-500/15 dark:text-violet-200' },
     discovery: { label: '发现', color: 'bg-amber-400/75 dark:bg-amber-400/80', badge: 'bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-200' },
     action: { label: '部门动作', color: 'bg-emerald-400/75 dark:bg-emerald-400/80', badge: 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/15 dark:text-emerald-200' },
     error: { label: '失败', color: 'bg-rose-400/75 dark:bg-rose-400/80', badge: 'bg-rose-100 text-rose-800 dark:bg-rose-500/15 dark:text-rose-200' },
@@ -104,4 +104,26 @@ export function runStatusBadge(status: string) {
         case 'interrupted': return PHASES.discovery.badge
         default: return 'bg-muted text-muted-foreground'
     }
+}
+
+
+type SessionRun = { chatId: string; chatTitle: string | null; startedAt: string }
+
+export function groupRunsBySession<T extends SessionRun>(runs: readonly T[]) {
+    const groups = new Map<string, T[]>()
+    const date = (run: T) => Date.parse(run.startedAt) || 0
+    for (const run of runs) {
+        const group = groups.get(run.chatId)
+        if (group) group.push(run)
+        else groups.set(run.chatId, [run])
+    }
+    return Array.from(groups, ([chatId, items]) => {
+        items.sort((a, b) => date(b) - date(a))
+        return {
+            chatId,
+            title: items.find((run) => run.chatTitle?.trim())?.chatTitle?.trim() || '未命名会话',
+            latest: items[0],
+            runs: items,
+        }
+    }).sort((a, b) => date(b.latest) - date(a.latest))
 }

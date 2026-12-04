@@ -9,12 +9,22 @@ which covers the Redis producer path as well.
 
 from __future__ import annotations
 
+import time
+from datetime import datetime, timezone
 from contextvars import ContextVar
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from tracing.writer import TraceWriter
+
+
+@dataclass
+class ModelRequest:
+    model: str | None
+    started: float
+    timestamp: str
+    failed_at: float | None = None
 
 
 @dataclass
@@ -30,6 +40,7 @@ class ActiveRun:
     dropped: int = 0
     capture_error: str | None = None
     failure: str | None = None
+    model_requests: list[ModelRequest] = field(default_factory=list)
     extra: dict[str, str] = field(default_factory=dict)
 
 
@@ -58,3 +69,17 @@ def mark_failure(message: str) -> None:
     run = _active_run.get()
     if run is not None and run.failure is None:
         run.failure = message
+
+
+def begin_model_request(model: str | None) -> ModelRequest | None:
+    run = active_run()
+    if run is None:
+        return None
+    request = ModelRequest(model, time.monotonic(), datetime.now(timezone.utc).isoformat())
+    run.model_requests.append(request)
+    return request
+
+
+def fail_unclaimed_model_request(request: ModelRequest | None) -> None:
+    if request is not None:
+        request.failed_at = time.monotonic()

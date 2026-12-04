@@ -133,7 +133,7 @@ async function listAvailableProviderModels(
 
 async function fetchVisionByModelId(): Promise<Record<string, boolean>> {
     try {
-        const resp = await fetch(`${env.AI_SERVICE_URL}/models`)
+        const resp = await fetch(`${env.AI_SERVICE_URL}/models`, { signal: AbortSignal.timeout(2500) })
         if (!resp.ok) return {}
         const models = (await resp.json()) as { id: string; supportsVision?: boolean }[]
         return Object.fromEntries(models.map((m) => [m.id, !!m.supportsVision]))

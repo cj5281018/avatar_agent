@@ -198,7 +198,7 @@
                     <Select.Root type="single" bind:value={authType}>
                         <Select.Trigger id="auth" class="w-full cursor-pointer">
                             {authType === AuthType.BEARER_TOKEN
-                                ? '共享 Bearer 令牌'
+                                ? '共享 Bearer Token'
                                 : authType === AuthType.OAUTH
                                   ? '按用户进行 OAuth 授权'
                                   : '公开，无需凭据'}
@@ -207,7 +207,7 @@
                             <Select.Item value="" class="cursor-pointer"
                                 >公开，无需凭据</Select.Item>
                             <Select.Item value={AuthType.BEARER_TOKEN} class="cursor-pointer"
-                                >共享 Bearer 令牌</Select.Item>
+                                >共享 Bearer Token</Select.Item>
                             <Select.Item value={AuthType.OAUTH} class="cursor-pointer"
                                 >按用户进行 OAuth 授权</Select.Item>
                         </Select.Content>
@@ -215,12 +215,12 @@
                 </div>
                 {#if authType === AuthType.BEARER_TOKEN}
                     <div class="space-y-2">
-                        <Label for="token">更换 Bearer 令牌</Label>
+                        <Label for="token">更换 Bearer Token</Label>
                         <Input
                             id="token"
                             type="password"
                             bind:value={bearerToken}
-                            placeholder="留空以保留现有令牌" />
+                            placeholder="留空以保留现有Token" />
                     </div>
                 {/if}
                 <label class="flex items-center gap-2 text-sm">

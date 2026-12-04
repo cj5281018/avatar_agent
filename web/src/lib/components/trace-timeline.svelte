@@ -262,11 +262,12 @@
 {#snippet step(node: SpanNode)}
     {@const bar = bars.get(node.spanId)}
     <details
-        class="border-border bg-card rounded-lg border p-2.5"
-        open={node.status !== 'ok'}
+        class="group/step py-2"
+        open={node.status !== 'ok' || node.children.length > 0}
         data-testid={`trace-step-${node.kind}`}>
-        <summary class="flex cursor-pointer flex-wrap items-center justify-between gap-2 text-sm">
+        <summary class="flex cursor-pointer list-none flex-wrap items-center justify-between gap-x-2 gap-y-1 text-sm [&::-webkit-details-marker]:hidden">
             <span class="font-medium">
+                <span aria-hidden="true" class="mr-1 inline-block transition-transform group-open/step:rotate-90">▸</span>
                 {#if bar}
                     <span class={'mr-1 inline-block rounded-full px-2 py-0.5 text-[11px] ' + bar.badgeClass}>
                         {bar.label}
@@ -284,13 +285,13 @@
                 {#if node.status === 'running'}进行中{:else if node.status === 'error'}失败{:else}完成{/if}
                 {#if node.durationMs !== null}· {formatTraceDuration(node.durationMs)}{/if}
             </span>
-        </summary>
         {#if bar}
-            <div class="bg-muted relative mt-2 h-2 overflow-hidden rounded-full" aria-hidden="true">
+            <div class="bg-muted relative mt-1 h-2 basis-full overflow-hidden rounded-full" aria-hidden="true">
                 <div class={'absolute inset-y-0 rounded-full ' + bar.className}
                     style:left={bar.left + '%'} style:width={bar.width + '%'}></div>
             </div>
         {/if}
+        </summary>
         {#if node.details.length > 0}
             <dl class="mt-2 grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
                 {#each node.details as item (item.label)}
@@ -306,7 +307,7 @@
             </p>
         {/if}
         {#if node.children.length > 0}
-            <div class="mt-2 space-y-2 border-l pl-3">
+            <div class="mt-2 divide-y divide-border rounded-r-lg border-l-2 border-indigo-400/55 bg-muted/45 px-3 dark:border-indigo-500/55">
                 {#each node.children as child (child.spanId)}
                     {@render step(child)}
                 {/each}
@@ -334,24 +335,35 @@
                 </p>
             </details>
         </div>
-        <dl class="grid grid-cols-2 gap-2">
-            <div class="border-border bg-card min-w-0 rounded-lg border p-2.5">
+            <button
+                type="button"
+                class="bg-indigo-50 text-indigo-800 hover:bg-indigo-100 dark:bg-indigo-950 dark:text-indigo-200 dark:hover:bg-indigo-900 inline-flex max-w-full items-center gap-1.5 rounded-full px-2.5 py-0.5 font-mono text-[11px] transition-colors"
+                title="复制 Trace ID"
+                onclick={() => copyId(run.runId)}>
+                <span class="text-muted-foreground font-sans">Trace ID</span>
+                <span class="truncate">{run.runId}</span>
+                <span class="text-muted-foreground shrink-0 font-sans">
+                    {copiedId === run.runId ? '已复制' : '复制'}
+                </span>
+            </button>
+        <dl class="bg-muted/55 divide-border grid grid-cols-4 divide-x rounded-xl">
+            <div class="min-w-0 p-2 sm:p-3">
                 <dt class="text-muted-foreground text-xs">总耗时</dt>
                 <dd class="mt-1 font-semibold tabular-nums">{formatTraceDuration(totalDuration)}</dd>
                 {#if summary.modelDurationMs !== null}
                     <dd class="text-muted-foreground text-xs">模型 {formatTraceDuration(summary.modelDurationMs)}</dd>
                 {/if}
             </div>
-            <div class="border-border bg-card min-w-0 rounded-lg border p-2.5">
+            <div class="min-w-0 p-2 sm:p-3">
                 <dt class="text-muted-foreground text-xs">首字延迟 TTFT</dt>
                 <dd class="mt-1 font-semibold tabular-nums">{formatTraceDuration(summary.firstTextMs)}</dd>
             </div>
-            <div class="border-border bg-card min-w-0 rounded-lg border p-2.5">
-                <dt class="text-muted-foreground text-xs">令牌消耗</dt>
+            <div class="min-w-0 p-2 sm:p-3">
+                <dt class="text-muted-foreground text-xs">Token 消耗</dt>
                 <dd class="mt-1 text-xs tabular-nums">输入 {formatTraceTokens(summary.totalInputTokens)}</dd>
                 <dd class="text-xs tabular-nums">输出 {formatTraceTokens(summary.totalOutputTokens)}</dd>
             </div>
-            <div class="border-border bg-card min-w-0 rounded-lg border p-2.5">
+            <div class="min-w-0 p-2 sm:p-3">
                 <dt class="text-muted-foreground text-xs">记录校验</dt>
                 <dd class="mt-1">
                     <span class={'bg-muted inline-block rounded-md px-1.5 py-0.5 text-xs font-medium ' + (integrity?.tone ?? 'text-muted-foreground')}
@@ -462,17 +474,6 @@
         </section>
 
         <div class="text-muted-foreground flex flex-wrap items-center gap-2 text-xs">
-            <button
-                type="button"
-                class="border-border bg-muted/60 hover:bg-muted text-foreground inline-flex max-w-full items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-mono text-[11px] transition-colors"
-                title="点击复制运行编号"
-                onclick={() => copyId(run.runId)}>
-                <span class="text-muted-foreground font-sans">运行编号</span>
-                <span class="truncate">{run.runId}</span>
-                <span class="text-muted-foreground shrink-0 font-sans">
-                    {copiedId === run.runId ? '已复制' : '复制'}
-                </span>
-            </button>
             {#if run.errorCode}<span>· 结束原因 {run.errorCode}</span>{/if}
             {#if run.toolError}<span>· 本轮有工具失败</span>{/if}
         </div>

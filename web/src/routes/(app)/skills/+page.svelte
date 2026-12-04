@@ -85,7 +85,7 @@
 
     async function handleCreate() {
         if (!newName.trim() || !newDescription.trim() || !newInstructions.trim()) {
-            toast.error('请填写技能名称、说明和指令')
+            toast.error('请填写 Skill 名称、说明和指令')
             return
         }
         saving = true
@@ -102,14 +102,14 @@
             })
             if (res.ok) {
                 showNewForm = false
-                toast.success('技能已创建')
+                toast.success(' Skill 已创建')
                 invalidateAll()
             } else {
                 const body = await res.json()
-                toast.error(body.error || '创建技能失败')
+                toast.error(body.error || '创建 Skill 失败')
             }
         } catch {
-            toast.error('创建技能失败')
+            toast.error('创建 Skill 失败')
         } finally {
             saving = false
         }
@@ -118,7 +118,7 @@
     async function handleUpdate() {
         if (!editingSkill) return
         if (!editName.trim() || !editDescription.trim() || !editInstructions.trim()) {
-            toast.error('请填写技能名称、说明和指令')
+            toast.error('请填写 Skill 名称、说明和指令')
             return
         }
         saving = true
@@ -136,14 +136,14 @@
             if (res.ok) {
                 showEditForm = false
                 editingSkill = null
-                toast.success('技能已更新')
+                toast.success(' Skill 已更新')
                 invalidateAll()
             } else {
                 const body = await res.json()
-                toast.error(body.error || '更新技能失败')
+                toast.error(body.error || '更新 Skill 失败')
             }
         } catch {
-            toast.error('更新技能失败')
+            toast.error('更新 Skill 失败')
         } finally {
             saving = false
         }
@@ -159,13 +159,13 @@
             const res = await fetch(`/api/skills/${skillId}`, { method: 'DELETE' })
             if (!res.ok) {
                 const body = await res.json()
-                toast.error(body.error || '删除技能失败')
+                toast.error(body.error || '删除 Skill 失败')
                 return
             }
-            toast.success('技能已删除')
+            toast.success(' Skill 已删除')
             invalidateAll()
         } catch {
-            toast.error('删除技能失败')
+            toast.error('删除 Skill 失败')
         }
     }
 
@@ -174,27 +174,27 @@
         try {
             const res = await fetch(`/api/skills/${skillId}/clone`, { method: 'POST' })
             if (res.ok) {
-                toast.success('已复制为私有技能')
+                toast.success('已复制为私有 Skill')
                 await invalidateAll()
                 tab = 'mine'
                 return
             }
             const body = await res.json()
-            toast.error(body.error || '复制技能失败')
+            toast.error(body.error || '复制 Skill 失败')
         } catch {
-            toast.error('复制技能失败')
+            toast.error('复制 Skill 失败')
         } finally {
             cloningIds = cloningIds.filter((id) => id !== skillId)
         }
     }
 </script>
 
-<div class="mx-auto max-w-4xl p-6">
+<div class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-8 sm:py-10">
     <div class="mb-6 flex items-center justify-between">
         <div>
-            <h1 class="text-2xl font-bold">技能库</h1>
+            <h1 class="text-2xl font-semibold tracking-tight sm:text-3xl">Skill 库</h1>
             <p class="text-muted-foreground text-sm">
-                创建和管理工作技能。公开技能对所有员工可见。
+                创建和管理工作 Skill。公开 Skill 对所有员工可见。
             </p>
         </div>
         <Button
@@ -204,8 +204,7 @@
                 showNewForm = true
             }}>
             <Plus class="mr-2 h-4 w-4" />
-            新建技能
-        </Button>
+            新建 Skill</Button>
     </div>
 
     <!-- Create skill dialog -->
@@ -213,9 +212,9 @@
         <Dialog.Content
             class="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col sm:max-w-3xl lg:max-w-4xl">
             <Dialog.Header>
-                <Dialog.Title>新建技能</Dialog.Title>
+                <Dialog.Title>新建 Skill</Dialog.Title>
                 <Dialog.Description>
-                    编写加载技能后助手应遵循的指令。
+                    编写加载 Skill 后助手应遵循的指令。
                 </Dialog.Description>
             </Dialog.Header>
             <form
@@ -237,7 +236,7 @@
                         id="new-description"
                         bind:value={newDescription}
                         maxlength={500}
-                        placeholder="简述技能用途和适用场景…" />
+                        placeholder="简述 Skill 用途和适用场景…" />
                 </div>
                 <div class="flex min-h-0 flex-1 flex-col space-y-2">
                     <Label for="new-instructions">指令</Label>
@@ -281,9 +280,9 @@
         <Dialog.Content
             class="flex h-[calc(100dvh-2rem)] max-h-[calc(100dvh-2rem)] flex-col sm:max-w-3xl lg:max-w-4xl">
             <Dialog.Header>
-                <Dialog.Title>编辑技能</Dialog.Title>
+                <Dialog.Title>编辑 Skill</Dialog.Title>
                 <Dialog.Description
-                    >修改技能名称、指令或可见范围。</Dialog.Description>
+                    >修改 Skill 名称、指令或可见范围。</Dialog.Description>
             </Dialog.Header>
             <form
                 onsubmit={(e) => {
@@ -301,7 +300,7 @@
                         id="edit-description"
                         bind:value={editDescription}
                         maxlength={500}
-                        placeholder="简述技能用途和适用场景…" />
+                        placeholder="简述 Skill 用途和适用场景…" />
                 </div>
                 <div class="flex min-h-0 flex-1 flex-col space-y-2">
                     <Label for="edit-instructions">指令</Label>
@@ -341,7 +340,7 @@
     </Dialog.Root>
 
     <div class="mb-4">
-        <Label for="skill-filter">筛选技能</Label>
+        <Label for="skill-filter">筛选 Skill</Label>
         <div class="relative mt-2">
             <Search
                 class="text-muted-foreground pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2" />
@@ -356,29 +355,29 @@
     <!-- Tabs -->
     <Tabs.Root value={tab} onValueChange={(v) => (tab = v)} class="w-full">
         <div class="mb-4 border-b pb-2">
-            <Tabs.List variant="line" class="gap-6 p-0" aria-label="技能库">
+            <Tabs.List variant="line" class="gap-6 p-0" aria-label="Skill 库">
                 <Tabs.Trigger
                     value="mine"
-                    class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                    我的技能 ({mySkills.length})
+                    class="text-muted-foreground h-9 cursor-pointer rounded-md px-3 after:hidden data-[state=active]:!bg-indigo-600 data-[state=active]:!text-white data-[state=active]:font-semibold">
+                    我的 Skill ({mySkills.length})
                 </Tabs.Trigger>
                 <Tabs.Trigger
                     value="public"
-                    class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                    公共技能库 ({publicSkills.length})
+                    class="text-muted-foreground h-9 cursor-pointer rounded-md px-3 after:hidden data-[state=active]:!bg-indigo-600 data-[state=active]:!text-white data-[state=active]:font-semibold">
+                    公共Skill 库 ({publicSkills.length})
                 </Tabs.Trigger>
             </Tabs.List>
         </div>
 
-        <!-- 我的技能 tab -->
+        <!-- 我的 Skill tab -->
         <Tabs.Content value="mine">
             {#if mySkills.length === 0}
                 <div
                     class="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
                     <BookOpen class="text-muted-foreground mb-4 h-12 w-12" />
-                    <h3 class="mb-2 text-lg font-medium">暂无技能</h3>
+                    <h3 class="mb-2 text-lg font-medium">暂无 Skill</h3>
                     <p class="text-muted-foreground mb-4 text-sm">
-                        将常见任务整理为可复用的技能指令。
+                        将常见任务整理为可复用的 Skill 指令。
                     </p>
                     <Button
                         class="cursor-pointer"
@@ -387,16 +386,16 @@
                             showNewForm = true
                         }}>
                         <Plus class="mr-2 h-4 w-4" />
-                        创建第一个技能
-                    </Button>
+                        创建第一个 Skill</Button>
                 </div>
             {:else}
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {#each mySkills as skill (skill.id)}
-                        <Card.Root class="group hover:bg-muted/50 transition-colors">
+                        <Card.Root class="group hover:border-indigo-500/50 transition-colors">
                             <Card.Content class="flex items-start justify-between">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
+                                        <span class="shrink-0 rounded-lg bg-indigo-100 p-2 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><BookOpen class="size-4" aria-hidden="true" /></span>
                                         <h3 class="font-medium">{skill.name}</h3>
                                         {#if skill.visibility === 'public'}
                                             <Badge variant="outline">
@@ -454,24 +453,25 @@
             {/if}
         </Tabs.Content>
 
-        <!-- 公共技能库 tab -->
+        <!-- 公共Skill 库 tab -->
         <Tabs.Content value="public">
             {#if publicSkills.length === 0}
                 <div
                     class="flex flex-col items-center justify-center rounded-lg border border-dashed p-12 text-center">
                     <BookOpen class="text-muted-foreground mb-4 h-12 w-12" />
-                    <h3 class="mb-2 text-lg font-medium">暂无公开技能</h3>
+                    <h3 class="mb-2 text-lg font-medium">暂无公开 Skill</h3>
                     <p class="text-muted-foreground text-sm">
-                        这里会显示其他员工公开的技能，你可以将其复制为私有技能。
+                        这里会显示其他员工公开的 Skill，你可以将其复制为私有 Skill。
                     </p>
                 </div>
             {:else}
                 <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {#each publicSkills as skill (skill.id)}
-                        <Card.Root class="group hover:bg-muted/50 transition-colors">
+                        <Card.Root class="group hover:border-indigo-500/50 transition-colors">
                             <Card.Content class="flex items-start justify-between">
                                 <div class="min-w-0 flex-1">
                                     <div class="flex items-center gap-2">
+                                        <span class="shrink-0 rounded-lg bg-indigo-100 p-2 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300"><BookOpen class="size-4" aria-hidden="true" /></span>
                                         <h3 class="font-medium">{skill.name}</h3>
                                         <Badge variant="outline">
                                             <Globe class="mr-1 h-3 w-3" />
@@ -517,7 +517,7 @@
     }}>
     <AlertDialog.Content>
         <AlertDialog.Header>
-            <AlertDialog.Title>删除技能</AlertDialog.Title>
+            <AlertDialog.Title>删除 Skill</AlertDialog.Title>
             <AlertDialog.Description>
                 将永久删除「{deletingSkill?.name}」，此操作无法撤销。
             </AlertDialog.Description>

@@ -2,10 +2,11 @@
     import * as Sidebar from '$lib/components/ui/sidebar'
     import SidebarNavigationClose from '$lib/components/sidebar-navigation-close.svelte'
     import type { Snippet } from 'svelte'
-    import { cn } from '$lib/utils'
     import { page } from '$app/state'
     import {
         ArrowLeft,
+        BadgeCheck,
+        Plug,
         Cable,
         Users,
         Shield,
@@ -28,7 +29,9 @@
 
     let { data, children }: Props = $props()
 
-    // logout is handled inside SidebarUserMenu
+    function isCurrent(path: string) {
+        return page.url.pathname === path || page.url.pathname.startsWith(path + '/')
+    }
 </script>
 
 <Sidebar.Provider>
@@ -50,10 +53,7 @@
                     <Sidebar.Menu>
                         <Sidebar.MenuItem>
                             <Sidebar.MenuButton
-                                class={cn(
-                                    page.url.pathname === '/admin/settings/integrations' &&
-                                        'bg-sidebar-accent text-sidebar-accent-foreground',
-                                )}>
+                                isActive={isCurrent('/admin/settings/integrations')}>
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/integrations" {...props}>
                                         <Cable class="h-4 w-4" />
@@ -64,10 +64,7 @@
                         </Sidebar.MenuItem>
                         <Sidebar.MenuItem>
                             <Sidebar.MenuButton
-                                class={cn(
-                                    page.url.pathname === '/admin/settings/user-management' &&
-                                        'bg-sidebar-accent text-sidebar-accent-foreground',
-                                )}>
+                                isActive={isCurrent('/admin/settings/user-management')}>
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/user-management" {...props}>
                                         <Users class="h-4 w-4" />
@@ -78,10 +75,7 @@
                         </Sidebar.MenuItem>
                         <Sidebar.MenuItem>
                             <Sidebar.MenuButton
-                                class={cn(
-                                    page.url.pathname === '/admin/settings/authentication' &&
-                                        'bg-sidebar-accent text-sidebar-accent-foreground',
-                                )}>
+                                isActive={isCurrent('/admin/settings/authentication')}>
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/authentication" {...props}>
                                         <Shield class="h-4 w-4" />
@@ -92,10 +86,7 @@
                         </Sidebar.MenuItem>
                         <Sidebar.MenuItem>
                             <Sidebar.MenuButton
-                                class={cn(
-                                    page.url.pathname === '/admin/settings/llm' &&
-                                        'bg-sidebar-accent text-sidebar-accent-foreground',
-                                )}>
+                                isActive={isCurrent('/admin/settings/llm')}>
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/llm" {...props}>
                                         <Cpu class="h-4 w-4" />
@@ -106,10 +97,7 @@
                         </Sidebar.MenuItem>
                         <Sidebar.MenuItem>
                             <Sidebar.MenuButton
-                                class={cn(
-                                    page.url.pathname === '/admin/settings/embeddings' &&
-                                        'bg-sidebar-accent text-sidebar-accent-foreground',
-                                )}>
+                                isActive={isCurrent('/admin/settings/embeddings')}>
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/embeddings" {...props}>
                                         <ArrowUpRight class="h-4 w-4" />
@@ -120,10 +108,7 @@
                         </Sidebar.MenuItem>
                         <Sidebar.MenuItem>
                             <Sidebar.MenuButton
-                                class={cn(
-                                    page.url.pathname === '/admin/settings/email' &&
-                                        'bg-sidebar-accent text-sidebar-accent-foreground',
-                                )}>
+                                isActive={isCurrent('/admin/settings/email')}>
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/email" {...props}>
                                         <Mail class="h-4 w-4" />
@@ -134,10 +119,7 @@
                         </Sidebar.MenuItem>
                         <Sidebar.MenuItem>
                             <Sidebar.MenuButton
-                                class={cn(
-                                    page.url.pathname === '/admin/settings/web-search' &&
-                                        'bg-sidebar-accent text-sidebar-accent-foreground',
-                                )}>
+                                isActive={isCurrent('/admin/settings/web-search')}>
                                 {#snippet child({ props })}
                                     <a href="/admin/settings/web-search" {...props}>
                                         <Globe class="h-4 w-4" />
@@ -149,11 +131,7 @@
                         {#if data.doclingEnabled}
                             <Sidebar.MenuItem>
                                 <Sidebar.MenuButton
-                                    class={cn(
-                                        page.url.pathname ===
-                                            '/admin/settings/document-conversion' &&
-                                            'bg-sidebar-accent text-sidebar-accent-foreground',
-                                    )}>
+                                    isActive={isCurrent('/admin/settings/document-conversion')}>
                                     {#snippet child({ props })}
                                         <a href="/admin/settings/document-conversion" {...props}>
                                             <FileText class="h-4 w-4" />
@@ -166,10 +144,7 @@
                         {#if data.memoryEnabled}
                             <Sidebar.MenuItem>
                                 <Sidebar.MenuButton
-                                    class={cn(
-                                        page.url.pathname === '/admin/settings/memory' &&
-                                            'bg-sidebar-accent text-sidebar-accent-foreground',
-                                    )}>
+                                    isActive={isCurrent('/admin/settings/memory')}>
                                     {#snippet child({ props })}
                                         <a href="/admin/settings/memory" {...props}>
                                             <Brain class="h-4 w-4" />
@@ -182,10 +157,7 @@
                         {#if data.agentsEnabled}
                             <Sidebar.MenuItem>
                                 <Sidebar.MenuButton
-                                    class={cn(
-                                        page.url.pathname === '/admin/settings/agents' &&
-                                            'bg-sidebar-accent text-sidebar-accent-foreground',
-                                    )}>
+                                    isActive={isCurrent('/admin/settings/agents')}>
                                     {#snippet child({ props })}
                                         <a href="/admin/settings/agents" {...props}>
                                             <Bot class="h-4 w-4" />
@@ -196,14 +168,23 @@
                             </Sidebar.MenuItem>
                         {/if}
                         <Sidebar.MenuItem>
-                            <Sidebar.MenuButton href="/admin/settings/mcp">
-                                <Cable class="h-4 w-4" />
-                                MCP 服务
+                            <Sidebar.MenuButton isActive={isCurrent('/admin/settings/mcp')}>
+                                {#snippet child({ props })}
+                                    <a href="/admin/settings/mcp" {...props}>
+                                        <Plug class="h-4 w-4" />
+                                        <span>MCP 服务</span>
+                                    </a>
+                                {/snippet}
                             </Sidebar.MenuButton>
                         </Sidebar.MenuItem>
                         <Sidebar.MenuItem>
-                            <Sidebar.MenuButton href="/admin/settings/hr-directory">
-                                HR 身份关联
+                            <Sidebar.MenuButton isActive={isCurrent('/admin/settings/hr-directory')}>
+                                {#snippet child({ props })}
+                                    <a href="/admin/settings/hr-directory" {...props}>
+                                        <BadgeCheck class="h-4 w-4" />
+                                        <span>HR 身份关联</span>
+                                    </a>
+                                {/snippet}
                             </Sidebar.MenuButton>
                         </Sidebar.MenuItem>
                     </Sidebar.Menu>

@@ -21,9 +21,9 @@
     }
 
     const scenarios = [
-        { title: '查年休假制度', prompt: '请帮我查一下公司的年休假制度，包括适用条件和申请流程。', icon: BookOpen },
-        { title: '起草请假申请', prompt: '我想起草一份请假申请，请先帮我核对需要提供的信息。', icon: ClipboardPen },
-        { title: '查看我的请假记录', prompt: '请查询我的请假记录，并告诉我最新一笔申请的状态。', icon: History },
+        { title: '查年休假制度', prompt: '请帮我查一下公司的年休假制度，包括适用条件和申请流程。', icon: BookOpen, tone: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950 dark:text-indigo-300' },
+        { title: '起草请假申请', prompt: '我想起草一份请假申请，请先帮我核对需要提供的信息。', icon: ClipboardPen, tone: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950 dark:text-emerald-300' },
+        { title: '查看我的请假记录', prompt: '请查询我的请假记录，并告诉我最新一笔申请的状态。', icon: History, tone: 'bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300' },
     ]
 
     let plugins = $state<PluginSummary[]>([])
@@ -258,7 +258,7 @@
         {/snippet}
 
         <!-- Search Box -->
-        <div class="w-full max-w-2xl rounded-2xl shadow-sm">
+        <div class="w-full max-w-2xl rounded-2xl shadow-md ring-1 ring-border/50 transition-shadow focus-within:shadow-lg focus-within:ring-indigo-500/40">
             <input
                 bind:this={uploadInputEl}
                 type="file"
@@ -304,17 +304,17 @@
                         <button type="button" aria-expanded={selectedDepartment === plugin.id}
                             class={'flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition-colors ' +
                                 (selectedDepartment === plugin.id ? 'border-primary/35 bg-primary/10'
-                                    : 'border-border bg-card hover:bg-accent')}
+                                    : 'border-transparent bg-muted/70 hover:border-indigo-500/30 hover:bg-indigo-500/10')}
                             onclick={() => (selectedDepartment = selectedDepartment === plugin.id ? null : plugin.id)}>
                             <span class="size-2 rounded-full bg-emerald-500" aria-label="在线" role="img"></span>
                             <span class="font-medium">{plugin.displayName}</span>
-                            <span class="text-muted-foreground">{plugin.actionCount} 项能力 · {plugin.skills.length} 项技能</span>
+                            <span class="text-muted-foreground">{plugin.actionCount} 项能力 · {plugin.skills.length} 项 Skill</span>
                         </button>
                     {/each}
                 </div>
                 {#if activeDepartment}
                     <div class="border-border bg-card mt-2 rounded-xl border px-4 py-3 text-sm">
-                        <h3 class="font-medium">{activeDepartment.displayName}技能</h3>
+                        <h3 class="font-medium">{activeDepartment.displayName} Skill</h3>
                         {#if activeDepartment.skills.length}
                             <ul class="mt-2 space-y-2">
                                 {#each activeDepartment.skills as skill (skill.id)}
@@ -325,7 +325,7 @@
                                 {/each}
                             </ul>
                         {:else}
-                            <p class="text-muted-foreground mt-1 text-xs">暂无已挂载技能</p>
+                            <p class="text-muted-foreground mt-1 text-xs">暂无已挂载 Skill</p>
                         {/if}
                     </div>
                 {/if}
@@ -335,8 +335,8 @@
         <section class="mt-6 grid w-full max-w-2xl gap-2 sm:grid-cols-3" aria-label="常用办事场景">
             {#each scenarios as scenario (scenario.title)}
                 <button type="button" onclick={() => selectScenario(scenario.prompt)}
-                    class="border-border bg-card hover:border-primary/30 hover:bg-accent/60 group flex items-center gap-2.5 rounded-xl border px-3 py-3 text-left text-sm transition-colors">
-                    <span class="bg-primary/10 text-primary shrink-0 rounded-lg p-2">
+                    class="border-border bg-card hover:border-indigo-500/50 hover:shadow-sm group flex items-center gap-2.5 rounded-xl border px-3 py-3 text-left text-sm transition-colors">
+                    <span class={'shrink-0 rounded-lg p-2 ' + scenario.tone}>
                         <scenario.icon class="size-4" />
                     </span>
                     <span class="flex-1 leading-snug font-medium">{scenario.title}</span>

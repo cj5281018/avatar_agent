@@ -6,6 +6,8 @@ content helpers that the agent loop uses to inspect/repair conversation history.
 
 from __future__ import annotations
 
+from tracing.context import begin_model_request, fail_unclaimed_model_request
+
 import asyncio
 import json
 import logging
@@ -138,6 +140,7 @@ async def event_stream_with_context_retry(
                 )
                 provider_system_prompt = (system_prompt or "") + CITATION_INSTRUCTION
 
+        trace_request = begin_model_request(model_name or llm_provider.model_name)
         raw_stream = llm_provider.stream_response(
             prompt="",
             messages=provider_messages,
@@ -158,6 +161,7 @@ async def event_stream_with_context_retry(
                 emitted_event = True
                 yield wrapped_event
         except ProviderError as e:
+            fail_unclaimed_model_request(trace_request)
             if e.is_context_overflow and llm_attempt == 0 and not emitted_event:
                 logger.warning(
                     "Chat %s hit provider context limit; retrying once after forced compaction",

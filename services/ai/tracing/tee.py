@@ -20,7 +20,7 @@ from typing import Any, AsyncIterator
 
 from tracing.sse import sse_event_data, sse_event_type
 
-from tracing.context import ActiveRun, bind_run, reset_run, set_model_span
+from tracing.context import ActiveRun, ModelRequest, active_run, bind_run, reset_run, set_model_span
 from tracing.recorder import capture_failure, emit
 from tracing.writer import build_writer, new_id
 
@@ -61,10 +61,10 @@ class _TapState:
         self.output_tokens = 0
 
 
-async def _close_model_span(state: _TapState, *, status: str = "ok") -> None:
+async def _close_model_span(state: _TapState, *, status: str = "ok", ended_at: float | None = None) -> None:
     if state.model_span is None or state.model_started_at is None:
         return
-    duration_ms = int((time.monotonic() - state.model_started_at) * 1000)
+    duration_ms = int(((time.monotonic() if ended_at is None else ended_at) - state.model_started_at) * 1000)
     payload = {
         "model": state.model_name,
         "durationMs": duration_ms,
@@ -122,6 +122,30 @@ def _record_first_text(state: _TapState, text: Any) -> None:
         state.turn_first_text_ms = int((now - state.started_at) * 1000)
 
 
+async def _start_model(state: _TapState, request: ModelRequest | None, model=None) -> None:
+    state.model_span = new_id()
+    state.model_name = model or (request.model if request else None)
+    state.model_started_at = request.started if request else time.monotonic()
+    state.model_calls += 1
+    state.first_text_ms = None
+    set_model_span(state.model_span)
+    payload = {"model": state.model_name, "callIndex": state.model_calls}
+    if request:
+        payload["startedAt"] = request.timestamp
+    await emit("model.started", payload, span_id=state.model_span)
+
+
+async def _close_unclaimed(state: _TapState, *, all_pending=False) -> None:
+    run = active_run()
+    while run and run.model_requests:
+        request = run.model_requests[0]
+        if request.failed_at is None and not all_pending:
+            break
+        run.model_requests.pop(0)
+        await _start_model(state, request)
+        await _close_model_span(state, status="error", ended_at=request.failed_at)
+
+
 async def _inspect(raw: str, state: _TapState) -> None:
     """Record one frame. Raises ``TapFailure`` when data cannot be interpreted."""
     kind = sse_event_type(raw)
@@ -141,6 +165,7 @@ async def _inspect(raw: str, state: _TapState) -> None:
                 await emit("run.error", {"reasonCode": "model_stream_error"})
                 raise TapFailure("malformed_error") from exc
         await _close_model_span(state, status="error")
+        await _close_unclaimed(state, all_pending=True)
         # The provider's raw message is not stored: it can echo upstream
         # response bodies. The category plus the user-visible label is enough.
         await emit("run.error", {"reasonCode": "model_stream_error"})
@@ -159,18 +184,12 @@ async def _inspect(raw: str, state: _TapState) -> None:
         message = event.get("message") or {}
         if not isinstance(message, dict):
             raise TapFailure("malformed_message_start")
-        state.model_name = message.get("model") if isinstance(message.get("model"), str) else None
-        state.model_span = new_id()
-        state.model_started_at = time.monotonic()
-        state.model_calls += 1
-        state.first_text_ms = None
+        await _close_unclaimed(state)
+        run = active_run()
+        request = run.model_requests.pop(0) if run and run.model_requests else None
+        model = message.get("model")
+        await _start_model(state, request, model if isinstance(model, str) else None)
         state.input_tokens, state.output_tokens = _usage_totals(message)
-        set_model_span(state.model_span)
-        await emit(
-            "model.started",
-            {"model": state.model_name, "callIndex": state.model_calls},
-            span_id=state.model_span,
-        )
     elif event_type == "content_block_start":
         block = event.get("content_block") or {}
         if isinstance(block, dict) and block.get("type") == "tool_use":
@@ -268,6 +287,7 @@ async def traced_turn(
         # left dangling, so the tree shows an honest failed step.
         try:
             await _close_model_span(state, status="error")
+            await _close_unclaimed(state, all_pending=True)
         except Exception:
             logger.exception("Trace tap could not close the model span")
         await _emit_safely(

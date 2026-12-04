@@ -148,3 +148,47 @@ def test_turn_totals_and_ttft(tracing, monkeypatch):
         assert writer.finished["status"] == "completed"
 
     run(scenario())
+
+
+@pytest.mark.parametrize("with_start", [True, False])
+def test_model_request_timing_before_first_frame(tracing, monkeypatch, with_start):
+    writer = MemoryWriter(tracing.context)
+    connection = ModuleType("db.connection")
+
+    async def get_pool():
+        return object()
+
+    connection.get_db_pool = get_pool
+    monkeypatch.setitem(sys.modules, "db.connection", connection)
+    monkeypatch.setattr(tracing.tee, "build_writer", lambda pool: writer)
+    now = [0.0]
+    clock = SimpleNamespace(monotonic=lambda: now[0])
+    monkeypatch.setattr(tracing.tee, "time", clock)
+    monkeypatch.setattr(tracing.context, "time", clock)
+
+    async def stream():
+        now[0] = 1.0
+        tracing.context.begin_model_request("local")
+        if with_start:
+            now[0] = 4.0
+            yield 'data: {"type":"message_start","message":{"model":"local"}}\n\n'
+            now[0] = 5.0
+            yield 'data: {"type":"message_stop"}\n\n'
+        else:
+            now[0] = 5.0
+            yield 'event: stream_error\ndata: {}\n\n'
+
+    async def scenario():
+        async for _ in tracing.tee.traced_turn(
+            stream(), chat_id="chat", user_id="user", user_message_id=None, model_name="local",
+        ):
+            pass
+        started = next(event for event in writer.events if event["type"] == "model.started")
+        completed = next(event for event in writer.events
+                         if event["type"] == ("model.completed" if with_start else "model.failed"))
+        assert started["span_id"] == completed["span_id"]
+        assert started["payload"]["startedAt"]
+        assert completed["payload"]["durationMs"] == 4000
+        assert writer.events[-1]["payload"]["modelDurationMs"] == 4000
+
+    run(scenario())

@@ -316,6 +316,81 @@
             </div>
 
             <Tabs.Content value="sources" class="space-y-8">
+                {#snippet connector(integration: (typeof data.availableIntegrations)[number])}
+                            <Card class="flex flex-col">
+                                <CardHeader>
+                                    <CardTitle class="flex items-center gap-3">
+                                        {#if getIntegrationIcon(integration.id)}
+                                            <div
+                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
+                                                <img
+                                                    src={getIntegrationIcon(integration.id)}
+                                                    alt={integration.name}
+                                                    class="h-6 w-6 object-contain" />
+                                            </div>
+                                        {:else if integration.id === 'web'}
+                                            <div
+                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
+                                                <Globe class="h-6 w-6 text-slate-700" />
+                                            </div>
+                                        {:else if integration.id === 'filesystem'}
+                                            <div
+                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
+                                                <HardDrive class="h-6 w-6 text-slate-700" />
+                                            </div>
+                                        {:else if integration.id === 'imap'}
+                                            <div
+                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
+                                                <Mail class="h-6 w-6 text-slate-700" />
+                                            </div>
+                                        {:else if integration.id === 'paperless_ngx'}
+                                            <div
+                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
+                                                <HardDrive class="h-6 w-6 text-slate-700" />
+                                            </div>
+                                        {:else if integration.id === 'nextcloud'}
+                                            <div
+                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
+                                                <Cloud class="h-6 w-6 text-slate-700" />
+                                            </div>
+                                        {/if}
+                                        <span>{integration.id === 'filesystem' ? '文件系统知识源' : integration.id === 'web' ? '网页知识抓取' : integration.name}</span>
+                                    </CardTitle>
+                                    <CardDescription>
+                                        {integration.id === 'filesystem' ? '索引本地目录中的文档，试用目录为 /knowledge。'
+                                            : integration.id === 'web' ? '抓取公开网页和文档并建立搜索索引。'
+                                            : integration.description}
+                                    </CardDescription>
+                                </CardHeader>
+                                <CardContent class="flex-1" />
+                                <CardFooter class="flex gap-2">
+                                    <Button
+                                        size="sm"
+                                        class="cursor-pointer"
+                                        onclick={() => handleConnect(integration.id)}>
+                                        连接
+                                    </Button>
+                                </CardFooter>
+                            </Card>
+                {/snippet}
+                <section aria-labelledby="recommended-connectors" class="space-y-3">
+                    <h2 id="recommended-connectors" class="text-lg font-semibold"><span aria-hidden="true" class="text-amber-500">★</span> 核心推荐接入</h2>
+                    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                        {#each data.availableIntegrations.filter((item) => item.id === 'filesystem' || item.id === 'web') as integration (integration.id)}
+                            {@render connector(integration)}
+                        {/each}
+                        <Card class="flex flex-col">
+                            <CardHeader>
+                                <CardTitle>MCP 服务</CardTitle>
+                                <CardDescription>连接 MCP 服务，为 Avatar 添加可调用的工具。</CardDescription>
+                            </CardHeader>
+                            <CardContent class="flex-1" />
+                            <CardFooter>
+                                <Button size="sm" href="/admin/settings/mcp">管理服务</Button>
+                            </CardFooter>
+                        </Card>
+                    </div>
+                </section>
                 <!-- Connected Sources Section -->
                 <div class="space-y-4">
                     <div>
@@ -594,75 +669,16 @@
                     </div>
                 {/if}
 
-                <!-- 可用集成 Section -->
-                <div class="space-y-4">
-                    <div>
-                        <h2 class="text-xl font-semibold">可用集成</h2>
-                        <p class="text-muted-foreground text-sm">
-                            连接组织级应用，将共享数据同步至 Avatar
-                        </p>
-                    </div>
-
-                    <div class="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-                        {#each data.availableIntegrations as integration (integration.id)}
-                            <Card class="flex flex-col">
-                                <CardHeader>
-                                    <CardTitle class="flex items-center gap-3">
-                                        {#if getIntegrationIcon(integration.id)}
-                                            <div
-                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
-                                                <img
-                                                    src={getIntegrationIcon(integration.id)}
-                                                    alt={integration.name}
-                                                    class="h-6 w-6 object-contain" />
-                                            </div>
-                                        {:else if integration.id === 'web'}
-                                            <div
-                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
-                                                <Globe class="h-6 w-6 text-slate-700" />
-                                            </div>
-                                        {:else if integration.id === 'filesystem'}
-                                            <div
-                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
-                                                <HardDrive class="h-6 w-6 text-slate-700" />
-                                            </div>
-                                        {:else if integration.id === 'imap'}
-                                            <div
-                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
-                                                <Mail class="h-6 w-6 text-slate-700" />
-                                            </div>
-                                        {:else if integration.id === 'paperless_ngx'}
-                                            <div
-                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
-                                                <HardDrive class="h-6 w-6 text-slate-700" />
-                                            </div>
-                                        {:else if integration.id === 'nextcloud'}
-                                            <div
-                                                class="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-slate-200/70 bg-white/95 shadow-sm">
-                                                <Cloud class="h-6 w-6 text-slate-700" />
-                                            </div>
-                                        {/if}
-                                        <span>{integration.id === 'filesystem' ? '文件系统知识源' : integration.id === 'web' ? '网站知识源' : integration.name}</span>
-                                    </CardTitle>
-                                    <CardDescription>
-                                        {integration.id === 'filesystem' ? '为本地目录中的文件建立搜索索引。'
-                                            : integration.id === 'web' ? '抓取公开网页和文档并建立搜索索引。'
-                                            : integration.description}
-                                    </CardDescription>
-                                </CardHeader>
-                                <CardContent class="flex-1" />
-                                <CardFooter class="flex gap-2">
-                                    <Button
-                                        size="sm"
-                                        class="cursor-pointer"
-                                        onclick={() => handleConnect(integration.id)}>
-                                        连接
-                                    </Button>
-                                </CardFooter>
-                            </Card>
-                        {/each}
-                    </div>
-                </div>
+                {#if data.availableIntegrations.some((item) => item.id !== 'filesystem' && item.id !== 'web')}
+                    <details class="border-border bg-card rounded-xl border">
+                        <summary class="cursor-pointer px-4 py-3 text-sm font-semibold">更多第三方 SaaS 连接器</summary>
+                        <div class="grid gap-4 p-4 pt-0 md:grid-cols-2 lg:grid-cols-3">
+                            {#each data.availableIntegrations.filter((item) => item.id !== 'filesystem' && item.id !== 'web') as integration (integration.id)}
+                                {@render connector(integration)}
+                            {/each}
+                        </div>
+                    </details>
+                {/if}
             </Tabs.Content>
 
             <Tabs.Content value="oauth" class="space-y-6">

@@ -69,8 +69,8 @@
         tool_search: { loading: '正在搜索工具', loaded: '已搜索工具' },
         load_tool: { loading: '正在加载工具', loaded: '已加载工具' },
         load_tool_set: { loading: '正在加载工具集', loaded: '已加载工具集' },
-        skill_search: { loading: '正在搜索技能', loaded: '已搜索技能' },
-        load_skill: { loading: '正在加载技能', loaded: '已加载技能' },
+        skill_search: { loading: '正在搜索 Skill', loaded: '已搜索 Skill' },
+        load_skill: { loading: '正在加载 Skill', loaded: '已加载 Skill' },
         send_email: { loading: '正在发送邮件', loaded: '已发送邮件' },
     }
 

@@ -208,13 +208,13 @@
                 aria-label="项目状态">
                 <Tabs.Trigger
                     value="active"
-                    class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
+                    class="text-muted-foreground h-9 cursor-pointer rounded-md px-3 after:hidden data-[state=active]:!bg-indigo-600 data-[state=active]:!text-white data-[state=active]:font-semibold">
                     进行中 <span class="text-muted-foreground text-xs font-normal"
                         >{activeCount}</span>
                 </Tabs.Trigger>
                 <Tabs.Trigger
                     value="archived"
-                    class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
+                    class="text-muted-foreground h-9 cursor-pointer rounded-md px-3 after:hidden data-[state=active]:!bg-indigo-600 data-[state=active]:!text-white data-[state=active]:font-semibold">
                     已归档 <span class="text-muted-foreground text-xs font-normal"
                         >{archivedCount}</span>
                 </Tabs.Trigger>
@@ -264,10 +264,10 @@
                 <div class="grid gap-5 md:grid-cols-2">
                     {#each visibleProjects as project (project.id)}
                         <Card.Root
-                            class="group hover:border-primary/30 relative flex min-h-[214px] gap-0 shadow-none transition-all hover:shadow-sm sm:min-h-[214px]">
+                            class="group hover:border-indigo-500/50 relative flex min-h-[214px] gap-0 shadow-none transition-all hover:shadow-sm sm:min-h-[214px]">
                             <Card.Header class="flex-1 pb-4">
                                 <div class="flex items-start justify-between gap-2">
-                                    <div class="bg-muted text-muted-foreground rounded-lg p-2.5">
+                                    <div class="rounded-lg bg-violet-100 p-2.5 text-violet-700 dark:bg-violet-950 dark:text-violet-300">
                                         <Folder class="h-5 w-5" />
                                     </div>
                                     <DropdownMenu.Root>
