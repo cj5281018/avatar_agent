@@ -98,7 +98,7 @@ def install_actions(app, bridge, catalog, dispatch, record=None):
     @app.post("/internal/tools/list")
     def list_tools(body: EmployeeRequest, bindings=Depends(authorize)):
         employee, _ = bindings.resolve(body.user_id)
-        return {"tools": catalog.protocol_tools(role=employee["role"])}
+        return {"tools": catalog().protocol_tools(role=employee["role"])}
 
     @app.post("/internal/tools/call")
     async def call_tool(body: ToolRequest, bindings=Depends(authorize)):
@@ -136,7 +136,7 @@ def install_actions(app, bridge, catalog, dispatch, record=None):
         else:
             raise HTTPException(404, "操作不存在")
 
-        route = catalog.action(department, lookup_action)
+        route = catalog().action(department, lookup_action)
         handler = (route[1].card_actions or {}).get(action) if route else None
         if handler is None:
             raise HTTPException(404, "操作不存在")

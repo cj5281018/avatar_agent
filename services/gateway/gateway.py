@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import logging
@@ -10,6 +11,8 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 from secrets import compare_digest
 
+import httpx
+
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
@@ -19,10 +22,12 @@ from .bindings import EmployeeBindings
 from .plugins import (
     ActionContext,
     ActionError,
+    CatalogError,
     build_catalog,
 )
 from .plugin_loader import load_plugins
 from .plugins_hr import install_legacy_drafts
+from .remote_plugins import RemoteConfig, RemoteRegistry
 from avatar_service.db import Store, digest, now, uid
 from avatar_service.hr_bridge import HrBridge
 
@@ -91,7 +96,7 @@ def _service_allowed(authorization: str) -> bool:
     return bool(secret) and compare_digest(authorization.encode(), ("Bearer " + secret).encode())
 
 
-def create_app(directory=None):
+def create_app(directory=None, *, remote_transport=None, remote_clock=time.monotonic):
     bridge = HrBridge()
     bridge.receiver = None
 
@@ -126,7 +131,16 @@ def create_app(directory=None):
         bridge.start(app.state.store, lambda owner, event: None)
         encryption_key = os.environ.get('AVATAR2_BINDING_KEY')
         app.state.bindings = EmployeeBindings(app.state.store, encryption_key.encode()) if encryption_key else None
-        yield
+        async with httpx.AsyncClient(transport=remote_transport, trust_env=False) as client:
+            registry = RemoteRegistry(app.state.store, lambda: CATALOG, client, remote_clock, encryption_key)
+            app.state.remote_plugins = registry
+            restore = asyncio.create_task(registry.restore())
+            try:
+                yield
+            finally:
+                restore.cancel()
+                await asyncio.gather(restore, return_exceptions=True)
+                registry.close()
 
     app = FastAPI(title="avatar2", lifespan=lifespan)
 
@@ -186,9 +200,25 @@ def create_app(directory=None):
             result = {"tools": CATALOG.protocol_tools(
                 role=auth[0]["role"] if auth else None, public_only=auth is None,
             )}
-        elif method in ("resources/list", "resources/templates/list", "prompts/list"):
-            result = {{"resources/list": "resources", "resources/templates/list": "resourceTemplates",
-                       "prompts/list": "prompts"}[method]: []}
+        elif method in ("prompts/list", "prompts/get"):
+            prompts = request.app.state.remote_plugins.prompts(
+                auth[0]["role"] if auth else None, public_only=auth is None,
+            )
+            if method == "prompts/list":
+                result = {"prompts": [
+                    {"name": skill.id, "title": skill.title, "description": skill.description}
+                    for skill in prompts.values()
+                ]}
+            else:
+                name = params.get("name")
+                skill = prompts.get(name) if isinstance(name, str) else None
+                if skill is None:
+                    return {**envelope, "error": {"code": -32602, "message": "Unknown prompt"}}
+                result = {"description": skill.description, "messages": [
+                    {"role": "user", "content": {"type": "text", "text": skill.instructions}}
+                ]}
+        elif method in ("resources/list", "resources/templates/list"):
+            result = {{"resources/list": "resources", "resources/templates/list": "resourceTemplates"}[method]: []}
         elif method == "tools/call":
             if auth is None:
                 raise HTTPException(403, "工具执行需要个人凭据")
@@ -218,7 +248,45 @@ def create_app(directory=None):
 
     from .cards import install_cards
     install_cards(app, bridge, authenticate)
-    install_actions(app, bridge, CATALOG, execute_action, recorder)
+    install_actions(app, bridge, lambda: CATALOG, execute_action, recorder)
+
+    def remote_admin(request: Request, authorization: str = Header(default="")):
+        if not _service_allowed(authorization):
+            raise HTTPException(401, "服务凭据无效")
+        return request.app.state.remote_plugins
+
+    async def remote_change(operation, *args):
+        try:
+            return await operation(*args)
+        except ActionError as exc:
+            raise HTTPException(exc.status, detail={"errorCode": exc.code, "message": exc.message}) from None
+        except CatalogError:
+            raise HTTPException(400, detail={
+                "errorCode": "invalid_catalog", "message": "远程部门的工具或 Skill 定义无效或存在冲突",
+            }) from None
+        except ValidationError:
+            raise HTTPException(400, detail={"errorCode": "invalid_config", "message": "远程部门配置无效"}) from None
+
+    @app.post("/internal/plugins/remote")
+    async def register_remote(request: Request, registry=Depends(remote_admin)):
+        try:
+            config = RemoteConfig.model_validate(await request.json())
+        except ValueError:
+            raise HTTPException(400, detail={"errorCode": "invalid_config", "message": "远程部门配置无效"}) from None
+        return await remote_change(registry.register, config)
+
+    @app.get("/internal/plugins/remote")
+    async def list_remote(registry=Depends(remote_admin)):
+        return {"plugins": registry.list()}
+
+    @app.post("/internal/plugins/remote/{department}/refresh")
+    async def refresh_remote(department: str, registry=Depends(remote_admin)):
+        return await remote_change(registry.refresh, department)
+
+    @app.delete("/internal/plugins/remote/{department}", status_code=204)
+    async def remove_remote(department: str, registry=Depends(remote_admin)):
+        await remote_change(registry.remove, department)
+        return Response(status_code=204)
 
     @app.post("/internal/hr/web-ticket")
     def web_ticket(
