@@ -30,9 +30,9 @@ class HrBridge:
         self.hr_base = os.environ.get("PY_AVATAR_HR_URL", "http://127.0.0.1:8891/avatar8790").rstrip("/")
         self.turns = {}
         self.calls = {}
-        self.pair_lock = asyncio.Lock()
 
     def start(self, store, publish):
+        self.pair_lock = asyncio.Lock()
         self.store = store
         self.publish = publish
         self.confirmations = LeaveConfirmations(store)
