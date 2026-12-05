@@ -69,7 +69,7 @@ async def hr_describe(ctx: ActionContext, operation_id: str, chat_id: str) -> di
     }
 
 
-async def hr_preview(ctx: ActionContext, arguments: dict, *, turn_id: str | None = None) -> dict:
+async def hr_preview(ctx: ActionContext, arguments: dict) -> dict:
     fields = validate_leave(arguments)
     if not ctx.chat_id:
         # MCP clients without a chat session get a read-only preview.
@@ -79,10 +79,9 @@ async def hr_preview(ctx: ActionContext, arguments: dict, *, turn_id: str | None
             "INSERT OR IGNORE INTO sessions(id,user_id,title,created_at,updated_at) VALUES (?,?,?,?,?)",
             (ctx.chat_id, ctx.employee["id"], "工作台请假", now(), now()),
         )
-    turn = Turn(ctx.chat_id, ctx.employee["id"], ctx.login_key)
-    if turn_id is not None:
-        turn.turn_id = turn_id
-    item = ctx.bridge.confirmations.propose(turn, fields)
+    item = ctx.bridge.confirmations.propose(
+        Turn(ctx.chat_id, ctx.employee["id"], ctx.login_key), fields
+    )
     if ctx.record:
         ctx.record(item["operationId"], "hr", "preview_leave", ctx.user_id, ctx.chat_id)
     return {

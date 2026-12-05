@@ -28,8 +28,6 @@ from .plugins import (
 from .plugin_loader import load_plugins
 from .plugins_hr import install_legacy_drafts
 from .remote_plugins import RemoteConfig, RemoteRegistry
-from .workflows import WorkflowEngine
-from .workflow_hr_leave import HR_LEAVE_WORKFLOW
 from avatar_service.db import Store, digest, now, uid
 from avatar_service.hr_bridge import HrBridge
 
@@ -131,8 +129,6 @@ def create_app(directory=None, *, remote_transport=None, remote_clock=time.monot
             if "binding_version" not in columns:
                 db.execute("ALTER TABLE web_tickets ADD COLUMN binding_version TEXT")
         bridge.start(app.state.store, lambda owner, event: None)
-        definitions = (HR_LEAVE_WORKFLOW,) if HR_LEAVE_WORKFLOW.department in CATALOG.plugins else ()
-        app.state.workflows = WorkflowEngine(app.state.store, definitions)
         encryption_key = os.environ.get('AVATAR2_BINDING_KEY')
         app.state.bindings = EmployeeBindings(app.state.store, encryption_key.encode()) if encryption_key else None
         async with httpx.AsyncClient(transport=remote_transport, trust_env=False) as client:
@@ -252,7 +248,7 @@ def create_app(directory=None, *, remote_transport=None, remote_clock=time.monot
 
     from .cards import install_cards
     install_cards(app, bridge, authenticate)
-    install_actions(app, bridge, lambda: CATALOG, execute_action, recorder, service_allowed=_service_allowed)
+    install_actions(app, bridge, lambda: CATALOG, execute_action, recorder)
 
     def remote_admin(request: Request, authorization: str = Header(default="")):
         if not _service_allowed(authorization):

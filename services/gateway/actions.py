@@ -1,16 +1,17 @@
 from __future__ import annotations
 
+import os
 import re
-from typing import Annotated, Any, Literal, Optional
+from secrets import compare_digest
+from typing import Annotated
 
 from fastapi import Depends, Header, HTTPException, Request
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
 
 import httpx
 from avatar_service.db import digest, now, uid
 from avatar_service.stream import Turn
 from .plugins import ActionContext, ActionError
-from .workflows import StepOutcome, UNSET
 
 WorkbenchUser = Annotated[str, StringConstraints(pattern=r"^[0-9A-HJKMNP-TV-Z]{26}$")]
 EmployeeToken = Annotated[str, StringConstraints(min_length=1, max_length=200)]
@@ -35,93 +36,14 @@ class ToolRequest(EmployeeRequest):
     chat_id: WorkbenchUser
 
 
-class DynamicStep(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    id: str = Field(min_length=1, max_length=80)
-    title: str = Field(min_length=1, max_length=160)
-
-
-class WorkflowStart(EmployeeRequest):
-    chat_id: WorkbenchUser
-    workflowId: Optional[str] = Field(default=None, min_length=1, max_length=80)
-    input: Optional[dict] = None
-    title: Optional[str] = Field(default=None, min_length=1, max_length=160)
-    steps: Optional[list[DynamicStep]] = Field(default=None, max_length=50)
-
-
-class WorkflowPause(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-    type: Literal["input", "confirmation"]
-    prompt: Optional[str] = Field(default=None, min_length=1, max_length=2000)
-    missingFields: list[str] = Field(default_factory=list, max_length=50)
-    operationId: Optional[str] = Field(default=None, min_length=1, max_length=128)
-    uiCard: Optional[dict] = None
-
-    def outcome(self):
-        if self.type == "input" and self.prompt and self.prompt.strip() and self.missingFields:
-            return StepOutcome.pause_input(self.prompt, self.missingFields)
-        if self.type == "confirmation" and self.operationId and self.uiCard:
-            if self.uiCard.get("operationId") == self.operationId:
-                return StepOutcome.pause_confirm(self.operationId, self.uiCard)
-        raise ActionError("invalid_workflow_input", "暂停条件不完整")
-
-
-class WorkflowResume(EmployeeRequest):
-    chat_id: Optional[WorkbenchUser] = None
-    patch: Optional[dict] = None
-    stepOutput: Any = None
-    advance: bool = False
-    pause: Optional[WorkflowPause] = None
-    expectedStepIndex: Optional[int] = Field(default=None, ge=0)
-
-
-def install_actions(app, bridge, catalog, dispatch, record=None, *, service_allowed):
-    def require_service(authorization: str = Header(default="")):
-        if not service_allowed(authorization):
+def install_actions(app, bridge, catalog, dispatch, record=None):
+    def authorize(request: Request, authorization: str = Header(default="")):
+        secret = os.environ.get("AVATAR2_INTERNAL_TOKEN", "")
+        if not secret or not compare_digest(authorization.encode(), ("Bearer " + secret).encode()):
             raise HTTPException(401, "服务凭据无效")
-
-    def authorize(request: Request, _service=Depends(require_service)):
         if request.app.state.bindings is None:
             raise HTTPException(503, "员工绑定未配置")
         return request.app.state.bindings
-
-    def workflow_context(body, bindings):
-        employee, key = bindings.resolve(body.user_id)
-        return ActionContext(bridge, bridge.store, body.user_id, key, body.chat_id, employee, record)
-
-    @app.post("/internal/workflows/runs")
-    async def start_workflow(body: WorkflowStart, request: Request, bindings=Depends(authorize)):
-        try:
-            return await request.app.state.workflows.start(
-                workflow_context(body, bindings), workflow_id=body.workflowId, inputs=body.input,
-                title=body.title, steps=[step.model_dump() for step in body.steps] if body.steps is not None else None,
-            )
-        except ActionError as exc:
-            raise HTTPException(exc.status, detail={"errorCode": exc.code, "message": exc.message}) from None
-
-    @app.get("/internal/workflows/runs/{run_id}", dependencies=[Depends(require_service)])
-    def read_workflow(run_id: str, user_id: WorkbenchUser, request: Request, chat_id: Optional[WorkbenchUser] = None):
-        try:
-            return request.app.state.workflows.get(run_id, user_id, chat_id)
-        except ActionError as exc:
-            raise HTTPException(exc.status, detail={"errorCode": exc.code, "message": exc.message}) from None
-
-    @app.post("/internal/workflows/runs/{run_id}/resume", dependencies=[Depends(require_service)])
-    async def resume_workflow(run_id: str, body: WorkflowResume, request: Request):
-        engine = request.app.state.workflows
-        try:
-            engine.get(run_id, body.user_id, body.chat_id)
-            bindings = request.app.state.bindings
-            if bindings is None:
-                raise HTTPException(503, "员工绑定未配置")
-            return await engine.resume(
-                run_id, body.user_id, body.patch, action=workflow_context(body, bindings),
-                step_output=body.stepOutput if "stepOutput" in body.model_fields_set else UNSET,
-                advance=body.advance, pause=body.pause.outcome() if body.pause else None,
-                expected_step=body.expectedStepIndex,
-            )
-        except ActionError as exc:
-            raise HTTPException(exc.status, detail={"errorCode": exc.code, "message": exc.message}) from None
 
     @app.post("/internal/bindings")
     def bind(body: BindRequest, bindings=Depends(authorize)):
