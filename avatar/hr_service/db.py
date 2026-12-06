@@ -46,6 +46,24 @@ CREATE TABLE IF NOT EXISTS leave_approvals (
     status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
     encrypted_note TEXT, decided_at INTEGER, PRIMARY KEY(request_id, approver_handle)
 );
+CREATE TABLE IF NOT EXISTS overtime_requests (
+    id TEXT PRIMARY KEY, requester_handle TEXT NOT NULL REFERENCES employees(handle),
+    requester_name TEXT NOT NULL, work_date TEXT NOT NULL, hours REAL NOT NULL CHECK (hours BETWEEN 0.5 AND 16.0),
+    overtime_type TEXT NOT NULL CHECK (overtime_type IN ('workday','rest_day','statutory_holiday')),
+    compensation TEXT NOT NULL CHECK (compensation IN ('compensatory','pay')),
+    encrypted_reason TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending','approved','rejected','cancelled')),
+    decided_by_handle TEXT, decided_by_name TEXT, created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL, request_key TEXT NOT NULL,
+    UNIQUE(requester_handle, request_key)
+);
+CREATE TABLE IF NOT EXISTS overtime_approvals (
+    request_id TEXT NOT NULL REFERENCES overtime_requests(id) ON DELETE CASCADE,
+    approver_handle TEXT NOT NULL REFERENCES employees(handle), approver_name TEXT NOT NULL,
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','approved','rejected')),
+    encrypted_note TEXT, decided_at INTEGER, PRIMARY KEY (request_id, approver_handle)
+);
+CREATE INDEX IF NOT EXISTS overtime_inbox ON overtime_approvals(approver_handle,status,request_id);
 CREATE INDEX IF NOT EXISTS leave_by_requester ON leave_requests(requester_handle, created_at);
 CREATE INDEX IF NOT EXISTS approval_inbox ON leave_approvals(approver_handle, status, request_id);
 CREATE TABLE IF NOT EXISTS notification_outbox (

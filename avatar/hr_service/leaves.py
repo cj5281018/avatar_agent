@@ -4,6 +4,7 @@ import json
 import re
 from datetime import date
 
+from . import overtime
 from .db import ServiceError, identifier, now
 from .protocol import text
 from .outbox import record, resend
@@ -22,6 +23,7 @@ ACTIONS = {
     "resend_notification": {"requestId": "string", "direction": ["request", "decision"]},
     "list_all_requests": {"access": "Avatar admin or HR role"},
     "employee_directory": {"access": "Avatar admin or HR role"},
+    **overtime.ACTIONS,
 }
 
 
@@ -290,6 +292,8 @@ def execute(store, identity, action, params, request_key, source_session=None):
     is_admin = identity["role"] == "admin"
     if action == "describe":
         return {"service": "HR Daily Leave", "approvalPolicy": "任一审批人同意即通过；只有全部审批人拒绝才拒绝。", "actions": ACTIONS}
+    if action in overtime.ACTIONS:
+        return overtime.execute(store, identity, action, params, request_key)
     if action not in ACTIONS:
         raise ServiceError(f"未知 HR action：{action}")
     if action in ("list_all_requests", "employee_directory"):

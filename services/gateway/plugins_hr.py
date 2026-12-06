@@ -9,6 +9,7 @@ from avatar_service.db import now, uid
 from avatar_service.leave_confirmation import LEAVE_TYPES, validate_leave, view
 from avatar_service.stream import Turn
 
+from . import hr_overtime_card
 from .plugins import ActionContext, ActionError, DepartmentPlugin, PluginAction, PluginSkill
 
 class LeaveInput(BaseModel):
@@ -195,6 +196,19 @@ HR_PLUGIN = DepartmentPlugin(
             handler=hr_list_pending_approvals,
             policy="read",
             roles=("admin", "manager"),
+        ),
+        PluginAction(
+            id=hr_overtime_card.ACTION_ID, tool="hr_preview_overtime",
+            description="起草加班申报确认卡，员工手动确认后提交",
+            input_schema=hr_overtime_card.INPUT_SCHEMA, handler=hr_overtime_card.preview,
+            policy="draft", describe=hr_overtime_card.describe,
+            card_actions={"confirm": hr_overtime_card.confirm, "status": hr_overtime_card.status},
+            summary_fields=("workDate", "hours", "overtimeType", "compensation"),
+        ),
+        PluginAction(
+            id="list_my_overtime", tool="hr_list_my_overtime", description="查询本人的加班申请和审批状态",
+            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+            handler=hr_overtime_card.list_mine, policy="read",
         ),
     ),
 )

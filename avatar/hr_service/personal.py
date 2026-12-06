@@ -22,6 +22,9 @@ import httpx
 from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
+from avatar_contract.overtime import COMPENSATIONS, OVERTIME_TYPES
+
+from . import overtime
 from .db import ServiceError, setting, set_setting
 from .leaves import employee, execute, leave_balance, leave_view
 
@@ -204,6 +207,25 @@ def request_detail(request: Request, request_id: str):
         return _page("无法查看", f'<p class="muted">{html.escape(str(exc))}</p>', None, str(exc))
 
 
+def _overtime_cards(rows, csrf=None):
+    cards = []
+    for row in rows:
+        title = f'{row["requester"]["displayName"]} · {row["workDate"]} · {row["hours"]:g} 小时'
+        detail = f'{row["id"]} · {OVERTIME_TYPES[row["overtimeType"]]} · {COMPENSATIONS[row["compensation"]]} · {row["status"]}'
+        form = ""
+        if csrf is not None:
+            form = (
+                f'<form method="post" action="/web/overtime/{html.escape(row["id"])}/review">'
+                f'<input type="hidden" name="{CSRF_FIELD}" value="{html.escape(csrf)}">'
+                '<button name="decision" value="approve">同意</button> '
+                '<button name="decision" value="reject">拒绝</button></form>'
+            )
+        cards.append(f'<article class="card"><h3>{html.escape(title)}</h3>'
+                     f'<p>{html.escape(row["reason"])}</p>'
+                     f'<p class="muted">{html.escape(detail)}</p>{form}</article>')
+    return "".join(cards) or '<p class="muted">没有加班申请。</p>'
+
+
 @router.get("/web/me")
 def my_requests(request: Request):
     try:
@@ -212,6 +234,7 @@ def my_requests(request: Request):
         store = request.app.state.store
         with store.connection(write=True) as db:
             balance = leave_balance(db, employee(db, record["handle"]))["balance"]
+            overtime_rows = overtime.list_requests(db, store, record["handle"])
             rows = db.execute(
                 "SELECT * FROM leave_requests WHERE requester_handle=? ORDER BY created_at DESC",
                 (record["handle"],),
@@ -229,6 +252,7 @@ def my_requests(request: Request):
             f'调休可用 {balance["compensatoryAvailable"]:g} 天</p>'
         )
         body = summary + (cards or '<p class="muted">还没有请假申请。</p>')
+        body += "<h2>我的加班申请</h2>" + _overtime_cards(overtime_rows)
         return _page("我的申请", body, record)
     except ServiceError as exc:
         return _page("无法访问", f'<p class="muted">{html.escape(str(exc))}</p>', None, str(exc))
@@ -241,6 +265,7 @@ def my_approvals(request: Request):
         _revalidate(record)
         store = request.app.state.store
         with store.connection() as db:
+            overtime_rows = overtime.list_requests(db, store, record["handle"], pending=True)
             rows = db.execute(
                 """SELECT r.*, a.approver_name FROM leave_requests r
                    JOIN leave_approvals a ON a.request_id=r.id
@@ -259,6 +284,7 @@ def my_approvals(request: Request):
                 for row in rows
             )
         body = cards or '<p class="muted">没有待审批的申请。</p>'
+        body += "<h2>待审批加班</h2>" + _overtime_cards(overtime_rows, record["csrf"])
         return _page("我的待审批", body, record)
     except ServiceError as exc:
         return _page("无法访问", f'<p class="muted">{html.escape(str(exc))}</p>', None, str(exc))
@@ -299,3 +325,22 @@ async def approve(request: Request, request_id: str):
         return RedirectResponse("/web/approvals", status_code=303)
     except ServiceError as exc:
         return _page("审批失败", f'<p class="muted">{html.escape(str(exc))}</p>', None, str(exc))
+
+
+@router.post("/web/overtime/{request_id}/review")
+async def review_overtime(request: Request, request_id: str):
+    try:
+        _key, record = _load_session(request)
+        fields = parse_qs((await request.body()).decode("utf-8", "ignore"))
+        submitted = fields.get(CSRF_FIELD, [""])[0]
+        if not hmac.compare_digest(submitted.encode(), record["csrf"].encode()):
+            raise ServiceError("CSRF 校验失败", 403)
+        _revalidate(record)
+        store = request.app.state.store
+        execute(store, _identity(store, record["handle"]), "review_overtime",
+                {"requestId": request_id, "decision": fields.get("decision", [""])[0]}, "")
+        return RedirectResponse("/web/approvals", status_code=303)
+    except ServiceError as exc:
+        response = _page("审批失败", "", None, str(exc))
+        response.status_code = exc.status
+        return response
