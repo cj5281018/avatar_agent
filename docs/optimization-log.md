@@ -75,11 +75,19 @@
 - **实测验证**：新增 10 个测试覆盖并发防透支、旧库升级与角色隔离，7 项回归门禁全绿（Gateway & AI 76/76，总耗时 27.41s）。
 - **简历/面试提炼**：*完善 HR 假勤闭环：实现自然日余额并发防透支、跨假别日期区间重叠硬拦截及旧库对账迁移，并在网关暴露带角色隔离的余额与主管待审批工具。*
 
+### 9. HR-B：加班申报调休闭环与国家公开法规语料（`62e112d`）
+- **原始问题**：HR 仅有请假单向流程，缺少与调休余额联动的加班申报入口，且知识库缺少工时加班与医疗期国家法条支撑。
+- **具体改动**：
+  - 在 [source-documents/](file:///d:/2026shixi/avatar2/source-documents) 补齐《劳动法》第四章、《工资支付暂行规定》第十三条、《企业职工患病或非因工负伤医疗期规定》三份人社部公开法规原文，并同步试用考勤制度与 HR SOP。
+  - 新增共享校验 [avatar/avatar_contract/overtime.py](file:///d:/2026shixi/avatar2/avatar/avatar_contract/overtime.py)（法定休假日与工作日延时选补休直接 400 拦截并引用法条）。
+  - HR 服务新增 `overtime_requests`/`overtime_approvals` 表与 [avatar/hr_service/overtime.py](file:///d:/2026shixi/avatar2/avatar/hr_service/overtime.py)，休息日补休加班首次获批事务内自动累加 `leave_balances.compensatory_total`；独立 HR 个人页补齐加班展示与主管审批按钮。
+  - 网关新增 [services/gateway/hr_overtime_card.py](file:///d:/2026shixi/avatar2/services/gateway/hr_overtime_card.py)、`hr_preview_overtime` 与 `hr_list_my_overtime`，复用通用确认卡（`web/` 零改动），支持确认回执丢失幂等重试。
+- **实测验证**：新增 10 个测试覆盖法规拦截、并发审批、回执丢失重试与调休入账闭环，7 项回归门禁全绿（Gateway & AI 86/86，总耗时 29.84s）。
+- **简历/面试提炼**：*基于国家公开劳动法规完善 HR 假勤闭环（加班申报通用确认卡 + 法规硬拦截 + 审批事务内自动入账调休余额），主工作台前端零改动复用通用动作卡协议。*
+
 ---
 
 ## 后续规划（待完成后回填实测数据）
 
-- **HR-B：加班申报审批联动调休余额 + 3 份国家公开法规入知识库**
-  - 补入《劳动法》《工资支付暂行规定》《医疗期规定》公开条文；新增加班申报确认卡与主管审批自动入账调休余额。
 - **本地全链路实机测试 + 公网部署上线**（模块 6）
   - Docker Compose + Nginx + HTTPS 公网演示链接，配合真模型评测回填对比数据。
