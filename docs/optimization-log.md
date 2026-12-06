@@ -66,13 +66,20 @@
 - **实测验证**：新增 13 个单元测试全部通过，7 项回归门禁全绿（Gateway & AI 66/66，总耗时 23.42s）。
 - **简历/面试提炼**：*在 Agent Loop 层实现重复报错熔断与预算守卫、错误可恢复分级引导，以及长对话压缩下的确定性状态锚点恢复机制，解决多轮压缩后部门与业务单号丢失问题。*
 
+### 8. HR-A：请假业务闭环补全（`599b7b3`）
+- **原始问题**：原请假流程无余额校验、仅拦截起止日期完全一致的重复单、后台已有待审批查询能力未暴露给 Agent。
+- **具体改动**：
+  - HR SQLite 新增 `leave_balances` 表，支持默认额度、旧库历史已批准假单一次性对账及管理后台改状态/删单同步（[avatar/hr_service/db.py](file:///d:/2026shixi/avatar2/avatar/hr_service/db.py)、[avatar/hr_service/admin.py](file:///d:/2026shixi/avatar2/avatar/hr_service/admin.py)）。
+  - 实现待审批占用并发防透支、审批扣减/撤回释放、跨假别日期区间重叠 `409` 硬拦截，并在独立 HR 员工页展示余额（[avatar/hr_service/leaves.py](file:///d:/2026shixi/avatar2/avatar/hr_service/leaves.py)、[avatar/hr_service/personal.py](file:///d:/2026shixi/avatar2/avatar/hr_service/personal.py)）。
+  - 网关新增 `hr_get_leave_balance` 与主管专用 `hr_list_pending_approvals`（`admin`/`manager` 角色隔离）（[services/gateway/plugins_hr.py](file:///d:/2026shixi/avatar2/services/gateway/plugins_hr.py)）。
+- **实测验证**：新增 10 个测试覆盖并发防透支、旧库升级与角色隔离，7 项回归门禁全绿（Gateway & AI 76/76，总耗时 27.41s）。
+- **简历/面试提炼**：*完善 HR 假勤闭环：实现自然日余额并发防透支、跨假别日期区间重叠硬拦截及旧库对账迁移，并在网关暴露带角色隔离的余额与主管待审批工具。*
+
 ---
 
 ## 后续规划（待完成后回填实测数据）
 
-- **第 2 步：真模型评测 + 跨条款 RAG 提分迭代**（模块 6 + 模块 2/5）
-  - 升级 `evals/run_eval.py` 支持 `--live` 真模型考场、τ-bench 数据库终态核验与 `pass^k` 稳定性指标；补充《劳动法》《工资支付暂行规定》《医疗期规定》公开法规，跑出 V1 → V2 检索/重排真实提分对比。
-- **第 3 步：HR 强法规假勤闭环 + 极轻量第二部门**（模块 4 + 模块 3）
-  - HR 补齐假期/调休余额查询与加班申报入账；通过远程 MCP 热插拔接入第 2 个轻量部门验证跨部门不串台。
-- **第 4 步：公网部署上线 + LangGraph 轻量对照**（模块 6）
-  - Docker Compose + Nginx + HTTPS 公网演示链接，补一份 LangGraph 子流程对照笔记。
+- **HR-B：加班申报审批联动调休余额 + 3 份国家公开法规入知识库**
+  - 补入《劳动法》《工资支付暂行规定》《医疗期规定》公开条文；新增加班申报确认卡与主管审批自动入账调休余额。
+- **本地全链路实机测试 + 公网部署上线**（模块 6）
+  - Docker Compose + Nginx + HTTPS 公网演示链接，配合真模型评测回填对比数据。
