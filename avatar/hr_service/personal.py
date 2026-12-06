@@ -23,7 +23,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse, RedirectResponse
 
 from .db import ServiceError, setting, set_setting
-from .leaves import employee, execute, leave_view
+from .leaves import employee, execute, leave_balance, leave_view
 
 COOKIE = "hr_personal"
 TTL_MS = 2 * 60 * 60 * 1000
@@ -210,7 +210,8 @@ def my_requests(request: Request):
         _key, record = _load_session(request)
         _revalidate(record)
         store = request.app.state.store
-        with store.connection() as db:
+        with store.connection(write=True) as db:
+            balance = leave_balance(db, employee(db, record["handle"]))["balance"]
             rows = db.execute(
                 "SELECT * FROM leave_requests WHERE requester_handle=? ORDER BY created_at DESC",
                 (record["handle"],),
@@ -223,7 +224,11 @@ def my_requests(request: Request):
                 f"</article>"
                 for row in rows
             )
-        body = cards or '<p class="muted">还没有请假申请。</p>'
+        summary = (
+            f'<p class="muted">年假可用 {balance["annualAvailable"]:g} 天 · '
+            f'调休可用 {balance["compensatoryAvailable"]:g} 天</p>'
+        )
+        body = summary + (cards or '<p class="muted">还没有请假申请。</p>')
         return _page("我的申请", body, record)
     except ServiceError as exc:
         return _page("无法访问", f'<p class="muted">{html.escape(str(exc))}</p>', None, str(exc))

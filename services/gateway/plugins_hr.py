@@ -104,6 +104,18 @@ async def hr_list_my_requests(ctx: ActionContext, arguments: dict) -> dict:
 
 
 
+async def hr_get_leave_balance(ctx: ActionContext, arguments: dict) -> dict:
+    if arguments:
+        raise ActionError("invalid_arguments", "该动作不接受参数")
+    return (await ctx.bridge.invoke("get_leave_balance", {}, ctx.login_key, "", uid("srq")))["data"]
+
+
+async def hr_list_pending_approvals(ctx: ActionContext, arguments: dict) -> dict:
+    if arguments:
+        raise ActionError("invalid_arguments", "该动作不接受参数")
+    return (await ctx.bridge.invoke("list_pending_approvals", {}, ctx.login_key, "", uid("srq")))["data"]
+
+
 async def confirm(ctx: ActionContext, operation_id: str, chat_id: str) -> dict:
     return await ctx.bridge.confirm_operation(ctx.employee["id"], ctx.login_key, chat_id, operation_id)
 
@@ -166,6 +178,23 @@ HR_PLUGIN = DepartmentPlugin(
             handler=hr_list_my_requests,
             policy="read",
             summary_fields=("id", "status"),
+        ),
+        PluginAction(
+            id="get_leave_balance",
+            tool="hr_get_leave_balance",
+            description="查询本人的年假、调休可用余额与病假累计",
+            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+            handler=hr_get_leave_balance,
+            policy="read",
+        ),
+        PluginAction(
+            id="list_pending_approvals",
+            tool="hr_list_pending_approvals",
+            description="查询分配给本人的待审批请假单",
+            input_schema={"type": "object", "properties": {}, "additionalProperties": False},
+            handler=hr_list_pending_approvals,
+            policy="read",
+            roles=("admin", "manager"),
         ),
     ),
 )

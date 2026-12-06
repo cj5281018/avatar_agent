@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import hashlib
 import hmac
 import json
@@ -10,7 +12,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import FileResponse
 
 from .db import ServiceError, identifier, now, set_setting, setting
-from .leaves import employee, employee_view, leave_view, required_leave, submit
+from .leaves import adjust_approved_balance, check_leave_capacity, employee, employee_view, leave_view, required_leave, submit
 from .protocol import post_avatar, text
 
 COOKIE = "hrdaily_admin"
@@ -206,7 +208,15 @@ def routes(origin=None):
             raise ServiceError("请假状态无效")
         store = store_for(request)
         with store.connection(write=True) as db:
-            required_leave(db, leave_id)
+            row = required_leave(db, leave_id)
+            if status != row["status"]:
+                if row["status"] == "approved":
+                    adjust_approved_balance(db, row, -1)
+                if status in ("pending", "approved"):
+                    check_leave_capacity(db, row["requester_handle"], row["start_date"],
+                                         row["end_date"], row["leave_type"], leave_id)
+                if status == "approved":
+                    adjust_approved_balance(db, row, 1)
             actor = (None, None)
             if status == "pending":
                 db.execute("""UPDATE leave_approvals SET status='pending', encrypted_note=NULL,
@@ -223,6 +233,9 @@ def routes(origin=None):
         session(request, write=True)
         store = store_for(request)
         with store.connection(write=True) as db:
+            row = db.execute("SELECT * FROM leave_requests WHERE id=?", (leave_id,)).fetchone()
+            if row is not None and row["status"] == "approved":
+                adjust_approved_balance(db, row, -1)
             db.execute("DELETE FROM leave_requests WHERE id=?", (leave_id,))
         return {"ok": True, **dashboard(store, origin)}
 

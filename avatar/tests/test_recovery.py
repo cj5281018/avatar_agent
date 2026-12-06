@@ -1,10 +1,12 @@
+from __future__ import annotations
+
 import asyncio
 import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from hr_service.db import Store, set_setting
+from hr_service.db import ServiceError, Store, set_setting
 from hr_service.leaves import execute
 from hr_service.outbox import publish_batch
 from avatar_service.db import Store as AvatarStore
@@ -33,9 +35,12 @@ class RecoveryTest(unittest.IsolatedAsyncioTestCase):
             admin = {"handle": "admin", "displayName": "Admin", "role": "admin"}
             fields = {"startDate": "2026-12-01", "endDate": "2026-12-02", "reason": "test"}
             first = execute(hr, marco, "request_leave", fields, "one", "original")
-            duplicate = execute(hr, marco, "request_leave", fields, "two", "other")
+            duplicate = execute(hr, marco, "request_leave", fields, "one", "original")
             leave_id = first["request"]["id"]
             self.assertEqual(duplicate["request"]["id"], leave_id)
+            with self.assertRaisesRegex(ServiceError, leave_id) as overlap:
+                execute(hr, marco, "request_leave", fields, "two", "other")
+            self.assertEqual(overlap.exception.status, 409)
             with hr.connection() as db:
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM leave_requests").fetchone()[0], 1)
                 self.assertEqual(db.execute("SELECT COUNT(*) FROM notification_outbox").fetchone()[0], 1)

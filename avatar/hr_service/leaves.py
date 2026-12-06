@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import re
 from datetime import date
@@ -13,6 +15,7 @@ ACTIONS = {
     "request_leave": {"startDate": "YYYY-MM-DD", "endDate": "YYYY-MM-DD",
                       "leaveType": list(LEAVE_TYPES), "reason": "string"},
     "list_my_requests": {},
+    "get_leave_balance": {},
     "list_pending_approvals": {},
     "review_leave": {"requestId": "string", "decision": ["approve", "reject"], "note": "optional"},
     "cancel_leave": {"requestId": "string"},
@@ -85,6 +88,71 @@ def iso_date(value, name):
     raise ServiceError(f"{name} 必须是有效的 YYYY-MM-DD 日期")
 
 
+def leave_days(start, end):
+    return (date.fromisoformat(end) - date.fromisoformat(start)).days + 1
+
+
+def ensure_balance(db, handle):
+    db.execute("""INSERT OR IGNORE INTO leave_balances
+        (handle,annual_total,compensatory_total,updated_at) VALUES (?,5.0,2.0,?)""", (handle, now()))
+    return db.execute("SELECT * FROM leave_balances WHERE handle=?", (handle,)).fetchone()
+
+
+def pending_days(db, handle, kind, exclude_id=""):
+    return sum(leave_days(row["start_date"], row["end_date"]) for row in db.execute("""
+        SELECT start_date,end_date FROM leave_requests
+        WHERE requester_handle=? AND leave_type=? AND status='pending' AND id<>?
+    """, (handle, kind, exclude_id)))
+
+
+def leave_balance(db, person):
+    handle = person["handle"]
+    balance = ensure_balance(db, handle)
+    annual = pending_days(db, handle, "annual")
+    compensatory = pending_days(db, handle, "compensatory")
+    return {
+        "employee": employee_view(person),
+        "balance": {
+            "annualTotal": balance["annual_total"], "annualUsed": balance["annual_used"],
+            "annualPending": annual, "annualAvailable": balance["annual_total"] - balance["annual_used"] - annual,
+            "compensatoryTotal": balance["compensatory_total"], "compensatoryUsed": balance["compensatory_used"],
+            "compensatoryPending": compensatory,
+            "compensatoryAvailable": balance["compensatory_total"] - balance["compensatory_used"] - compensatory,
+            "sickUsed": balance["sick_used"],
+        },
+    }
+
+
+def check_leave_capacity(db, handle, start, end, kind, exclude_id=""):
+    conflict = db.execute("""
+        SELECT id,start_date,end_date FROM leave_requests
+        WHERE requester_handle=? AND start_date<=? AND end_date>=?
+        AND status IN ('pending','approved') AND id<>?
+        ORDER BY created_at,id LIMIT 1
+    """, (handle, end, start, exclude_id)).fetchone()
+    if conflict is not None:
+        raise ServiceError(
+            f"与已有请假单 {conflict['id']}（{conflict['start_date']} 至 {conflict['end_date']}）日期重叠", 409,
+        )
+    if kind in ("annual", "compensatory"):
+        balance = ensure_balance(db, handle)
+        available = balance[kind + "_total"] - balance[kind + "_used"] - pending_days(db, handle, kind, exclude_id)
+        days = leave_days(start, end)
+        if available < days:
+            label = "年假" if kind == "annual" else "调休"
+            raise ServiceError(f"{label}余额不足，剩余可用 {available:g} 天，本次申请 {days} 天", 409)
+
+
+def adjust_approved_balance(db, row, direction):
+    column = {"annual": "annual_used", "compensatory": "compensatory_used", "sick": "sick_used"}.get(row["leave_type"])
+    if column is not None:
+        handle = row["requester_handle"]
+        ensure_balance(db, handle)
+        days = leave_days(row["start_date"], row["end_date"])
+        db.execute(f"UPDATE leave_balances SET {column}={column}+?,updated_at=? WHERE handle=?",
+                   (direction * days, now(), handle))
+
+
 def submit(db, store, identity, params, key, source_session=None):
     if not key or len(key) > 200:
         raise ServiceError("提交需要有效的协议 requestId")
@@ -105,14 +173,7 @@ def submit(db, store, identity, params, key, source_session=None):
         if (row["start_date"], row["end_date"], row["leave_type"], store.open(row["encrypted_reason"])) != (start, end, kind, reason):
             raise ServiceError("同一 requestId 已用于不同内容的申请", 409)
     else:
-        row = db.execute("""SELECT * FROM leave_requests WHERE requester_handle=? AND start_date=?
-                            AND end_date=? AND leave_type=? AND status IN ('pending','approved')
-                            ORDER BY created_at LIMIT 1""", (handle, start, end, kind)).fetchone()
-        if row is not None:
-            if store.open(row["encrypted_reason"]) != reason:
-                raise ServiceError("同日期和假别已有有效申请：" + row["id"], 409)
-            db.execute("INSERT INTO leave_request_keys VALUES (?,?,?)", (handle, key, row["id"]))
-    if row is None:
+        check_leave_capacity(db, handle, start, end, kind)
         people = approvers(db, requester)
         if not people:
             raise ServiceError("HR 目录还没有配置该人员的审批人", 409)
@@ -178,6 +239,8 @@ def review(db, store, identity, params, source_session=None, *, confirmed_operat
         )
         other = db.execute("SELECT 1 FROM leave_approvals WHERE request_id=? AND status!='rejected'", (request_id,)).fetchone()
         if status == "approved" or other is None:
+            if status == "approved" and applied:
+                adjust_approved_balance(db, row, 1)
             db.execute(
                 "UPDATE leave_requests SET status=?,decided_by_handle=?,decided_by_name=?,updated_at=? WHERE id=?",
                 (status, handle, identity["displayName"], stamp, request_id),
@@ -232,9 +295,11 @@ def execute(store, identity, action, params, request_key, source_session=None):
     if action in ("list_all_requests", "employee_directory"):
         if not is_admin and not re.search(r"(^|\s)HR(\s|$)", identity["jobTitle"], re.I):
             raise ServiceError("只有 Avatar 管理员或 HR 岗位可以查看全员数据", 403)
-    with store.connection(write=action in ("request_leave", "review_leave", "cancel_leave", "resend_notification")) as db:
+    with store.connection(write=action in ("request_leave", "review_leave", "cancel_leave", "resend_notification", "get_leave_balance")) as db:
         if action == "who_am_i":
             return {"identity": identity, "employee": employee_view(employee(db, handle, required=False))}
+        if action == "get_leave_balance":
+            return leave_balance(db, employee(db, handle))
         if action == "get_approvers":
             target = text(params.get("handle")) or handle
             if target != handle and not is_admin:

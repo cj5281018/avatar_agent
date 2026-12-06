@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 import json
 import os
 import secrets
@@ -22,6 +24,12 @@ CREATE TABLE IF NOT EXISTS settings (
 CREATE TABLE IF NOT EXISTS employees (
     handle TEXT PRIMARY KEY, display_name TEXT NOT NULL, job_title TEXT NOT NULL,
     rank TEXT, approvers_json TEXT NOT NULL, active INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS leave_balances (
+    handle TEXT PRIMARY KEY REFERENCES employees(handle),
+    annual_total REAL NOT NULL, annual_used REAL NOT NULL DEFAULT 0,
+    compensatory_total REAL NOT NULL DEFAULT 0, compensatory_used REAL NOT NULL DEFAULT 0,
+    sick_used REAL NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL
 );
 CREATE TABLE IF NOT EXISTS leave_requests (
     id TEXT PRIMARY KEY, requester_handle TEXT NOT NULL REFERENCES employees(handle),
@@ -103,6 +111,21 @@ class Store:
                     [(handle, name, job, rank, json.dumps(approvers)) for handle, name, job, rank, approvers in EMPLOYEES],
                 )
                 set_setting(db, "demo.seeded", "1")
+            if setting(db, "leave_balances.initialized") is None:
+                # Reconcile approvals made before balances existed exactly once.
+                db.execute("""
+                    INSERT OR IGNORE INTO leave_balances
+                        (handle,annual_total,annual_used,compensatory_total,compensatory_used,sick_used,updated_at)
+                    SELECT requester_handle,5.0,
+                           SUM(CASE WHEN leave_type='annual' THEN days ELSE 0 END),2.0,
+                           SUM(CASE WHEN leave_type='compensatory' THEN days ELSE 0 END),
+                           SUM(CASE WHEN leave_type='sick' THEN days ELSE 0 END),?
+                    FROM (
+                        SELECT requester_handle,leave_type,julianday(end_date)-julianday(start_date)+1 AS days
+                        FROM leave_requests WHERE status='approved' AND leave_type IN ('annual','compensatory','sick')
+                    ) GROUP BY requester_handle
+                """, (now(),))
+                set_setting(db, "leave_balances.initialized", "1")
 
     @contextmanager
     def connection(self, write=False):
