@@ -5,15 +5,18 @@ provider-facing compacted view and creates summaries that can be stored by the
 callers in durable compaction tables.
 """
 
+from __future__ import annotations
+
 import json
 import logging
 from collections.abc import Awaitable, Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, cast
 
 from anthropic.types import ContentBlockParam, MessageParam, ToolParam
 
 from agents.models import AgentRunLog
+from avatar2_state import SUMMARY_END, SUMMARY_START, append_state_anchor, extract_avatar2_state
 from config import (
     COMPACTION_RECENT_MESSAGES_COUNT,
     COMPACTION_SUMMARY_MAX_TOKENS,
@@ -459,6 +462,14 @@ Summary:"""
         The normal path summarizes previous durable summary + the post-anchor
         prefix. A multi-pass fallback handles extremely large migrated histories.
         """
+        state = extract_avatar2_state(messages, previous_summary)
+        result = await self._summarize(
+            messages, previous_summary, summarizer_context_window_tokens,
+        )
+        summary = append_state_anchor(result.summary, state)
+        return replace(result, summary=summary, estimated_summary_tokens=self.estimate_text_tokens(summary))
+
+    async def _summarize(self, messages, previous_summary, summarizer_context_window_tokens):
         if not messages and previous_summary:
             estimate = self.estimate_text_tokens(previous_summary)
             return SummaryResult(
@@ -469,6 +480,8 @@ Summary:"""
                 passes=0,
             )
 
+        if previous_summary:
+            previous_summary = append_state_anchor(previous_summary, {})
         prompt = self._summary_prompt(messages, previous_summary)
         estimated_input_tokens = self.estimate_text_tokens(prompt)
         context_window = (
@@ -577,12 +590,7 @@ Summary:"""
     def make_summary_message(self, summary: str) -> MessageParam:
         return {
             "role": "user",
-            "content": (
-                "[CONVERSATION SUMMARY - The following summarizes the earlier "
-                "part of our conversation]\n\n"
-                f"{summary}\n\n"
-                "[END SUMMARY - Recent messages follow]"
-            ),
+            "content": f"{SUMMARY_START}\n\n{summary}\n\n{SUMMARY_END}",
         }
 
     async def prepare_chat_conversation(

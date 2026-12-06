@@ -10,6 +10,7 @@ import weakref
 
 import httpx
 
+from avatar2_state import extract_avatar2_state
 from tools.registry import ToolResult
 
 logger = logging.getLogger(__name__)
@@ -160,23 +161,8 @@ class Avatar2ToolHandler:
     def restore_loaded_departments(self, messages):
         if not self.lazy_tools:
             return
-        pending = {}
-        for message in messages:
-            content = message.get("content")
-            if not isinstance(content, list):
-                continue
-            for block in content:
-                if not isinstance(block, dict):
-                    continue
-                if block.get("type") == "tool_use" and block.get("name") == _LOAD_DEPARTMENT:
-                    inputs = block.get("input")
-                    department = inputs.get("department") if isinstance(inputs, dict) else None
-                    if isinstance(department, str) and department in self.departments:
-                        pending[block.get("id")] = department
-                elif block.get("type") == "tool_result":
-                    department = pending.pop(block.get("tool_use_id"), None)
-                    if department and not block.get("is_error"):
-                        self.loaded_departments.add(department)
+        departments = extract_avatar2_state(messages)["loaded_departments"]
+        self.loaded_departments.update(self.departments.keys() & departments)
 
     def can_handle(self, name):
         if name == _LOAD_DEPARTMENT:
@@ -229,8 +215,10 @@ class Avatar2ToolHandler:
         return True
 
     async def execute(self, name, arguments, context):
-        if context.user_id != self.user_id or not self.can_handle(name):
-            return self.error("工具或员工身份不匹配")
+        if context.user_id != self.user_id:
+            return self.error("工具或员工身份不匹配", code="forbidden")
+        if not self.can_handle(name):
+            return self.error("工具或员工身份不匹配", code="unknown_tool")
         if name == _LOAD_DEPARTMENT:
             return self._load_department(arguments)
         try:
@@ -240,10 +228,14 @@ class Avatar2ToolHandler:
             if not response.is_success:
                 code, message = (
                     ("binding_required", "员工绑定不可用，请检查绑定状态")
-                    if response.status_code == 403 else ("tool_error", "工具执行失败")
+                    if response.status_code == 403 else
+                    ("timeout", "部门工具调用超时") if response.status_code == 504 else
+                    ("upstream_unavailable", "部门工具暂时不可用") if response.status_code >= 500 else
+                    ("tool_error", "工具执行失败")
                 )
                 try:
-                    detail = response.json().get("detail")
+                    body = response.json()
+                    detail = body.get("detail") if isinstance(body, dict) else None
                     if isinstance(detail, dict) and isinstance(detail.get("errorCode"), str):
                         code = detail["errorCode"][:40]
                         if isinstance(detail.get("message"), str):
@@ -263,12 +255,29 @@ class Avatar2ToolHandler:
                     else "请提示用户核对业务确认卡并手动确认。不要声称操作已经提交。"
                 )
             return ToolResult(content=[{"type": "text", "text": json.dumps(data, ensure_ascii=False)}])
+        except httpx.TimeoutException:
+            return self.error("部门工具调用超时", code="timeout")
+        except httpx.RequestError:
+            return self.error("部门工具暂时不可用", code="upstream_unavailable")
         except (httpx.HTTPError, ValueError):
             return self.error("部门工具暂时不可用")
 
     @staticmethod
     def error(message, code="tool_error"):
-        payload = {"errorCode": code, "message": message}
+        recovery = {
+            "invalid_arguments": "核对工具参数和员工已提供的信息，最多修正并重试一次。仍失败时请说明缺少或无效的参数。",
+            "forbidden": "停止重试，向员工说明当前权限不足。",
+            "approval_required": "停止重试，向员工说明该动作需要人工确认。",
+            "binding_required": "停止重试，向员工说明需要完成或更新员工绑定。",
+            "unknown_department": "停止重试，向员工说明该部门不可访问或不存在。",
+            "unknown_tool": "停止重试，向员工说明该工具不可用。",
+            "upstream_unavailable": "停止重试，向员工说明部门服务暂时不可用。",
+            "timeout": "停止重试，向员工说明工具调用超时。",
+        }
+        payload = {
+            "errorCode": code, "message": message, "retryable": code == "invalid_arguments",
+            "recoveryGuidance": recovery.get(code, "停止重试，向员工说明工具执行失败。"),
+        }
         return ToolResult(
             content=[{"type": "text", "text": json.dumps(payload, ensure_ascii=False)}],
             is_error=True,

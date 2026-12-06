@@ -14,12 +14,11 @@ import pytest
 @pytest.fixture
 def handler_module(monkeypatch):
     root = Path(__file__).resolve().parents[3]
+    monkeypatch.syspath_prepend(str(root / "services/ai"))
     if importlib.util.find_spec("anthropic") is None:
         registry = ModuleType("tools.registry")
         registry.ToolResult = SimpleNamespace
         monkeypatch.setitem(sys.modules, "tools.registry", registry)
-    else:
-        monkeypatch.syspath_prepend(str(root / "services/ai"))
     path = root / "services/ai/tools/avatar2_handler.py"
     spec = importlib.util.spec_from_file_location("test_avatar2_handler_module", path)
     module = importlib.util.module_from_spec(spec)

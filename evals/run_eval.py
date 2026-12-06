@@ -57,10 +57,11 @@ def offline_handlers():
     for name, values in dependencies.items():
         vars(stubs[name]).update(values)
     modules = []
-    with patch.dict(sys.modules, stubs):
+    ai_root = ROOT / "services/ai"
+    with patch.dict(sys.modules, stubs), patch.object(sys, "path", [str(ai_root), *sys.path]):
         for name in ("avatar2_handler", "skill_handler"):
             spec = importlib.util.spec_from_file_location(
-                name, ROOT / "services/ai/tools" / f"{name}.py",
+                name, ai_root / "tools" / f"{name}.py",
             )
             module = importlib.util.module_from_spec(spec)
             sys.modules[name] = module

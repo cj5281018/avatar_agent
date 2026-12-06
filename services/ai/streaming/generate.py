@@ -46,6 +46,7 @@ from services.citations import (
 )
 from services.compaction import ConversationCompactor
 from services.usage import UsageContext, UsagePurpose, UsageTracker
+from streaming.guards import AgentLoopGuard, GuardTrip
 from streaming.persist import (
     EndOfStreamReason,
     OAuthRequiredEvent,
@@ -110,7 +111,8 @@ async def event_stream_with_context_retry(
     summarizer_context_window_tokens: int,
     model_record_id: str | None = None,
     model_name: str | None = None,
-) -> AsyncIterator[MessageStreamEvent | CompactionStart | CompactionEnd]:
+    guard: AgentLoopGuard | None = None,
+) -> AsyncIterator[MessageStreamEvent | CompactionStart | CompactionEnd | GuardTrip]:
     """Stream events from the LLM provider with one automatic compaction retry
     on context-overflow errors.
 
@@ -139,6 +141,14 @@ async def event_stream_with_context_retry(
                     conversation_messages, citable_index
                 )
                 provider_system_prompt = (system_prompt or "") + CITATION_INSTRUCTION
+
+        if guard is not None and guard.max_input_tokens is not None:
+            token_limit = guard.account_input(
+                compactor.estimate_request_tokens(provider_messages, turn_tools, provider_system_prompt)
+            )
+            if token_limit is not None:
+                yield token_limit
+                return
 
         trace_request = begin_model_request(model_name or llm_provider.model_name)
         raw_stream = llm_provider.stream_response(
@@ -950,13 +960,20 @@ async def stream_generator(
         if approvals_repo is None:
             raise ValueError("Tool approvals repository is required")
 
+        for handler in always_on_handlers:
+            restore_departments = getattr(handler, "restore_loaded_departments", None)
+            if restore_departments is not None:
+                restore_departments(conversation_messages)
+
         assistant_message: MessageParam | None = None
         turn_iterations = 0
+        guard = AgentLoopGuard.from_env()
+        finish_notice = None
         steering_turns = 0
         max_steering_turns = 8
 
         async def inject_steering(entries: list[SteeringQueueEntry]):
-            nonlocal steering_turns, turn_iterations
+            nonlocal steering_turns, turn_iterations, guard
             if not entries or steering_turns >= max_steering_turns:
                 return
             for entry in entries:
@@ -970,6 +987,7 @@ async def stream_generator(
                     context.original_user_query = query
             steering_turns += 1
             turn_iterations = 0
+            guard = AgentLoopGuard.from_env()
 
         # A message accepted immediately before an earlier run stopped is
         # injected before the first new provider request. It was still queued
@@ -983,11 +1001,12 @@ async def stream_generator(
         model_iteration = 0
         empty_response_retries = 0
         # 一次用户提问可以触发多次模型调用。每次执行工具后，循环带着新增的结果重新请求模型；迭代上限约束单轮用户任务。
-        while turn_iterations < AGENT_MAX_ITERATIONS:
+        while turn_iterations < AGENT_MAX_ITERATIONS or finish_notice is not None:
             if await is_run_cancelled(redis_client, chat_id):
                 logger.info(f"Run cancelled, stopping stream for chat {chat_id}")
                 break
 
+            closing_answer = finish_notice is not None
             content_blocks = []
             content_blocks_finalized = False
             parse_errors_by_tool_call_id: dict[str, ToolResultBlockParam] = {}
@@ -1013,6 +1032,8 @@ async def stream_generator(
                     loaded_toolsets,
                 )
 
+                if closing_answer:
+                    turn_tools = []
                 logger.info("Sending request to LLM provider")
 
                 # 将工具定义、会话历史、系统提示一起送入模型。返回的是事件流，后面会把片段拼成完整消息。
@@ -1028,6 +1049,7 @@ async def stream_generator(
                     summarizer_context_window_tokens,
                     model_record_id=model_record_id,
                     model_name=model_name,
+                    guard=guard,
                 )
 
                 event_index = 0
@@ -1036,7 +1058,11 @@ async def stream_generator(
                 message_stream_started = False
                 cancelled = False
                 last_cancel_check_at = 0.0
+                token_limit = None
                 async for event in stream:
+                    if isinstance(event, GuardTrip):
+                        token_limit = event
+                        continue
                     if isinstance(event, CompactionStart):
                         yield sse_event("compaction_start", {})
                         continue
@@ -1239,6 +1265,11 @@ async def stream_generator(
                     if message_stop_received:
                         break
 
+                if token_limit is not None:
+                    finish_notice = token_limit
+                    content_blocks_finalized = True
+                    break
+
                 # ----- Per-iteration post-processing --------------------------------
                 if cancelled:
                     assistant_message = partial_assistant_message(content_blocks)
@@ -1253,6 +1284,9 @@ async def stream_generator(
                     for b in content_blocks
                 )
                 if not tool_calls and not has_text:
+                    if closing_answer:
+                        content_blocks_finalized = True
+                        break
                     if empty_response_retries < 1:
                         empty_response_retries += 1
                         logger.warning(
@@ -1289,6 +1323,9 @@ async def stream_generator(
 
                 # 模型没有要求调用工具时，先检查用户是否追加了指令，再决定是否结束。
                 if not tool_calls:
+                    if closing_answer:
+                        finish_notice = None
+                        break
                     logger.info(
                         f"No tool calls in iteration {model_iteration}, checking for steering"
                     )
@@ -1313,8 +1350,15 @@ async def stream_generator(
             # Preflight credentials before asking for user approval. This keeps
             # blocked write tools from showing an approval card before the user
             # has connected the OAuth credential needed to run them.
+            # Do not prompt for approval or credentials for calls already blocked.
+            parsed_calls = [call for call in tool_calls if call["id"] not in parse_errors_by_tool_call_id]
+            preflight_calls = [
+                call for call in parsed_calls
+                if not closing_answer and guard.check_tool(call["name"], call["input"]) is None
+            ]
+            preflight_ids = {call["id"] for call in preflight_calls}
             oauth_required: list[ToolApproval] = []
-            for tool_call in tool_calls:
+            for tool_call in preflight_calls:
                 if tool_call["id"] in parse_errors_by_tool_call_id:
                     continue
                 payload = await registry.check_oauth_required(
@@ -1350,7 +1394,7 @@ async def stream_generator(
                 oauth_required.append(oauth_intervention)
 
             oauth_required_ids = {approval.tool_call_id for approval in oauth_required}
-            if oauth_required:
+            if oauth_required and len(preflight_calls) == len(parsed_calls):
                 queued_entries = await _queued_steering_messages(redis_client, chat_id)
                 if not queued_entries:
                     if await _close_without_steering(redis_client, chat_id):
@@ -1376,7 +1420,7 @@ async def stream_generator(
             # Preflight approval for credentials-ready tools. Existing
             # approved/denied interventions are reused on resume.
             approval_required: list[ToolApproval] = []
-            for tool_call in tool_calls:
+            for tool_call in preflight_calls:
                 if tool_call["id"] in parse_errors_by_tool_call_id:
                     continue
                 # 由工具处理器声明是否需要人工确认。审批关联本次调用 ID，同名工具的不同调用可以有不同审批状态。
@@ -1401,12 +1445,33 @@ async def stream_generator(
                 if approval.status == ToolApprovalStatus.PENDING:
                     approval_required.append(approval)
 
+            def guard_result(tool_call):
+                return ToolResultBlockParam(
+                    type="tool_result", tool_use_id=tool_call["id"], is_error=True,
+                    content=[{"type": "text", "text": json.dumps(finish_notice.payload(), ensure_ascii=False)}],
+                )
+
             tool_results: list[ToolResultBlockParam] = []
             completed_intervention_ids: set[str] = set()
             for tool_call in tool_calls:
                 parse_error = parse_errors_by_tool_call_id.get(tool_call["id"])
                 if parse_error is not None:
                     tool_results.append(parse_error)
+                    continue
+                if finish_notice is None:
+                    decision = guard.check_tool(tool_call["name"], tool_call["input"])
+                    if decision is not None:
+                        finish_notice = guard.before_tool(tool_call["name"], tool_call["input"])
+                if finish_notice is not None:
+                    tool_results.append(guard_result(tool_call))
+                    continue
+                # A prior call in the batch can reset a duplicate-failure check.
+                # Defer such a call to the model's next request, preserving preflight.
+                if tool_call["id"] not in preflight_ids:
+                    tool_results.append(ToolResultBlockParam(
+                        type="tool_result", tool_use_id=tool_call["id"], is_error=True,
+                        content=[{"type": "text", "text": "该调用尚未检查权限，请重新判断是否需要调用。"}],
+                    ))
                     continue
                 normal_intervention = approval_interventions_by_tool_call_id.get(
                     tool_call["id"]
@@ -1439,8 +1504,12 @@ async def stream_generator(
                     continue
 
                 # 实际执行从这里开始。顺着 registry.execute 跳到工具处理器；搜索示例最终进入 SearchToolHandler。
+                guard.before_tool(tool_call["name"], tool_call["input"])
                 result = await registry.execute(
                     tool_call["name"], tool_call["input"], context
+                )
+                guard.record_tool_result(
+                    tool_call["name"], tool_call["input"], is_error=result.is_error,
                 )
                 if result.oauth_required is not None:
                     payload = result.oauth_required
@@ -1489,6 +1558,14 @@ async def stream_generator(
                 if oauth_intervention is not None:
                     completed_intervention_ids.add(oauth_intervention.id)
 
+            if finish_notice is not None:
+                answered = {result["tool_use_id"] for result in tool_results}
+                tool_results.extend(guard_result(call) for call in tool_calls if call["id"] not in answered)
+                for intervention in [*approval_required, *oauth_required]:
+                    await approvals_repo.update_status(
+                        intervention.id, ToolApprovalStatus.EXPIRED, chat_user_id,
+                    )
+
             # 把回执按 tool_use_id 配回请求。恢复后若已获得真实结果，先移除同一 ID 的中断占位回执。
             if tool_results:
                 # Exactly one result per tool_call_id: a resumed call's real
@@ -1508,6 +1585,11 @@ async def stream_generator(
                     await approvals_repo.update_status(
                         approval_id, ToolApprovalStatus.COMPLETED, chat_user_id
                     )
+
+            if finish_notice is not None:
+                if closing_answer:
+                    break
+                continue
 
             blocked_for_intervention = [
                 *approval_required,
@@ -1577,6 +1659,22 @@ async def stream_generator(
             if queued_entries:
                 async for steering_event in inject_steering(queued_entries):
                     yield steering_event
+
+        if finish_notice is not None and not await is_run_cancelled(redis_client, chat_id):
+            text = finish_notice.message + "你可以补充信息或缩小请求范围后再试。"
+            assistant_message = {"role": "assistant", "content": [{"type": "text", "text": text}]}
+            conversation_messages.append(assistant_message)
+            yield sse_event("message", {"type": "message_start", "message": {"role": "assistant", "content": []}})
+            yield sse_event("message", {
+                "type": "content_block_start", "index": 0, "content_block": {"type": "text", "text": ""},
+            })
+            yield sse_event("message", {
+                "type": "content_block_delta", "index": 0, "delta": {"type": "text_delta", "text": text},
+            })
+            yield sse_event("message", {"type": "content_block_stop", "index": 0})
+            yield sse_event("message", {"type": "message_stop"})
+            yield sse_event("save_message", assistant_message)
+            content_blocks_finalized = True
 
         # ----- Memory write (fire-and-forget) ----------------------------------
         if (
