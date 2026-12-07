@@ -20,10 +20,12 @@ python scripts/demo.py
 
 工作台默认在 [localhost:8300](http://localhost:8300)，HR 默认在 [localhost:8892](http://localhost:8892)。端口占用时，运行 `python scripts/demo.py --web-port 8310 --hr-port 18892`。
 
-| 角色 | 工作台邮箱 | 体验密码 |
+| 角色 | 工作台用户名 | 体验密码 |
 | --- | --- | --- |
-| 主管兼管理员 | `manager@example.test` | `admin123456` |
-| 员工 Bob | `bob@example.test` | `admin123456` |
+| 主管兼管理员 | `manager`（或 `admin`） | `admin123456` |
+| 员工 Bob | `bob` | `admin123456` |
+
+仍可使用完整邮箱 `manager@example.test` 和 `bob@example.test` 登录。
 
 脚本生成独立的 `.env.demo`、创建体验账号、关联 HR 身份并配对服务。默认 Compose 项目名取自规范化后的仓库目录名，如 `avatar2-demo-avatar2`。不同目录如果规范化后同名，可用 `--project` 明确指定不同名称。再次运行同一项目会复用数据。体验账号仅用于本机演示。
 

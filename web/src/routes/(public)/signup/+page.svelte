@@ -28,7 +28,7 @@
             <CardDescription>设置首个管理员账号以初始化工作台</CardDescription>
         {:else}
             <CardTitle class="text-2xl">创建 Avatar 账号</CardTitle>
-            <CardDescription>使用工作邮箱注册</CardDescription>
+            <CardDescription>使用用户名或工作邮箱注册</CardDescription>
         {/if}
     </CardHeader>
     <CardContent>
@@ -53,16 +53,18 @@
             {/if}
 
             <div class="space-y-2">
-                <Label for="email">工作邮箱</Label>
+                <Label for="email">用户名</Label>
                 <Input
                     id="email"
                     name="email"
-                    type="email"
-                    placeholder="请输入工作邮箱"
+                    type="text"
+                    autocomplete="username"
+                    placeholder="请输入用户名"
                     class="bg-transparent"
                     value={form?.email ?? ''}
                     required
                     disabled={loading} />
+                <p class="text-muted-foreground text-xs">也可填写完整邮箱。若注册用户名 admin，请使用 admin@example.test 登录。</p>
             </div>
 
             <div class="space-y-2">
@@ -75,7 +77,7 @@
                     class="bg-transparent"
                     required
                     disabled={loading} />
-                <p class="text-muted-foreground text-xs">至少 8 个字符</p>
+                <p class="text-muted-foreground text-xs">8 到 128 个字符</p>
             </div>
 
             <div class="space-y-2">

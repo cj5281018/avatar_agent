@@ -303,11 +303,6 @@
                         数据源
                     </Tabs.Trigger>
                     <Tabs.Trigger
-                        value="oauth"
-                        class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
-                        OAuth 应用
-                    </Tabs.Trigger>
-                    <Tabs.Trigger
                         value="mcp"
                         class="data-[state=active]:text-foreground data-[state=active]:after:bg-foreground text-muted-foreground h-11 cursor-pointer rounded-none px-1 data-[state=active]:font-semibold data-[state=active]:after:bottom-[-10px] data-[state=active]:after:opacity-100">
                         MCP 服务
@@ -375,20 +370,10 @@
                 {/snippet}
                 <section aria-labelledby="recommended-connectors" class="space-y-3">
                     <h2 id="recommended-connectors" class="text-lg font-semibold"><span aria-hidden="true" class="text-amber-500">★</span> 核心推荐接入</h2>
-                    <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                    <div class="grid gap-4 md:grid-cols-2">
                         {#each data.availableIntegrations.filter((item) => item.id === 'filesystem' || item.id === 'web') as integration (integration.id)}
                             {@render connector(integration)}
                         {/each}
-                        <Card class="flex flex-col">
-                            <CardHeader>
-                                <CardTitle>MCP 服务</CardTitle>
-                                <CardDescription>连接 MCP 服务，为 Avatar 添加可调用的工具。</CardDescription>
-                            </CardHeader>
-                            <CardContent class="flex-1" />
-                            <CardFooter>
-                                <Button size="sm" href="/admin/settings/mcp">管理服务</Button>
-                            </CardFooter>
-                        </Card>
                     </div>
                 </section>
                 <!-- Connected Sources Section -->

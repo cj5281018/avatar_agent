@@ -89,7 +89,7 @@
         },
         openai_compatible: {
             label: '兼容 OpenAI',
-            description: '使用 Ollama、vLLM 或其他兼容 OpenAI 的 API。',
+            description: '适用于 DeepSeek、硅基流动、通义千问／百炼、智谱和本地 Ollama。',
             icon: null,
         },
         gemini: {
@@ -109,15 +109,14 @@
         },
     }
 
-    const providerTypes: ProviderType[] = [
-        'anthropic',
-        'openai',
-        'gemini',
-        'azure_foundry',
-        'bedrock',
-        'vertex_ai',
-        'openai_compatible',
+    const providerTypes: ProviderType[] = ['openai_compatible', 'anthropic']
+    const openaiPresets = [
+        { label: 'DeepSeek', name: 'DeepSeek', apiUrl: 'https://api.deepseek.com/v1', requiresKey: true },
+        { label: '硅基流动', name: '硅基流动', apiUrl: 'https://api.siliconflow.cn/v1', requiresKey: true },
+        { label: '阿里云百炼', name: '阿里云百炼', apiUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', requiresKey: true },
+        { label: '本地 Ollama', name: 'Ollama', apiUrl: 'http://host.docker.internal:11434/v1', requiresKey: false },
     ]
+
     const multiInstanceTypes: ProviderType[] = ['openai_compatible']
     const visionModeOptions = [
         { value: 'auto', label: '自动检测' },
@@ -229,7 +228,7 @@
     }
 
     function roleLabel(role: ModelRole): string {
-        return roleOptions.find((option) => option.value === role)?.label ?? 'Unassigned'
+        return roleOptions.find((option) => option.value === role)?.label ?? '未分配'
     }
 
     function openProviderPicker() {
@@ -243,6 +242,13 @@
         testResult = null
         formState = { ...emptyProviderForm, providerType: type, name: providerMeta[type].label }
         dialogOpen = true
+    }
+
+    function applyOpenaiPreset(preset: (typeof openaiPresets)[number]) {
+        if (formState.apiUrl !== preset.apiUrl) formState.apiKey = ''
+        formState.name = preset.name
+        formState.apiUrl = preset.apiUrl
+        resetTestResult()
     }
 
     function openEditDialog(provider: (typeof data.providers)[number]) {
@@ -342,7 +348,9 @@
         type === 'openai_compatible'
     const showApiUrl = (type: ProviderType) =>
         type === 'openai_compatible' || type === 'azure_foundry'
-    const apiKeyOptional = (type: ProviderType) => type === 'openai_compatible'
+    const apiKeyOptional = (type: ProviderType) =>
+        type === 'openai_compatible' &&
+        !openaiPresets.some((preset) => preset.apiUrl === formState.apiUrl.trim().replace(/\/$/, '') && preset.requiresKey)
     const showRegion = (type: ProviderType) => type === 'bedrock' || type === 'vertex_ai'
     const showProjectId = (type: ProviderType) => type === 'vertex_ai'
 </script>
@@ -541,7 +549,7 @@
                         <Server class="text-muted-foreground mt-1 h-7 w-7" />
                     {/if}
                     <span class="min-w-0">
-                        <span class="block text-sm font-semibold">{meta.label}</span>
+                        <span class="block text-sm font-semibold">{meta.label}{type === 'openai_compatible' ? '（推荐）' : ''}</span>
                         <span class="text-muted-foreground mt-1 block text-xs leading-5"
                             >{meta.description}</span>
                     </span>
@@ -595,6 +603,17 @@
             class="space-y-4">
             {#if editMode}<input type="hidden" name="id" value={formState.id} />{/if}
             <input type="hidden" name="providerType" value={formState.providerType} />
+            {#if !editMode && formState.providerType === 'openai_compatible'}
+                <fieldset class="space-y-2">
+                    <legend class="text-sm font-medium">快捷预设</legend>
+                    <div class="flex flex-wrap gap-2">
+                        {#each openaiPresets as preset (preset.apiUrl)}
+                            <Button type="button" variant="outline" size="sm"
+                                onclick={() => applyOpenaiPreset(preset)}>{preset.label}</Button>
+                        {/each}
+                    </div>
+                </fieldset>
+            {/if}
             <div class="space-y-2">
                 <Label for="provider-name">显示名称 *</Label><Input
                     id="provider-name"
@@ -607,7 +626,7 @@
                 <div class="space-y-2">
                     <Label for="provider-api-key"
                         >API Key {apiKeyOptional(formState.providerType)
-                            ? '(optional)'
+                            ? '（选填）'
                             : editingHasApiKey && editMode
                               ? ''
                               : '*'}</Label>
@@ -636,15 +655,14 @@
                         oninput={resetTestResult}
                         placeholder={formState.providerType === 'azure_foundry'
                             ? 'https://<project>.services.ai.azure.com'
-                            : 'https://openrouter.ai/api/v1'}
+                            : 'https://api.deepseek.com/v1'}
                         required />
-                    {#if formState.providerType === 'openai_compatible'}<p
-                            class="text-muted-foreground text-xs">
-                            如使用内置的本地推理服务，请填写 <code
-                                class="bg-muted rounded px-1 py-0.5 font-mono text-xs"
-                                >http://llama-cpp:8000</code
-                            >.
-                        </p>{/if}
+                    {#if formState.providerType === 'openai_compatible'}
+                        <p class="text-muted-foreground text-xs">
+                            请填写 OpenAI 兼容接口地址（通常以 <code>/v1</code> 结尾，勿填 <code>/anthropic</code>）。
+                            本地 Ollama 可留空 API Key。
+                        </p>
+                    {/if}
                 </div>
             {/if}
             {#if formState.providerType === 'azure_foundry'}

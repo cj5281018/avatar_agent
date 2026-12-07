@@ -25,7 +25,7 @@
     <div class="h-full overflow-y-auto p-6 py-8 pb-24">
         <div class="mx-auto max-w-screen-lg space-y-4">
             <a
-                href="/admin/settings/integrations"
+                href="/admin/settings/integrations?tab=sources"
                 class="text-muted-foreground hover:text-foreground inline-flex items-center gap-1 text-sm transition-colors">
                 <ArrowLeft class="h-4 w-4" />
                 返回数据源集成

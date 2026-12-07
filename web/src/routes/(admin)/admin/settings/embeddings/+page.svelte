@@ -71,11 +71,26 @@
     }
 
     const providerDefaults: Record<EmbeddingProviderType, { model: string; apiUrl: string }> = {
-        local: { model: 'nomic-ai/nomic-embed-text-v1.5', apiUrl: 'http://embeddings:8001/v1' },
+        local: { model: 'BAAI/bge-small-zh-v1.5', apiUrl: 'http://embeddings:8001/v1' },
         jina: { model: 'jina-embeddings-v3', apiUrl: 'https://api.jina.ai/v1/embeddings' },
         openai: { model: 'text-embedding-3-small', apiUrl: 'https://api.openai.com/v1' },
         cohere: { model: 'embed-v4.0', apiUrl: 'https://api.cohere.com/v2/embed' },
         bedrock: { model: 'amazon.titan-embed-text-v2:0', apiUrl: '' },
+    }
+
+    const coreProviderTypes: EmbeddingProviderType[] = ['openai', 'local']
+    const openaiPresets = [
+        { label: '硅基流动', apiUrl: 'https://api.siliconflow.cn/v1', model: 'BAAI/bge-m3' },
+        { label: '阿里云百炼', apiUrl: 'https://dashscope.aliyuncs.com/compatible-mode/v1', model: 'text-embedding-v3' },
+        { label: 'OpenAI 官方', ...providerDefaults.openai },
+    ]
+
+    function applyOpenaiPreset(preset: (typeof openaiPresets)[number]) {
+        if (formState.apiUrl !== preset.apiUrl) formState.apiKey = ''
+        formState.apiUrl = preset.apiUrl
+        formState.model = preset.model
+        formState.dimensions = ''
+        formState.maxModelLen = ''
     }
 
     const showApiKey = (p: EmbeddingProviderType) => ['jina', 'openai', 'cohere'].includes(p)
@@ -95,7 +110,7 @@
             icon: jinaIcon,
         },
         openai: {
-            description: '通过 OpenAI API 使用向量模型',
+            description: '支持硅基流动、阿里云百炼、OpenAI 等兼容向量接口',
             icon: openaiIcon,
         },
         cohere: {
@@ -138,7 +153,7 @@
     )
 
     let unconfiguredTypes = $derived(
-        EMBEDDING_PROVIDER_TYPES.filter((t) => providerByType[t] === null),
+        coreProviderTypes.filter((t) => providerByType[t] === null),
     )
 
     function openSetupDialog(type: EmbeddingProviderType) {
@@ -170,6 +185,7 @@
         dialogOpen = true
     }
     function providerLabel(type: EmbeddingProviderType): string {
+        if (type === 'openai') return '兼容 OpenAI 向量接口'
         return type === 'local' ? '本地模型（TEI）' : PROVIDER_LABELS[type]
     }
 </script>
@@ -315,7 +331,7 @@
         {#if unconfiguredTypes.length > 0}
             <div class="space-y-3">
                 <h2 class="text-lg font-semibold">连接服务商</h2>
-                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                     {#each unconfiguredTypes as type}
                         {@const meta = providerMeta[type]}
                         <button
@@ -342,7 +358,7 @@
                                         {/if}
                                         <div>
                                             <Card.Title class="text-sm">
-                                                {providerLabel(type)}
+                                                {providerLabel(type)}{type === 'openai' ? '（推荐）' : ''}
                                             </Card.Title>
                                             <Card.Description class="text-xs">
                                                 {meta.description}
@@ -380,8 +396,8 @@
                         return async ({ result, update }) => {
                             await update()
                             isSubmitting = false
-                            dialogOpen = false
                             if (result.type === 'success') {
+                                dialogOpen = false
                                 toast.success(
                                     result.data?.message || '操作成功',
                                 )
@@ -395,6 +411,22 @@
                         <input type="hidden" name="id" value={formState.id} />
                     {/if}
                     <input type="hidden" name="providerType" value={formState.providerType} />
+
+                    {#if !editMode && formState.providerType === 'openai'}
+                        <fieldset class="space-y-2">
+                            <legend class="text-sm font-medium">快捷预设</legend>
+                            <div class="flex flex-wrap gap-2">
+                                {#each openaiPresets as preset (preset.apiUrl)}
+                                    <Button type="button" variant="outline" size="sm"
+                                        onclick={() => applyOpenaiPreset(preset)}>{preset.label}</Button>
+                                {/each}
+                            </div>
+                        </fieldset>
+                    {:else if !editMode && formState.providerType === 'local'}
+                        <p class="text-muted-foreground text-xs">
+                            使用 <code>--local-embeddings</code> 启动演示并等模型加载完成后，可直接保存预填配置。
+                        </p>
+                    {/if}
 
                     <!-- Model -->
                     <div class="space-y-2">
@@ -430,7 +462,7 @@
                         <div class="space-y-2">
                             <Label for="apiUrl">
                                 {formState.providerType === 'openai' ? 'Base URL' : 'API URL'}
-                                {formState.providerType === 'local' ? ' *' : ' (optional)'}
+                                {formState.providerType === 'local' ? ' *' : '（选填）'}
                             </Label>
                             <Input
                                 id="apiUrl"

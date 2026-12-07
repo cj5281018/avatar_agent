@@ -129,7 +129,8 @@ def main():
         code = run("exec", "-T", "hr", "/opt/avatar-venv/bin/python", "-m", "hr_service", "setup-code", capture=True)
         run(*gateway, json.dumps(ids), data="import os\nos.environ['DEMO_PAIR_CODE']=" + repr(code) + "\n" + helper)
     print(f"工作台：{base}\nHR：{hr_url}")
-    print(f"管理员：manager@example.test\n员工：bob@example.test\n体验密码：{PASSWORD}")
+    print(f"管理员：manager（或 admin）\n员工：bob\n体验密码：{PASSWORD}")
+    print("兼容邮箱登录：manager@example.test、bob@example.test")
     if args.local_embeddings:
         model = env.get("EMBEDDING_MODEL", settings.get("EMBEDDING_MODEL")) or DEFAULT_EMBEDDING_MODEL
         port = settings.get("LOCAL_EMBEDDINGS_PORT") or "8001"

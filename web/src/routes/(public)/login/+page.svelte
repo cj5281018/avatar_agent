@@ -103,16 +103,18 @@
                 }}
                 class="space-y-4">
                 <div class="space-y-2">
-                    <Label for="email">工作邮箱</Label>
+                    <Label for="email">用户名</Label>
                     <Input
                         id="email"
                         name="email"
-                        type="email"
-                        placeholder="请输入工作邮箱"
+                        type="text"
+                        autocomplete="username"
+                        placeholder="请输入用户名（如 manager、bob）"
                         class="bg-transparent"
                         value={form?.email ?? ''}
                         required
                         disabled={loading} />
+                    <p class="text-muted-foreground text-xs">也可使用完整邮箱登录。</p>
                 </div>
 
                 <div class="space-y-2">

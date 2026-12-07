@@ -140,14 +140,14 @@ export const actions: Actions = {
         const providerType = formData.get('providerType') as EmbeddingProviderType
 
         if (!providerType || !EMBEDDING_PROVIDER_TYPES.includes(providerType))
-            return fail(400, { error: 'Invalid provider type' })
+            return fail(400, { error: '服务商类型无效' })
 
         const config = parseConfig(formData, providerType)
         const validation = validateConfig(providerType, config)
         if (validation) return fail(400, { error: validation })
 
         const connectionError = await testEmbeddingProviderConnection(providerType, config)
-        if (connectionError) return fail(400, { error: `Connection failed: ${connectionError}` })
+        if (connectionError) return fail(400, { error: `连接失败： ${connectionError}` })
 
         const name = PROVIDER_LABELS[providerType] || providerType
 
@@ -158,10 +158,10 @@ export const actions: Actions = {
                 await triggerReindex()
             }
 
-            return { success: true, message: 'Provider connected' }
+            return { success: true, message: '服务商已连接' }
         } catch (err) {
             console.error('Failed to add embedding provider:', err)
-            return fail(500, { error: 'Failed to add provider' })
+            return fail(500, { error: '连接服务商失败' })
         }
     },
 
@@ -170,10 +170,10 @@ export const actions: Actions = {
 
         const formData = await request.formData()
         const id = formData.get('id') as string
-        if (!id) return fail(400, { error: 'Provider ID is required' })
+        if (!id) return fail(400, { error: '缺少服务商编号' })
 
         const existing = await getProvider(id)
-        if (!existing) return fail(404, { error: 'Provider not found' })
+        if (!existing) return fail(404, { error: '找不到服务商' })
 
         const providerType = existing.providerType as EmbeddingProviderType
         const config = parseConfig(formData, providerType)
@@ -188,15 +188,15 @@ export const actions: Actions = {
         if (validation) return fail(400, { error: validation })
 
         const connectionError = await testEmbeddingProviderConnection(providerType, config)
-        if (connectionError) return fail(400, { error: `Connection failed: ${connectionError}` })
+        if (connectionError) return fail(400, { error: `连接失败： ${connectionError}` })
 
         try {
             await updateProvider(id, { config })
 
-            return { success: true, message: 'Provider updated' }
+            return { success: true, message: '服务商配置已保存' }
         } catch (err) {
             console.error('Failed to update embedding provider:', err)
-            return fail(500, { error: 'Failed to update provider' })
+            return fail(500, { error: '更新服务商失败' })
         }
     },
 
@@ -205,7 +205,7 @@ export const actions: Actions = {
 
         const formData = await request.formData()
         const id = formData.get('id') as string
-        if (!id) return fail(400, { error: 'Provider ID is required' })
+        if (!id) return fail(400, { error: '缺少服务商编号' })
 
         const existing = await getProvider(id)
 
@@ -224,7 +224,7 @@ export const actions: Actions = {
 
         const formData = await request.formData()
         const id = formData.get('id') as string
-        if (!id) return fail(400, { error: 'Provider ID is required' })
+        if (!id) return fail(400, { error: '缺少服务商编号' })
 
         try {
             await setCurrentProvider(id)
@@ -241,7 +241,7 @@ export const actions: Actions = {
 function parseConfig(formData: FormData, providerType: string): EmbeddingProviderConfig {
     const model = (formData.get('model') as string)?.trim() || null
     const apiKey = (formData.get('apiKey') as string) || null
-    const apiUrl = (formData.get('apiUrl') as string) || null
+    const apiUrl = (formData.get('apiUrl') as string)?.trim() || null
     const dimensionsStr = formData.get('dimensions') as string
     const dimensions = dimensionsStr ? parseInt(dimensionsStr, 10) : null
     const maxModelLenStr = formData.get('maxModelLen') as string
@@ -255,9 +255,9 @@ function validateConfig(
     config: EmbeddingProviderConfig,
     isEdit = false,
 ): string | null {
-    if (!config.model) return 'Model is required'
-    if (providerType === 'local' && !config.apiUrl) return 'API URL is required for Local provider'
+    if (!config.model) return '请填写模型名称'
+    if (providerType === 'local' && !config.apiUrl) return '请填写本地模型的 API URL'
     if (['jina', 'openai', 'cohere'].includes(providerType) && !config.apiKey && !isEdit)
-        return 'API key is required for this provider'
+        return '请填写 API Key'
     return null
 }

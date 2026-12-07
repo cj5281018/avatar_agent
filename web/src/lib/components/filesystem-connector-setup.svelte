@@ -59,6 +59,7 @@
                     scope: 'org',
                     name: name.trim(),
                     sourceType: 'local_files',
+                    isActive: true,
                     config: config,
                 }),
             })
@@ -70,18 +71,17 @@
 
             const source = await sourceResponse.json()
 
-            // Trigger initial sync
-            const syncResponse = await fetch(`/api/sources/${source.id}/sync`, {
+            const syncResponse = await fetch('/api/sources/' + source.id + '/sync', {
                 method: 'POST',
                 headers: { 'content-type': 'application/json' },
                 body: JSON.stringify({}),
-            })
+            }).catch(() => null)
 
-            if (!syncResponse.ok) {
-                console.warn('数据源已创建，但首次同步未能启动')
+            if (syncResponse?.ok) {
+                toast.success('文件系统数据源已启用，首次同步已提交')
+            } else {
+                toast.warning('文件系统数据源已启用，首次同步未启动，请在数据源列表重试')
             }
-
-            toast.success('文件系统数据源已连接')
             onSuccess?.()
         } catch (error: any) {
             console.error('Error setting up filesystem connector:', error)
@@ -100,6 +100,8 @@
         bind:excludePatterns
         bind:maxFileSizeMb
         disabled={isSubmitting} />
+
+    <p class="text-muted-foreground text-xs">连接后自动启用，并尝试启动首次同步。</p>
 
     <!-- Actions -->
     <div class="flex justify-end gap-2 pt-4">

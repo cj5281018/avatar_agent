@@ -6,6 +6,7 @@ import { DomainService } from '$lib/server/domains.js'
 import { userRepository } from '$lib/server/db/users'
 import { SystemFlags } from '$lib/server/system-flags'
 import { isPasswordAuthEnabled } from '$lib/server/db/auth-providers'
+import { normalizeLoginIdentifier, registrationEmail } from '$lib/utils/login-identifier'
 import type { Actions, PageServerLoad } from './$types.js'
 
 export const load: PageServerLoad = async ({ locals }) => {
@@ -36,68 +37,47 @@ export const actions: Actions = {
             const passwordEnabled = await isPasswordAuthEnabled()
             if (!passwordEnabled) {
                 return fail(403, {
-                    error: 'Password authentication is disabled.',
+                    error: '密码注册已停用。',
                     email: '',
                 })
             }
         }
 
         const formData = await request.formData()
-        const email = formData.get('email') as string
-        const password = formData.get('password') as string
-        const confirmPassword = formData.get('confirmPassword') as string
+        const rawIdentifier = formData.get('email')
+        const password = formData.get('password')
+        const confirmPassword = formData.get('confirmPassword')
 
-        // Basic validation
+        if (typeof rawIdentifier !== 'string' || typeof password !== 'string' || typeof confirmPassword !== 'string') {
+            return fail(400, { error: '表单数据无效。', email: '' })
+        }
+
+        const email = normalizeLoginIdentifier(rawIdentifier)
         if (!email || !password || !confirmPassword) {
-            return fail(400, {
-                error: 'All fields are required.',
-                email,
-            })
+            return fail(400, { error: '请填写用户名、密码和确认密码。', email })
         }
 
-        if (
-            typeof email !== 'string' ||
-            typeof password !== 'string' ||
-            typeof confirmPassword !== 'string'
-        ) {
-            return fail(400, {
-                error: 'Invalid form data.',
-                email,
-            })
+        const storedEmail = registrationEmail(email)
+        if (!storedEmail) {
+            return fail(400, { error: '请输入有效的用户名或邮箱。', email })
         }
 
-        // Email validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-        if (!emailRegex.test(email)) {
-            return fail(400, {
-                error: 'Please enter a valid email address.',
-                email,
-            })
-        }
-
-        // Password validation
-        if (password.length < 8) {
-            return fail(400, {
-                error: 'Password must be at least 8 characters long.',
-                email,
-            })
+        if (password.length < 8 || password.length > 128) {
+            return fail(400, { error: '密码长度需为 8 到 128 个字符。', email })
         }
 
         if (password !== confirmPassword) {
-            return fail(400, {
-                error: 'Passwords do not match.',
-                email,
-            })
+            return fail(400, { error: '两次输入的密码不一致。', email })
         }
 
         const isFirstUser = !isInitialized
 
         try {
             // Check if email already exists
-            const emailExists = await userRepository.emailExists(email)
+            const emailExists = await userRepository.emailExists(storedEmail)
             if (emailExists) {
                 return fail(400, {
-                    error: 'An account with this email already exists.',
+                    error: '该用户名或邮箱已注册。',
                     email,
                 })
             }
@@ -111,13 +91,13 @@ export const actions: Actions = {
             })
 
             // Extract domain from email
-            const domain = DomainService.extractDomainFromEmail(email.toLowerCase())
+            const domain = DomainService.extractDomainFromEmail(storedEmail)
 
             // Create user
             const newUserId = ulid()
             await userRepository.create({
                 id: newUserId,
-                email: email.toLowerCase(),
+                email: storedEmail,
                 passwordHash,
                 role: isFirstUser ? 'admin' : 'user',
                 authMethod: 'password',
@@ -139,7 +119,7 @@ export const actions: Actions = {
         } catch (error) {
             console.error('Registration error:', error)
             return fail(500, {
-                error: 'An unexpected error occurred. Please try again.',
+                error: '注册暂时失败，请稍后重试。',
                 email,
             })
         }

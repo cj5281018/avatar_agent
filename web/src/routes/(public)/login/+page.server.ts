@@ -1,12 +1,9 @@
 import { fail, redirect } from '@sveltejs/kit'
 import {
-    validateSessionToken,
     setSessionTokenCookie,
     createSession,
     generateSessionToken,
 } from '$lib/server/auth.js'
-import { sha256 } from '@oslojs/crypto/sha2'
-import { encodeHexLowerCase } from '@oslojs/encoding'
 import { userRepository } from '$lib/server/db/users'
 import { SystemFlags } from '$lib/server/system-flags'
 import {
@@ -18,9 +15,10 @@ import {
 import { loadOktaOAuthService } from '$lib/server/oauth/okta'
 import { loadEntraOAuthService } from '$lib/server/oauth/entra'
 import { verify } from '@node-rs/argon2'
+import { loginCandidates, normalizeLoginIdentifier } from '$lib/utils/login-identifier'
 import type { Actions, PageServerLoad } from './$types.js'
 
-export const load: PageServerLoad = async ({ cookies, locals, url }) => {
+export const load: PageServerLoad = async ({ locals, url }) => {
     if (locals.user) {
         throw redirect(302, '/')
     }
@@ -52,49 +50,49 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 
     if (error) {
         let errorMessage =
-            'An error occurred during authentication. Please try again or contact support.'
+            '登录验证失败，请重试或联系管理员。'
 
         switch (error) {
             case 'oauth_not_configured':
                 errorMessage =
-                    'Single sign-on is not configured. Please contact your administrator.'
+                    '尚未配置单点登录，请联系管理员。'
                 break
             case 'oauth_error':
                 errorMessage =
-                    'Something went wrong during authentication. Please try again or contact support.'
+                    '登录验证失败，请重试或联系管理员。'
                 break
             case 'domain_not_approved':
                 errorMessage =
-                    'Your domain is not approved for registration. Please contact your administrator.'
+                    '该邮箱域名尚未获准注册，请联系管理员。'
                 break
             case 'account_already_linked':
                 errorMessage =
-                    'This account is already linked to another user. Please contact support.'
+                    '该账号已关联其他用户，请联系管理员。'
                 break
             case 'email_mismatch':
-                errorMessage = 'Email addresses do not match. Please contact support.'
+                errorMessage = '邮箱地址不一致，请联系管理员。'
                 break
             case 'rate_limit':
-                errorMessage = 'Too many authentication attempts. Please try again later.'
+                errorMessage = '登录尝试次数过多，请稍后重试。'
                 break
             case 'invalid_redirect':
-                errorMessage = 'Something went wrong. Please try signing in again.'
+                errorMessage = '登录未完成，请重新登录。'
                 break
             case 'invalid_oauth_response':
-                errorMessage = 'Something went wrong during authentication. Please try again.'
+                errorMessage = '登录验证失败，请重试。'
                 break
             case 'okta_not_available':
-                errorMessage = 'Okta SSO is not available. Please contact your administrator.'
+                errorMessage = 'Okta 单点登录不可用，请联系管理员。'
                 break
             case 'entra_not_available':
                 errorMessage =
-                    'Microsoft Entra ID SSO is not available. Please contact your administrator.'
+                    'Microsoft Entra ID 单点登录不可用，请联系管理员。'
                 break
             case 'authentication_required':
-                errorMessage = 'Authentication required.'
+                errorMessage = '请先登录。'
                 break
             case 'session_expired':
-                errorMessage = 'Your session has expired. Please sign in again.'
+                errorMessage = '登录已过期，请重新登录。'
                 break
         }
 
@@ -113,7 +111,7 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 
     if (welcome) {
         return {
-            success: 'Welcome to Avatar! Your account has been created successfully.',
+            success: '欢迎使用 Avatar，账号已创建。',
             googleAuthEnabled,
             oktaAuthEnabled,
             entraAuthEnabled,
@@ -123,7 +121,7 @@ export const load: PageServerLoad = async ({ cookies, locals, url }) => {
 
     if (linked) {
         return {
-            success: `Your ${linked} account has been successfully linked.`,
+            success: '已关联第三方账号。',
             googleAuthEnabled,
             oktaAuthEnabled,
             entraAuthEnabled,
@@ -139,51 +137,55 @@ export const actions: Actions = {
         const passwordEnabled = await isPasswordAuthEnabled()
         if (!passwordEnabled) {
             return fail(403, {
-                error: 'Password authentication is disabled. Please use an alternative sign-in method.',
+                error: '密码登录已停用，请使用其他登录方式。',
                 email: '',
             })
         }
 
         const formData = await request.formData()
-        const email = formData.get('email') as string
-        const password = formData.get('password') as string
+        const rawIdentifier = formData.get('email')
+        const password = formData.get('password')
 
+        if (typeof rawIdentifier !== 'string' || typeof password !== 'string') {
+            return fail(400, {
+                error: '表单数据无效。',
+                email: '',
+            })
+        }
+
+        const email = normalizeLoginIdentifier(rawIdentifier)
         if (!email || !password) {
             return fail(400, {
-                error: 'Email and password are required.',
+                error: '请输入用户名和密码。',
                 email,
             })
         }
 
-        if (typeof email !== 'string' || typeof password !== 'string') {
+        const candidates = loginCandidates(email)
+        if (!candidates.length) {
             return fail(400, {
-                error: 'Invalid form data.',
-                email,
-            })
-        }
-
-        // Email validation
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
-        if (!emailRegex.test(email)) {
-            return fail(400, {
-                error: 'Please enter a valid email address.',
+                error: '请输入有效的用户名或邮箱。',
                 email,
             })
         }
 
         if (password.length < 6 || password.length > 128) {
             return fail(400, {
-                error: 'Password must be between 6 and 128 characters.',
+                error: '密码长度需为 6 到 128 位。',
                 email,
             })
         }
 
         try {
-            const foundUser = await userRepository.findByEmail(email)
+            let foundUser
+            for (const candidate of candidates) {
+                foundUser = await userRepository.findByEmail(candidate)
+                if (foundUser) break
+            }
 
             if (!foundUser) {
                 return fail(400, {
-                    error: 'Invalid email or password.',
+                    error: '用户名或密码错误。',
                     email,
                 })
             }
@@ -191,14 +193,14 @@ export const actions: Actions = {
             const validPassword = await verify(foundUser.passwordHash, password)
             if (!validPassword) {
                 return fail(400, {
-                    error: 'Invalid email or password.',
+                    error: '用户名或密码错误。',
                     email,
                 })
             }
 
             if (!foundUser.isActive) {
                 return fail(403, {
-                    error: 'Your account has been deactivated. Please contact an administrator.',
+                    error: '该账号已被停用，请联系管理员。',
                     email,
                 })
             }
@@ -211,7 +213,7 @@ export const actions: Actions = {
         } catch (error) {
             console.error('Login error:', error)
             return fail(500, {
-                error: 'An unexpected error occurred. Please try again.',
+                error: '登录暂时失败，请稍后重试。',
                 email,
             })
         }

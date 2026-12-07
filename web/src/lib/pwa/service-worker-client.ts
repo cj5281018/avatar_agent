@@ -50,11 +50,11 @@ function wireUpdateFlow(registration: ServiceWorkerRegistration): void {
     }
 
     const offerUpdate = (worker: ServiceWorker) => {
-        toast('Avatar has been updated', {
+        toast('Avatar 已更新', {
             id: UPDATE_TOAST_ID,
             duration: Infinity,
             action: {
-                label: 'Reload',
+                label: '重新加载',
                 onClick: () => applyUpdate(worker),
             },
         })
