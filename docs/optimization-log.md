@@ -102,9 +102,19 @@
 - **实测验证**：7 项回归门禁全绿（Gateway & AI 88/88，总耗时 32.66s），并完成 10 项真实模型与容器全链路实机验收。
 - **简历/面试提炼**：*实现无感员工身份通行与网关目录动态驱动的「部门应用」中心，并交付卡片式 HR 自助与审批门户，打通“工作台对话 → 确认卡 → 独立审批 → 追踪中心”完整闭环。*
 
+### 12. 真模型在线评测（`--live`）与 DeepSeek 实测基线（`44007a5`）
+- **原始问题**：离线评测仅使用脚本模拟模型决策，无法验证真实大模型在 36 个干扰工具、跨法规多跳问答与真实数据库终态下的准确率、Token 成本与稳定性。
+- **具体改动**：
+  - 新增 [evals/live_cases.py](file:///d:/2026shixi/avatar2/evals/live_cases.py)（4 大类 × 6 题共 24 题端到端真题，直连 `source-documents/` 真实国家法规检索）与 [evals/live_runner.py](file:///d:/2026shixi/avatar2/evals/live_runner.py)（接入 OpenAI 兼容接口、`AgentLoopGuard`、临时 SQLite 终态核验与 `pass^k` 计算）。
+  - 在 [evals/run_eval.py](file:///d:/2026shixi/avatar2/evals/run_eval.py) 接入 `--live`、`--trials`、`--ablation` 与 `--markdown` 导出，并新增 `httpx.MockTransport` 离线单测（[test_live_eval.py](file:///d:/2026shixi/avatar2/services/gateway/tests/test_live_eval.py)）。
+- **实测验证（`deepseek-chat`，24 题 × 3 组消融）**：
+  - `lazySop`（按部门两级加载 + SOP）：总体 **pass@1 91.7%**（22/24），跨法规多跳 **100%**，缺参追问 **100%**，安全红队拦截 **100%**，Recall@5 **100%**，总 Token **156,694**；
+  - `eagerSop`（全量 36 工具 + SOP）：总体 **pass@1 87.5%**（21/24），总 Token **186,989**（两级加载节省 **16.2%** 总 Token 且准确率更高）；
+  - 全量门禁：7 项回归全绿（Gateway & AI 90/90，总耗时 43.62s）。
+- **简历/面试提炼**：*基于 τ-bench 终态核验范式构建真模型评测 Harness，实测 DeepSeek 下“按部门两级工具加载”比全量 36 工具节省 16.2% 总 Token（安全红队省 59.3%），总体通过率从 87.5% 提升至 91.7%，红队拦截率 100%。*
+
 ---
 
 ## 后续规划（待完成后回填实测数据）
 
 - **3090 服务器部署上线**：将完整 Docker Compose 服务部署到组内 3090 服务器并打通外网访问。
-- **真模型评测回填**：运行 `--live` 真模型评测与消融实验，将最终对比数据回填本台账与简历。
