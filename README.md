@@ -26,7 +26,7 @@ python scripts/demo.py
 ```
 
 - 启动完成后打开[工作台](http://localhost:8300)或 [HR 门户](http://localhost:8892)。端口冲突时运行 `python scripts/demo.py --web-port 8310 --hr-port 18892`。
-- 如需在容器内运行中文向量模型，启动时加 `--local-embeddings`。首次运行会从 Hugging Face 下载模型。
+- 如需在容器内运行中文向量模型，启动时加 `--local-embeddings`。该 TEI 镜像提供 `linux/amd64` 版本，首次运行会从 Hugging Face 下载模型。ARM64 主机可选用兼容 OpenAI 的向量接口。
 - 脚本会从 `.env.example` 生成含随机密钥的 `.env.demo`。后续启动会复用该文件和 Compose 数据卷。
 
 内置体验账号（仅限本机演示，支持短用户名或完整邮箱登录）：
