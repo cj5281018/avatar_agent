@@ -43,6 +43,7 @@
     import { cn } from '$lib/utils'
     import { page } from '$app/state'
     import { invalidate, invalidateAll, goto, afterNavigate } from '$app/navigation'
+    import { Building2 } from '@lucide/svelte'
     import SidebarUserMenu from '$lib/components/sidebar-user-menu.svelte'
     import SidebarNavigationClose from '$lib/components/sidebar-navigation-close.svelte'
     import ChatHistorySearch from '$lib/components/chat-history-search.svelte'
@@ -398,6 +399,11 @@
                 <Folder />
                 <span class="group-data-[collapsible=icon]:hidden">项目空间</span>
             </Button>
+            <Button href="/departments" variant="ghost" aria-label="部门应用"
+                aria-current={page.url.pathname === '/departments' ? 'page' : undefined}
+                class="mb-2 flex w-full justify-start has-[>svg]:px-2 aria-[current=page]:bg-sidebar-accent">
+                <Building2 /><span class="group-data-[collapsible=icon]:hidden">部门应用</span>
+            </Button>
             <hr />
 
             <Button
@@ -469,8 +475,7 @@
         <SidebarFooter>
             <SidebarUserMenu
                 email={data.user.email}
-                isAdmin={data.user.role === 'admin'}
-                memoryEnabled={data.memoryEnabled} />
+                isAdmin={data.user.role === 'admin'} />
         </SidebarFooter>
         <SidebarRail />
     </Sidebar>
@@ -520,6 +525,8 @@
                                     对话
                                 {:else if page.url.pathname.startsWith('/agents')}
                                     智能体
+                                {:else if page.url.pathname === '/departments'}
+                                    部门应用
                                 {:else if page.url.pathname.startsWith('/skills')}
                                     Skill 库
                                 {:else}

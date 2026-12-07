@@ -1,3 +1,4 @@
+import { ensureEmployee } from '$lib/server/avatar2'
 import { env } from '$env/dynamic/private'
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from './$types.js'
@@ -43,6 +44,8 @@ export const GET: RequestHandler = async ({ locals, params }) => {
         if (record.userId !== locals.user.id) error(403, '无权查看该操作')
         if (record.chatId && record.chatId !== params.chatId) error(403, '操作不属于该会话')
     }
+
+    if (!await ensureEmployee(locals.user)) error(403, '员工身份暂不可用，请联系管理员核对人员目录')
 
     const describeResponse = await fetch(
         `${env.AVATAR2_GATEWAY_URL}/internal/adapters/${record.department}/${record.action}/describe`,

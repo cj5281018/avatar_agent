@@ -107,11 +107,20 @@ def pending_days(db, handle, kind, exclude_id=""):
     """, (handle, kind, exclude_id)))
 
 
-def leave_balance(db, person):
+def leave_balance(db, person, *, sick_year=None):
     handle = person["handle"]
     balance = ensure_balance(db, handle)
     annual = pending_days(db, handle, "annual")
     compensatory = pending_days(db, handle, "compensatory")
+    sick_used = balance["sick_used"]
+    if sick_year is not None:
+        first, last = f"{sick_year:04}-01-01", f"{sick_year:04}-12-31"
+        sick_used = sum(leave_days(max(first, row["start_date"]), min(last, row["end_date"]))
+                        for row in db.execute(
+                            """SELECT start_date,end_date FROM leave_requests
+                               WHERE requester_handle=? AND status='approved' AND leave_type='sick'
+                               AND start_date<=? AND end_date>=?""", (handle, last, first),
+                        ))
     return {
         "employee": employee_view(person),
         "balance": {
@@ -120,7 +129,7 @@ def leave_balance(db, person):
             "compensatoryTotal": balance["compensatory_total"], "compensatoryUsed": balance["compensatory_used"],
             "compensatoryPending": compensatory,
             "compensatoryAvailable": balance["compensatory_total"] - balance["compensatory_used"] - compensatory,
-            "sickUsed": balance["sick_used"],
+            "sickUsed": sick_used,
         },
     }
 

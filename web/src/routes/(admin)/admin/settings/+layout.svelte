@@ -194,8 +194,7 @@
         <Sidebar.Footer>
             <SidebarUserMenu
                 email={data.user.email}
-                isAdmin={data.user.role === 'admin'}
-                memoryEnabled={data.memoryEnabled} />
+                isAdmin={data.user.role === 'admin'} />
         </Sidebar.Footer>
     </Sidebar.Root>
 

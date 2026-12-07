@@ -2,7 +2,7 @@
  * HR personal pages, ticket handover and the full cross-system flow.
  *
  * Real browser only: tickets are exchanged by a POST form, the supervisor enters
- * through the actual Avatar account menu, approval happens on the HR page, and
+ * through Avatar's department apps page, approval happens on the HR page, and
  * the original card/trace are re-read afterwards. Requests only assert data; the
  * flows below use page clicks.
  */
@@ -21,13 +21,6 @@ async function login(page, email, password) {
     await page.locator('[name=password]').fill(password)
     await page.locator('button[type=submit]').click()
     await page.waitForURL((url) => url.pathname !== '/login')
-}
-
-async function bind(page) {
-    await page.getByTestId('sidebar-user-menu-trigger').click()
-    await page.getByTestId('menu-employee-service').click()
-    await page.getByRole('button', { name: '绑定或续期' }).click()
-    await page.getByText(/已绑定，有效至/).waitFor({ timeout: 15000 })
 }
 
 async function ticketAction(page, target) {
@@ -56,7 +49,6 @@ function expireTicket(ticket) {
         const bobContext = await browser.newContext()
         const bob = await bobContext.newPage()
         await login(bob, process.env.BOB_EMAIL, process.env.BOB_PASSWORD)
-        await bind(bob)
 
         // ---- one real message: regulation + draft ----
         const created = await bob.request.post(base + '/api/chat', { data: { modelId } })
@@ -157,21 +149,20 @@ function expireTicket(ticket) {
         assert(!logs.includes(sample.ticket), 'ticket appears in service logs')
         console.log('PASS Bob entered HR without a password; ticket absent from URL and logs')
 
-        // ---- Supervisor through the actual Avatar account menu ----
+        // ---- Supervisor through Avatar's department apps page ----
         const adminContext = await browser.newContext()
         const admin = await adminContext.newPage()
         await login(admin, process.env.ADMIN_EMAIL, process.env.ADMIN_PASSWORD)
-        await bind(admin)
-        await admin.getByTestId('sidebar-user-menu-trigger').click()
+        await admin.getByRole('link', { name: '部门应用' }).click()
         const [adminHr] = await Promise.all([
             adminContext.waitForEvent('page'),
-            admin.getByTestId('menu-hr-approvals').click(),
+            admin.getByRole('button', { name: '处理待审批' }).click(),
         ])
-        await adminHr.getByText('我的待审批').first().waitFor({ timeout: 20000 })
+        await adminHr.getByText('待我审批').first().waitFor({ timeout: 20000 })
         assert(!adminHr.url().includes('ticket='))
         assert((await adminHr.locator('main').innerText()).includes(leaveId))
         await adminHr.locator('article').filter({ hasText: leaveId })
-            .getByRole('button', { name: '批准' })
+            .getByRole('button', { name: '同意' })
             .click({ timeout: 20000 })
         await adminHr.waitForURL('**/web/approvals', { timeout: 20000 })
         const status = execFileSync('docker', [
@@ -179,15 +170,14 @@ function expireTicket(ticket) {
             `import sqlite3,glob; db=sqlite3.connect(glob.glob('/var/lib/hr/*.sqlite3')[0]); print(db.execute("select status from leave_requests where id=?", ("${leaveId}",)).fetchone()[0])`,
         ], { encoding: 'utf8' }).trim()
         assert.equal(status, 'approved')
-        console.log('PASS supervisor clicked the Avatar menu entry and approved on the HR page')
+        console.log('PASS supervisor opened the department apps entry and approved on the HR page')
 
         // ---- unassigned supervisor refused ----
         const aliceContext = await browser.newContext()
         const alice = await aliceContext.newPage()
         await login(alice, process.env.ALICE_EMAIL, process.env.ALICE_PASSWORD)
-        await bind(alice)
         const aliceHr = await aliceContext.newPage()
-        const aliceTicket = await ticketAction(alice, 'approvals')
+        const aliceTicket = await ticketAction(alice, 'me')
         await aliceHr.request.post(aliceTicket.action, {
             form: { ticket: aliceTicket.ticket },
             maxRedirects: 0,
@@ -260,10 +250,12 @@ print(urllib.request.urlopen(req,timeout=15).read().decode())`,
             console.log('PASS legacy HR operation still resolves to the HR card')
         }
 
-        // ---- rebinding invalidates the old session ----
-        await bob.goto(base + '/employee-binding')
-        await bob.getByRole('button', { name: '解除绑定' }).click()
-        await bob.getByText('已解除绑定', { exact: true }).waitFor({ timeout: 15000 })
+        // ---- Explicit unlink still invalidates the old session ----
+        const unlinked = await bob.request.post(base + '/api/avatar2', {
+            data: { action: 'unlink' },
+            headers: { origin: base },
+        })
+        assert.equal(unlinked.status(), 200)
         await bobHr.reload({ waitUntil: 'domcontentloaded' })
         await bobHr.locator('body').getByText(/重新进入|绑定不可用|无法访问/).first().waitFor({ timeout: 20000 })
         console.log('PASS unbinding invalidated the open HR session')

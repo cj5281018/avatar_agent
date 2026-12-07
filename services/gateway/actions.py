@@ -61,6 +61,10 @@ def install_actions(app, bridge, catalog, dispatch, record=None):
     def renew(body: EmployeeRequest, bindings=Depends(authorize)):
         return bindings.renew(body.user_id)
 
+    @app.post("/internal/bindings/ensure")
+    def ensure_binding(body: EmployeeRequest, bindings=Depends(authorize)):
+        return bindings.renew(body.user_id, reuse=True)
+
     @app.post("/internal/my-requests")
     async def my_requests(body: EmployeeRequest, bindings=Depends(authorize)):
         _, key = bindings.resolve(body.user_id)

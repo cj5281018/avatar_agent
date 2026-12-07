@@ -1,3 +1,4 @@
+import { ensureEmployee } from '$lib/server/avatar2'
 import { readFile } from 'node:fs/promises'
 import { relative, resolve } from 'node:path'
 import { json, error } from '@sveltejs/kit'
@@ -270,6 +271,7 @@ export const GET: RequestHandler = async ({ params, locals, cookies, request, ur
         return replayStreamResponse(sampleStream, params.chatId)
     }
 
+    await ensureEmployee(locals.user)
     const logger = locals.logger.child('chat')
 
     logger.debug('Sending GET request to AI service to receive the streaming response', { chatId })

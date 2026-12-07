@@ -1,3 +1,4 @@
+import { canApprove, ensureEmployee } from '$lib/server/avatar2'
 import { env } from '$env/dynamic/private'
 import { error, json } from '@sveltejs/kit'
 import type { RequestHandler } from './$types'
@@ -41,6 +42,11 @@ export const POST: RequestHandler = async ({ request, locals, url }) => {
         error(400, '操作无效')
     }
 
+    if ((body.action === 'pendingReviews' || body.action === 'approve') &&
+        !canApprove(locals.user.role)) error(403, '无权处理待审批')
+    if (!['bind', 'renew', 'unlink'].includes(body.action) && !await ensureEmployee(locals.user)) {
+        error(403, '员工身份暂不可用，请联系管理员核对人员目录')
+    }
     const response = await fetch(env.AVATAR2_GATEWAY_URL + path, {
         method,
         headers: {

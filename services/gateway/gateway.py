@@ -376,6 +376,7 @@ def create_app(directory=None, *, remote_transport=None, remote_clock=time.monot
             "user_id": user_id,
             "handle": employee["handle"],
             "displayName": employee["name"],
+            "role": employee["role"],
             "bindingVersion": version,
         }
 

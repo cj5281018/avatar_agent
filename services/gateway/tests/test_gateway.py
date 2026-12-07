@@ -153,3 +153,20 @@ def test_ticket_is_single_use(bound, ticket):
 def test_binding_changes_invalidate_ticket(bound, ticket, change, status):
     getattr(bound.app.state.bindings, change)(USER)
     assert consume(bound, ticket).status_code == status
+
+
+def test_employee_ensure_keeps_valid_ticket_and_refreshes_expired_binding(bound, ticket):
+    path = "/internal/bindings/ensure"
+    body = {"user_id": USER}
+    bindings = bound.app.state.bindings
+    version = bindings.current_version(USER)
+    assert bound.post(path, json=body).status_code == 401
+    assert bound.post(path, headers=HEADERS, json={"user_id": "3" * 26}).status_code == 403
+    assert bound.post(path, headers=HEADERS, json=body).status_code == 200
+    assert bindings.current_version(USER) == version
+    assert consume(bound, ticket).status_code == 200
+    with bound.app.state.store.open() as db:
+        db.execute("UPDATE logins SET expires_at=0 WHERE user_id='employee'")
+    assert bound.post(path, headers=HEADERS, json=body).status_code == 200
+    assert bindings.current_version(USER) != version
+    assert bound.post("/internal/tools/list", headers=HEADERS, json=body).status_code == 200

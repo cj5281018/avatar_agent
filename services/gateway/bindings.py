@@ -1,4 +1,6 @@
 """Validated employee bindings for the private workbench integration."""
+from __future__ import annotations
+
 from cryptography.fernet import Fernet, InvalidToken
 from fastapi import HTTPException
 
@@ -76,9 +78,26 @@ class EmployeeBindings:
             db.execute("INSERT OR IGNORE INTO workbench_hr_directory VALUES (?,?)",
                        (workbench_user, employee_id))
 
-    def renew(self, workbench_user):
+    def renew(self, workbench_user, *, reuse=False):
         with self.store.open() as db:
             db.execute("BEGIN IMMEDIATE")
+            if reuse:
+                active = db.execute(
+                    "SELECT employee_id,credential FROM workbench_bindings WHERE workbench_user=?",
+                    (workbench_user,),
+                ).fetchone()
+                if active:
+                    try:
+                        key = digest(self.cipher.decrypt(active["credential"]).decode())
+                    except InvalidToken:
+                        key = None
+                    employee = db.execute(
+                        """SELECT u.handle,u.role,l.expires_at FROM logins l JOIN users u ON u.id=l.user_id
+                           WHERE l.token_hash=? AND u.id=? AND l.expires_at>?""",
+                        (key, active["employee_id"], now()),
+                    ).fetchone()
+                    if employee:
+                        return {"handle": employee["handle"], "expiresAt": employee["expires_at"]}
             person = db.execute("""SELECT u.id,u.handle FROM workbench_hr_directory d
                 JOIN users u ON d.employee_id=u.id WHERE d.workbench_user=?""",
                 (workbench_user,)).fetchone()

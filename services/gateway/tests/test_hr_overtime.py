@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import json
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date
 from pathlib import Path
 
 import httpx
@@ -151,7 +152,7 @@ def test_personal_overtime_form_enforces_binding_csrf_and_assignment(hr, monkeyp
             }))
         hr.cookies.set(personal.COOKIE, token)
         if actor == "marco":
-            assert row["id"] in hr.get("/web/me").text
+            assert row["id"] in hr.get("/web/me?tab=overtime").text
         elif actor == "bob":
             assert row["id"] not in hr.get("/web/approvals").text
             assert hr.post(path, data={"csrf": actor + "-csrf", "decision": "approve"}).status_code == 403
@@ -178,3 +179,52 @@ def test_public_regulation_corpus_contains_source_and_articles():
         for term in terms:
             assert term in content
 
+
+def test_portal_balance_tabs_and_leave_actions(hr, monkeypatch):
+    monkeypatch.setattr(personal, "_revalidate", lambda _record: {})
+    monkeypatch.setenv("APP_URL", "http://localhost:8310")
+    year = date.today().year
+    sick = data(hr_call(hr, "marco", "request_leave", {
+        "startDate": f"{year - 1}-12-31", "endDate": f"{year}-01-02",
+        "leaveType": "sick", "reason": "跨年病假",
+    }, "sick"))["request"]
+    data(hr_call(hr, "admin", "review_leave", {"requestId": sick["id"], "decision": "approve"}))
+    assert data(hr_call(hr, "marco", "get_leave_balance"))["balance"]["sickUsed"] == 3
+
+    def create_leave(key, day):
+        return data(hr_call(hr, "marco", "request_leave", {
+            "startDate": f"{year}-02-{day}", "endDate": f"{year}-02-{day}",
+            "leaveType": "annual", "reason": "年假",
+        }, key))["request"]["id"]
+
+    def sign_in(actor):
+        with hr.app.state.store.connection(write=True) as db:
+            set_setting(db, personal._session_key(actor), json.dumps({
+                "handle": actor, "user_id": actor, "csrf": actor + "-csrf",
+                "displayName": actor, "expiresAt": now() + 60000,
+            }))
+        hr.cookies.set(personal.COOKIE, actor)
+
+    cancel_id = create_leave("cancel", "02")
+    review_id = create_leave("review", "03")
+    sign_in("marco")
+    view = hr.get("/web/me").text
+    assert "HR 员工自助门户" in view and "待我审批" not in view
+    assert 'href="http://localhost:8310"' in view and "待审批占用 2 天" in view
+    assert "本年病假累计</h2><p><strong>2</strong>" in view
+    assert hr.get("/web/approvals", follow_redirects=False).status_code == 303
+    cancel_path = f"/web/request/{cancel_id}/cancel"
+    assert hr.post(cancel_path, data={"csrf": "bad"}).status_code == 403
+    assert hr.post(cancel_path, data={"csrf": "marco-csrf"}, follow_redirects=False).status_code == 303
+    assert "待审批占用 1 天" in hr.get("/web/me").text
+
+    sign_in("admin")
+    view = hr.get("/web/approvals").text
+    assert "HR 假勤与审批门户" in view and '待我审批 <span class="badge">1</span>' in view
+    assert hr.post(f"/web/approvals/{review_id}/approve", data={
+        "csrf": "admin-csrf", "decision": "reject", "note": "审批备注",
+    }, follow_redirects=False).status_code == 303
+    assert '待我审批 <span class="badge">0</span>' in hr.get("/web/approvals").text
+    row = next(row for row in data(hr_call(hr, "marco", "list_my_requests"))["requests"]
+               if row["id"] == review_id)
+    assert row["status"] == "rejected" and row["approvals"][0]["note"] == "审批备注"
