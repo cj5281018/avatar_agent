@@ -1,4 +1,4 @@
-"""Offline regression against the real local department gateway."""
+"""Offline regression and live model evaluation against the local gateway."""
 from __future__ import annotations
 
 import argparse
@@ -306,14 +306,43 @@ async def evaluate(args):
     }
 
 
-def main():
+def main(argv=None, *, transport=None, cases=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--offline", action="store_true", help="Use the default offline mode")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true", help="Use the default offline mode")
+    mode.add_argument("--live", action="store_true", help="Run the real-model evaluation")
+    parser.add_argument("--api-base", default=os.getenv("EVAL_API_BASE") or "https://api.deepseek.com/v1")
+    parser.add_argument("--api-key", default=os.getenv("EVAL_API_KEY"))
+    parser.add_argument("--model", default=os.getenv("EVAL_MODEL") or "deepseek-chat")
+    parser.add_argument("--trials", type=int, default=1)
+    parser.add_argument("--markdown", type=Path)
     parser.add_argument("--ablation", action="store_true")
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--output", type=Path)
-    args = parser.parse_args()
-    report = asyncio.run(evaluate(args))
+    args = parser.parse_args(argv)
+    if args.trials < 1:
+        parser.error("--trials must be at least 1")
+    if args.markdown and not args.live:
+        parser.error("--markdown requires --live")
+    if args.live:
+        if not args.api_key or not args.api_key.strip():
+            parser.error("--live requires EVAL_API_KEY or --api-key")
+        try:
+            endpoint = httpx.URL(args.api_base)
+            if endpoint.scheme not in ("http", "https") or not endpoint.host or endpoint.userinfo:
+                raise ValueError
+        except (ValueError, httpx.InvalidURL):
+            parser.error("--api-base must be an HTTP(S) base URL without credentials")
+        from evals.live_runner import evaluate_live, markdown
+
+        options = {"transport": transport}
+        if cases is not None:
+            options["cases"] = cases
+        report = asyncio.run(evaluate_live(args, sys.modules[__name__], **options))
+        if args.markdown:
+            args.markdown.write_text(markdown(report), encoding="utf-8")
+    else:
+        report = asyncio.run(evaluate(args))
     output = json.dumps(report, ensure_ascii=False, indent=2) + "\n"
     if args.output:
         args.output.write_text(output, encoding="utf-8")
